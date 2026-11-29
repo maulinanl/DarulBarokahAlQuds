@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Santri Binaan | Portal Asatidz | Darul Barokah Al - Quds</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body data-page="santri" data-crumb="Santri Binaan">
+    <main id="app" class="content">
+        <div class="page-head">
+            <div>
+                <h2>Santri Binaan</h2>
+                <p id="sub">Santri yang berada di halaqah Anda.</p>
+            </div><a class="btn" href="asatidz-setoran.html?tambah=1"><span data-i="plus"></span> Catat Setoran</a>
+        </div>
+        <div class="card flush">
+            <div class="card-head">
+                <div>
+                    <h3>Daftar Santri Binaan</h3>
+                    <p>Santri tetap sama pada halaqah Pagi, Siang, dan Malam. Klik nama untuk melihat ringkasan.</p>
+                </div>
+            </div>
+            <div class="toolbar2">
+                <div class="search"><span class="fi" data-i="search"></span><input id="q" class="input"
+                        placeholder="Cari nama atau NIS santri..."></div>
+                <span class="pill" id="count"></span>
+            </div>
+            <table class="tbl alt1">
+                <thead>
+                    <tr>
+                        <th style="width:56px">No.</th>
+                        <th style="text-align:left">Nama Santri</th>
+                        <th>Kehadiran 30 Hari</th>
+                        <th style="text-align:left">Setoran Terakhir</th>
+                        <th>Status</th>
+                        <th style="width:90px">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+            </table>
+            <div class="tfoot"><span id="info"></span></div>
+        </div>
+        <aside class="drawer" id="drawer" aria-label="Ringkasan santri" aria-hidden="true"></aside>
+    </main>
+    <script src="asatidz-portal.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="santri-data.js"></script>
+    <script src="akun-data.js"></script>
+    <script src="monitoring-data.js"></script>
+    <script src="pengumuman-data.js"></script>
+    <script src="asatidz-common.js"></script>
+    <script>
+        var t = todayIso(), OPEN = null, allKh = getKehadiran(), pb = mySetoran();
+        $('sub').textContent = ME.halaqah + ' \u2022 ' + MY.length + ' santri aktif';
+        function pct(nis) {
+            var r = allKh.filter(function (x) { return x.nis === nis && x.tgl >= addDays(t, -29); }), h = r.filter(function (x) { return x.status === 'Hadir'; }).length;
+            return { n: r.length, h: h, p: r.length ? Math.round(h * 100 / r.length) : null };
+        }
+        function draw() {
+            var q = $('q').value.toLowerCase(), d = MY.filter(function (s) { return !q || (s.nama + ' ' + s.nis).toLowerCase().indexOf(q) > -1; });
+            $('rows').innerHTML = d.map(function (s, i) {
+                var k = pct(s.nis), last = pb.filter(function (r) { return r.nis === s.nis; })[0];
+                return '<tr' + (OPEN === s.nis ? ' class="sel"' : '') + '><td>' + (i + 1) + '</td><td class="name"><a href="#" data-d="' + s.nis + '">' + esc(s.nama) + '</a><small>' + s.nis + ' \u2022 ' + esc(s.kamar) + '</small></td>' +
+                    '<td>' + (k.p === null ? '-' : '<span class="pct"><b>' + k.p + '%</b><span class="mb"><i style="width:' + k.p + '%"></i></span></span>') + '</td>' +
+                    '<td class="name">' + (last ? '<span class="hq">Surah ' + surahNama(last.surah) + '</span><small>Ayat ' + last.a1 + '-' + last.a2 + ' \u2022 ' + tglPendek(last.tgl) + '</small>' : '<small>Belum ada setoran</small>') + '</td>' +
+                    '<td>' + (last ? '<span class="chip">' + last.status + '</span>' : '-') + '</td>' +
+                    '<td><a class="roster-btn" href="#" data-d="' + s.nis + '"><span data-i="eye"></span>Detail</a></td></tr>';
+            }).join('') || '<tr><td colspan="6" class="empty">' + (MY.length ? 'Santri tidak ditemukan' : 'Belum ada santri binaan di halaqah Anda.') + '</td></tr>';
+            $('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> dari ' + MY.length + ' santri'; $('info').innerHTML = 'Total <b>' + MY.length + '</b> santri binaan'; fillIcons();
+        }
+        function boxes(nis, tgl) {
+            return KEGIATAN.map(function (k) { var r = allKh.filter(function (x) { return x.nis === nis && x.tgl === tgl && x.keg === k.id; })[0], m = khBox(r ? r.status : ''); return '<i class="kh-box ' + m[0] + '" title="' + k.nama + ': ' + (r ? r.status : 'belum dicatat') + '">' + m[1] + '</i>'; }).join('');
+        }
+        function open(nis) {
+            var s = santriByNis(nis); if (!s || !Me.punya(nis)) return; OPEN = nis;
+            var k = pct(nis), mine = pb.filter(function (r) { return r.nis === nis; }), days = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return addDays(t, -n); });
+            var h = '<div class="hd"><div class="av">' + inisial(s.nama) + '</div><div><h3>' + esc(s.nama) + '</h3><small>NIS ' + s.nis + ' \u2022 ' + esc(s.kamar) + '</small></div><button class="x" id="dx" aria-label="Tutup"><span data-i="close"></span></button></div>';
+            h += '<div class="box" style="margin-top:18px"><div class="kv"><span>Kehadiran 30 hari</span><b>' + (k.p === null ? '-' : k.p + '% (' + k.h + ' dari ' + k.n + ' sesi)') + '</b></div><div class="kv"><span>Setoran tercatat</span><b>' + mine.length + '</b></div><div class="kv"><span>Perlu mengulang</span><b>' + mine.filter(function (r) { return r.status === 'Mengulang'; }).length + '</b></div></div>';
+            h += '<h4>Kehadiran 7 Hari Terakhir</h4><div class="kh-days"><div class="kd head"><span></span><b>Pagi</b><b>Siang</b><b>Malam</b></div>' + days.map(function (d) { return '<div class="kd"><span>' + tglPendek(d) + '</span><div>' + boxes(nis, d) + '</div></div>'; }).join('') + '</div>';
+            h += '<h4>Setoran Terbaru</h4><div class="roster">' + (mine.slice(0, 4).map(function (r) { return '<div class="rs"><div class="rs-row"><div class="rs-nm"><b>' + setoranText(r) + '</b><small>' + tglPendek(r.tgl) + ' \u2022 ' + r.jenis + '</small></div><span class="chip">' + r.status + '</span></div></div>'; }).join('') || '<p class="rs-empty">Belum ada setoran.</p>') + '</div>';
+            h += '<div class="acts"><a class="go" href="asatidz-setoran.html?tambah=1&nis=' + s.nis + '">' + icon('plus') + 'Catat Setoran</a><a class="cl" href="asatidz-kehadiran.html" style="display:grid;place-items:center;text-decoration:none">Catat Kehadiran</a></div>';
+            var dr = $('drawer'); dr.innerHTML = h; dr.classList.add('open'); dr.setAttribute('aria-hidden', 'false'); draw();
+        }
+        function close() { OPEN = null; var dr = $('drawer'); dr.classList.remove('open'); dr.setAttribute('aria-hidden', 'true'); draw(); }
+        $('rows').onclick = function (e) { var a = e.target.closest('[data-d]'); if (a) { e.preventDefault(); open(a.dataset.d); } };
+        $('drawer').onclick = function (e) { if (e.target.closest('#dx')) close(); };
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && OPEN) close(); });
+        $('q').oninput = draw; draw();
+    </script>
+</body>
+
+</html>

@@ -25,19 +25,19 @@
         <div class="stats three">
             <div class="stat wide">
                 <div><small>TOTAL SANTRI</small>
-                    <div class="num"><strong>120</strong><em>Santri terdaftar</em></div>
+                    <div class="num"><strong id="dsT">0</strong><em>Santri terdaftar</em></div>
                 </div>
                 <div class="ico" data-i="users"></div>
             </div>
             <div class="stat wide">
                 <div><small>SANTRI AKTIF</small>
-                    <div class="num"><strong>115</strong><em>Masih terdaftar aktif</em></div>
+                    <div class="num"><strong id="dsA">0</strong><em>Masih terdaftar aktif</em></div>
                 </div>
                 <div class="ico" data-i="usercheck"></div>
             </div>
             <div class="stat wide">
                 <div><small>SANTRI TIDAK AKTIF</small>
-                    <div class="num"><strong>5</strong><em>Tidak aktif / mutasi</em></div>
+                    <div class="num"><strong id="dsN">0</strong><em>Tidak aktif / mutasi</em></div>
                 </div>
                 <div class="ico" data-i="userx"></div>
             </div>
@@ -91,6 +91,7 @@
     <script>
 
         var P = 5, page = 1;
+        (function () { var a = SANTRI.filter(function (x) { return x.status === 'Aktif'; }).length; document.getElementById('dsT').textContent = SANTRI.length; document.getElementById('dsA').textContent = a; document.getElementById('dsN').textContent = SANTRI.length - a; })();
         function list() {
             var q = document.getElementById('q').value.toLowerCase(), s = document.getElementById('st').value;
             return SANTRI.filter(function (x) { return (!q || x.nama.toLowerCase().indexOf(q) > -1 || x.nis.indexOf(q) > -1) && (!s || x.status === s); });

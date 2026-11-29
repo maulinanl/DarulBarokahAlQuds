@@ -3834,3 +3834,137 @@ button.kh-box:focus-visible {
         grid-template-columns: 1fr;
     }
 }
+
+/* Perbaikan: grid dashboard tidak boleh melebar; menumpuk jadi 1 kolom di layar sempit
+   (aturan ini ditaruh paling akhir supaya tidak tertimpa aturan 2fr 1fr di atasnya) */
+.grid.dash {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.grid.dash>div {
+    min-width: 0;
+}
+
+@media (max-width: 1100px) {
+    .grid.dash {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Portal Asatidz */
+.watch {
+    list-style: none;
+    display: grid;
+    gap: 8px;
+}
+
+.watch li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fff;
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.watch .rs-nm b {
+    font-size: 13px;
+}
+
+.watch .chip {
+    min-width: 0;
+    white-space: nowrap;
+    font-size: 11px;
+    padding: 3px 9px;
+}
+
+.watch .ok-note,
+.empty-note {
+    font-size: 13px;
+    color: var(--c-primary-dark);
+    background: var(--c-hadir-bg);
+    justify-content: center;
+    padding: 14px;
+    border-radius: 10px;
+}
+
+.pct {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pct .mb {
+    width: 70px;
+    height: 6px;
+    border-radius: 99px;
+    background: var(--c-chip);
+    overflow: hidden;
+}
+
+.pct .mb i {
+    display: block;
+    height: 100%;
+    background: var(--c-primary);
+    border-radius: 99px;
+}
+
+.kh-days {
+    display: grid;
+    gap: 6px;
+    background: #fff;
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.kh-days .kd {
+    display: grid;
+    grid-template-columns: 96px repeat(3, 40px);
+    column-gap: 18px;
+    align-items: center;
+    font-size: 12px;
+}
+
+.kh-days .kd>div {
+    display: contents;
+}
+
+.kh-days .kd .kh-box {
+    justify-self: center;
+}
+
+.kh-days .kd.head {
+    font-size: 11px;
+    color: var(--c-muted);
+}
+
+.kh-days .kd.head b {
+    text-align: center;
+    font-weight: 600;
+}
+
+.kh-days .kh-box {
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
+}
+
+.modal .dlg.wide .fg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.modal .dlg.wide .fg .full {
+    grid-column: 1 / -1;
+}
+
+.ann.pgm {
+    display: grid;
+    gap: 12px;
+}
+
+button.edit-btn {
+    border: 0;
+    cursor: pointer;
+}

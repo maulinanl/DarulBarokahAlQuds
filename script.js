@@ -296,43 +296,93 @@ document.addEventListener('DOMContentLoaded', function () {
       tabUstadz.className = 'py-2.5 px-3 rounded-lg text-sm font-bold text-ponpes-text/75 hover:text-ponpes-text transition-all cursor-pointer';
       identifierLabel.textContent = 'Nomor Induk Santri (NIS) / No. WhatsApp Wali';
       identifierInput.placeholder = 'Contoh: 20260145 atau 08123456789';
+      identifierInput.type = 'text';
     } else {
       tabUstadz.className = 'py-2.5 px-3 rounded-lg text-sm font-bold bg-ponpes-primary text-white transition-all cursor-pointer';
       tabWali.className = 'py-2.5 px-3 rounded-lg text-sm font-bold text-ponpes-text/75 hover:text-ponpes-text transition-all cursor-pointer';
-      identifierLabel.textContent = 'NIY (Nomor Induk Yayasan) / Email Asatidz';
-      identifierInput.placeholder = 'Contoh: ustadz.ahmad@darulbarokahalquds.sch.id';
+      identifierLabel.textContent = 'Email Asatidz';
+      identifierInput.placeholder = 'Contoh: ustadz.ahmad@darulbarokah.id';
+      identifierInput.type = 'email';
+      identifierInput.autocomplete = 'username';
     }
   }
 
   tabWali.addEventListener('click', function () { switchRole('wali'); });
   tabUstadz.addEventListener('click', function () { switchRole('ustadz'); });
 
-//   document.getElementById('fillDemoBtn').addEventListener('click', function () {
-//     if (activeRole === 'wali') {
-//       identifierInput.value = '20260145 (Wali Ananda Muhammad Al-Fatih)';
-//       passwordInput.value = '••••••••••••';
-//     } else {
-//       identifierInput.value = 'ustadz.fauzan@darulbarokahalquds.sch.id';
-//       passwordInput.value = '••••••••••••';
-//     }
-//   });
+  //   document.getElementById('fillDemoBtn').addEventListener('click', function () {
+  //     if (activeRole === 'wali') {
+  //       identifierInput.value = '20260145 (Wali Ananda Muhammad Al-Fatih)';
+  //       passwordInput.value = '••••••••••••';
+  //     } else {
+  //       identifierInput.value = 'ustadz.fauzan@darulbarokahalquds.sch.id';
+  //       passwordInput.value = '••••••••••••';
+  //     }
+  //   });
+
+  /* Kotak status login. mode: 'loading' (ikon berputar) | 'ok' | 'error'. Ikon berputar HANYA saat memverifikasi. */
+  function tampilStatus(judul, isi, mode) {
+    redirectStatusBox.classList.remove('hidden');
+    const spin = redirectStatusBox.querySelector('.animate-spin');
+    if (spin) spin.classList.toggle('hidden', mode !== 'loading');
+    document.getElementById('redirectTitle').textContent = (mode === 'error' ? '✕ ' : '') + judul;
+    document.getElementById('redirectDesc').innerHTML = isi;
+    redirectStatusBox.classList.toggle('border-red-300', mode === 'error');
+  }
+
+  /* Memuat berkas pendukung login bila halaman belum memuatnya (mis. index.html versi lama). */
+  function muatSkrip(src, sudahAda) {
+    return new Promise(function (res) {
+      if (sudahAda()) return res();
+      const s = document.createElement('script');
+      s.src = src; s.onload = res; s.onerror = res; document.head.appendChild(s);
+    });
+  }
+  function siapkanLogin() {
+    return muatSkrip('santri-data.js', function () { return window.SANTRI; })
+      .then(function () { return muatSkrip('akun-data.js', function () { return window.ASATIDZ; }); })
+      .then(function () { return muatSkrip('auth.js', function () { return window.Auth && window.Auth.loginAsatidz; }); })
+      .then(function () {
+        if (!(window.Auth && window.Auth.loginAsatidz && window.ASATIDZ)) throw { kode: 'BERKAS' };
+      });
+  }
 
   loginForm.addEventListener('submit', function (event) {
     event.preventDefault();
-    const redirectTitle = document.getElementById('redirectTitle');
-    const redirectDesc = document.getElementById('redirectDesc');
-
-    redirectStatusBox.classList.remove('hidden');
 
     if (activeRole === 'wali') {
-      redirectTitle.textContent = 'Akses Wali Santri Terverifikasi ✓';
-      redirectDesc.innerHTML =
-        'Meneruskan sesi ke <strong>monitoring.darulbarokahalquds.sch.id/wali</strong> — Menampilkan laporan tahfidz harian, presensi shalat, nilai akademik, dan administrasi santri.';
-    } else {
-      redirectTitle.textContent = 'Akses Ustadz / Ustadzah Terverifikasi ✓';
-      redirectDesc.innerHTML =
-        'Meneruskan sesi ke <strong>monitoring.darulbarokahalquds.sch.id/asatidz</strong> — Menampilkan panel input setoran halaqah, absensi kelas/asrama, dan rekap pembinaan santri.';
+      tampilStatus('Portal Wali Santri belum tersedia',
+        'Portal monitoring untuk wali santri sedang dikembangkan. Untuk sementara, hubungi admin pondok untuk informasi perkembangan santri.', 'error');
+      return;
     }
+
+    /* Asatidz: autentikasi contoh lewat Auth.loginAsatidz (auth.js). [BACKEND] ganti dengan API login. */
+    const btn = loginForm.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    tampilStatus('Memverifikasi akun...', 'Mohon tunggu sebentar.', 'loading');
+
+    /* Batas waktu: bila tidak ada jawaban dalam 8 detik, hentikan putaran dan tampilkan pesan. */
+    const batas = new Promise(function (_, tolak) { setTimeout(function () { tolak({ kode: 'WAKTU' }); }, 8000); });
+    Promise.race([
+      siapkanLogin().then(function () { return Auth.loginAsatidz(identifierInput.value, passwordInput.value); }),
+      batas
+    ]).then(function () {
+      tampilStatus('Akses Ustadz / Ustadzah Terverifikasi ✓', 'Membuka portal asatidz: kehadiran halaqah, setoran hafalan, dan santri binaan Anda.', 'ok');
+      const next = new URLSearchParams(window.location.search).get('next');
+      setTimeout(function () { window.location.href = /^asatidz-[a-z-]+\.html/.test(next || '') ? next : 'asatidz-dashboard.html'; }, 700);
+    }).catch(function (err) {
+      btn.disabled = false;
+      err = err || {};
+      const pesan = {
+        SALAH: 'Email atau kata sandi tidak sesuai.' + (err.sisaCoba ? ' Sisa percobaan: ' + err.sisaCoba + '.' : ''),
+        LOCK: 'Terlalu banyak percobaan. Coba lagi dalam ' + err.sisa + ' detik.',
+        MENUNGGU: 'Akun Anda masih menunggu verifikasi administrator.',
+        NONAKTIF: 'Akun Anda sedang dinonaktifkan. Hubungi administrator pondok.',
+        BERKAS: 'Berkas login belum lengkap. Pastikan <strong>auth.js</strong>, <strong>akun-data.js</strong>, dan <strong>santri-data.js</strong> ada di folder yang sama dengan index.html.',
+        WAKTU: 'Tidak ada respons dari sistem. Periksa koneksi lalu coba lagi.'
+      };
+      tampilStatus('Gagal masuk', pesan[err.kode] || 'Terjadi kesalahan. Coba lagi.', 'error');
+    });
   });
 
   window.addEventListener('click', function (e) {

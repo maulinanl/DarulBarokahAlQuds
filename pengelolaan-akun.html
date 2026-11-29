@@ -28,13 +28,13 @@
         <div class="stats">
             <div class="stat wide c4">
                 <div><small>TOTAL AKUN</small>
-                    <div class="num"><strong>128</strong></div><em>Akun terdaftar di sistem</em>
+                    <div class="num"><strong id="stTot">0</strong></div><em>Akun terdaftar di sistem</em>
                 </div>
                 <div class="ico" data-i="users"></div>
             </div>
             <div class="stat wide c4">
                 <div><small>AKUN AKTIF</small>
-                    <div class="num"><strong>115</strong></div><em>Dapat mengakses sistem</em>
+                    <div class="num"><strong id="stAkt">0</strong></div><em>Dapat mengakses sistem</em>
                 </div>
                 <div class="ico" data-i="shield"></div>
             </div>
@@ -46,7 +46,7 @@
             </div>
             <div class="stat wide c4">
                 <div><small>AKUN NONAKTIF</small>
-                    <div class="num"><strong>5</strong></div><em>Akses login ditangguhkan</em>
+                    <div class="num"><strong id="stNon">0</strong></div><em>Akses login ditangguhkan</em>
                 </div>
                 <div class="ico" data-i="userx"></div>
             </div>
@@ -154,6 +154,12 @@
             var q = document.getElementById('q').value.toLowerCase(), s = document.getElementById('st').value;
             return CFG[TAB].rows().filter(function (r) { return (!q || r.q.indexOf(q) > -1) && (!s || r.st === s); });
         }
+        /* Kartu statistik dihitung dari data asli (asatidz + santri + wali) */
+        function statAkun() {
+            var all = ASATIDZ.map(function (a) { return a.status; }).concat(SANTRI.map(akunSantriSt), WALI.map(function (w) { return w.status; }));
+            var cnt = function (st) { return all.filter(function (x) { return x === st; }).length; };
+            document.getElementById('stTot').textContent = all.length; document.getElementById('stAkt').textContent = cnt('Aktif'); document.getElementById('stNon').textContent = cnt('Nonaktif');
+        }
         function moveInd() {
             var b = document.querySelector('#tabs button.on'), i = document.getElementById('tabInd'); if (!b) return;
             i.style.width = b.offsetWidth + 'px'; i.style.transform = 'translateX(' + b.offsetLeft + 'px)';
@@ -178,7 +184,7 @@
             document.querySelectorAll('#tabs button').forEach(function (t) { t.classList.toggle('on', t.dataset.t === TAB); t.setAttribute('aria-selected', t.dataset.t === TAB); });
             document.getElementById('n-asatidz').textContent = ASATIDZ.length; document.getElementById('n-santri').textContent = SANTRI.length; document.getElementById('n-wali').textContent = WALI.length;
             document.getElementById('tabNote').textContent = NOTE[TAB];
-            fillIcons(); moveInd();
+            statAkun(); fillIcons(); moveInd();
         }
 
         /* Panel santri binaan per halaqah + pindah penempatan */

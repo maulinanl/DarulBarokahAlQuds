@@ -1,12 +1,14 @@
 /* Shell dashboard bersama: sidebar + topbar. Dipakai semua halaman admin.
    Setiap halaman cukup mengisi <body data-page="..." data-title="..." data-crumb="...">. */
 (function () {
-    /* Pengecekan sesi admin (lihat auth.js). Bila belum login, alihkan ke halaman login. [BACKEND] ganti dengan cek ke server */
+    /* Pengecekan sesi (lihat auth.js). Halaman admin memakai 'adminSesi'; portal asatidz mengisi window.PORTAL (asatidz-portal.js) dan memakai 'asatidzSesi'.
+       Bila belum login, alihkan ke halaman login. [BACKEND] ganti dengan cek ke server */
+    var P0 = window.PORTAL || null, ROLE = P0 ? P0.role : 'admin', SKEY = P0 ? P0.sesKey : 'adminSesi', LOGIN = P0 ? P0.login : 'admin-login.html';
     var sesi = null;
-    try { sesi = JSON.parse(localStorage.getItem('adminSesi') || 'null'); } catch (e) { }
-    if (!sesi || !sesi.user || sesi.user.role !== 'admin' || !(sesi.exp > Date.now())) {
+    try { sesi = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { }
+    if (!sesi || !sesi.user || sesi.user.role !== ROLE || !(sesi.exp > Date.now())) {
         document.documentElement.style.visibility = 'hidden';
-        location.replace('admin-login.html?next=' + encodeURIComponent(location.pathname.split('/').pop() + location.search));
+        location.replace(LOGIN + (LOGIN.indexOf('?') > -1 ? '&' : '?') + 'next=' + encodeURIComponent(location.pathname.split('/').pop() + location.search));
         return;
     }
     var I = {
@@ -60,7 +62,7 @@
     };
     window.icon = function (n) { return '<svg class="i" viewBox="0 0 24 24">' + I[n] + '</svg>'; };
 
-    var nav = [
+    var nav = P0 ? P0.nav : [
         ['MENU UTAMA', [['dashboard', 'Dashboard', 'dashboard.html', 'dashboard'], ['santri', 'Data Santri', 'data-santri.html', 'santri'], ['akun', 'Pengelolaan Akun', 'pengelolaan-akun.html', 'akun']]],
         ['MONITORING SANTRI', [['kehadiran', 'Kehadiran', 'kehadiran.html', 'hadir'], ['pembelajaran', 'Pembelajaran Al-Qur\'an', 'pembelajaran.html', 'quran']]],
         ['ADMINISTRASI', [['pembayaran', 'Pembayaran', 'pembayaran.html', 'bayar'], ['pengumuman', 'Pengumuman', 'pengumuman.html', 'umum']]]
@@ -81,7 +83,7 @@
         });
         side += '</div></div></div>';
     });
-    side += '<div class="nav-bottom"><a class="nav-item' + (page === 'pengaturan' ? ' active' : '') + '" href="pengaturan-profil.html">' + icon('setting') + 'Pengaturan Profil</a><a class="nav-item logout" data-logout href="admin-login.html">' + icon('out') + 'Keluar</a></div></aside>';
+    side += '<div class="nav-bottom">' + (P0 && P0.noProfile ? '' : '<a class="nav-item' + (page === 'pengaturan' ? ' active' : '') + '" href="pengaturan-profil.html">' + icon('setting') + 'Pengaturan Profil</a>') + '<a class="nav-item logout" data-logout href="' + LOGIN + '">' + icon('out') + 'Keluar</a></div></aside>';
 
     var hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
     var bln = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -98,16 +100,17 @@
     window.saveProfil = function (p) { try { localStorage.setItem('adminProfil', JSON.stringify(p)); } catch (e) { } paintProfil(); };
     function ini(n) { var w = (n || 'A').trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase(); }
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    if (P0) { window.getProfil = function () { return { nama: sesi.user.nama, email: sesi.user.email, hp: '', jabatan: P0.roleLabel }; }; }
     var pf = window.getProfil();
 
-    var top = '<header class="topbar"><div class="top-left"><button type="button" class="side-toggle" aria-label="Buka/tutup menu samping" title="Buka/tutup menu">' + icon('menu') + '</button><div><h1>Dashboard Administrator</h1><div class="crumb">' + crumbHtml + '</div></div></div>' +
+    var top = '<header class="topbar"><div class="top-left"><button type="button" class="side-toggle" aria-label="Buka/tutup menu samping" title="Buka/tutup menu">' + icon('menu') + '</button><div><h1>' + (P0 ? P0.title : 'Dashboard Administrator') + '</h1><div class="crumb">' + crumbHtml + '</div></div></div>' +
         '<div class="topbar-right"><span class="date-pill">' + icon('cal') + tgl + '</span>' +
         '<div class="dd-wrap"><button type="button" class="bell" aria-label="Notifikasi" aria-haspopup="true" aria-expanded="false">' + icon('bell') + '</button>' +
         '<div class="dd notif" id="ddNotif" hidden></div></div>' +
         '<div class="dd-wrap"><button type="button" class="user" aria-haspopup="true" aria-expanded="false"><div class="avatar" id="tbAv">' + esc(ini(pf.nama)) + '</div><div><b id="tbNm">' + esc(pf.nama) + '</b><span id="tbRole">' + esc(pf.jabatan) + '</span></div>' + icon('chev') + '</button>' +
         '<div class="dd menu" id="ddUser" hidden><div class="dd-head"><div class="avatar" id="ddAv">' + esc(ini(pf.nama)) + '</div><div><b id="ddNm">' + esc(pf.nama) + '</b><span id="ddEm">' + esc(pf.email) + '</span></div></div>' +
-        '<a class="dd-item" href="pengaturan-profil.html">' + icon('setting') + 'Pengaturan Profil</a>' +
-        '<a class="dd-item danger" data-logout href="admin-login.html">' + icon('out') + 'Keluar</a></div></div></div></header>';
+        (P0 && P0.noProfile ? '' : '<a class="dd-item" href="pengaturan-profil.html">' + icon('setting') + 'Pengaturan Profil</a>') +
+        '<a class="dd-item danger" data-logout href="' + LOGIN + '">' + icon('out') + 'Keluar</a></div></div></div></header>';
     function paintProfil() {
         var p = window.getProfil(), set = function (id, v) { var e = document.getElementById(id); if (e) e.textContent = v; };
         set('tbAv', ini(p.nama)); set('ddAv', ini(p.nama)); set('tbNm', p.nama); set('ddNm', p.nama); set('tbRole', p.jabatan); set('ddEm', p.email);
@@ -149,7 +152,7 @@
         setSide(!b.classList.contains('side-hidden'));
     });
 
-    document.addEventListener('click', function (e) { if (e.target.closest('[data-logout]')) { try { localStorage.removeItem('adminSesi'); } catch (x) { } } });
+    document.addEventListener('click', function (e) { if (e.target.closest('[data-logout]')) { try { localStorage.removeItem(SKEY); } catch (x) { } } });
 
     /* dropdown notifikasi + profil */
     var bell = mainEl.querySelector('.bell'), usr = mainEl.querySelector('.user'), ddN = document.getElementById('ddNotif'), ddU = document.getElementById('ddUser');
@@ -161,7 +164,7 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDD(); });
 
     /* notifikasi dihitung dari data contoh; skrip data dimuat otomatis bila halaman belum memuatnya */
-    var DEPS = [['SANTRI', 'santri-data.js'], ['PENGAJUAN', 'akun-data.js'], ['getKehadiran', 'monitoring-data.js'], ['getPembayaran', 'pembayaran-data.js'], ['getPengumuman', 'pengumuman-data.js']];
+    var DEPS = P0 && P0.deps ? P0.deps : [['SANTRI', 'santri-data.js'], ['PENGAJUAN', 'akun-data.js'], ['getKehadiran', 'monitoring-data.js'], ['getPembayaran', 'pembayaran-data.js'], ['getPengumuman', 'pengumuman-data.js']];
     function loadDeps(cb) {
         var i = 0;
         (function next() {
@@ -172,6 +175,7 @@
     }
     function readSet() { try { return JSON.parse(localStorage.getItem('notifRead') || '[]'); } catch (e) { return []; } }
     function notifs() {
+        if (P0 && P0.notifs) { try { return P0.notifs(); } catch (e) { return []; } }
         var out = [];
         try { var pj = getPengajuan().filter(function (p) { return p.status === 'Menunggu Verifikasi'; }).length; if (pj) out.push({ k: 'pj' + pj, ic: 'hourglass', t: pj + ' pengajuan aktivasi menunggu verifikasi', s: 'Tinjau dan setujui atau tolak pengajuan', h: 'pengajuan-aktivasi.html' }); } catch (e) { }
         try { var tg = getPembayaran().filter(function (r) { return statusBayar(r) === 'Menunggak'; }).length; if (tg) out.push({ k: 'tg' + tg, ic: 'bayar', t: tg + ' tagihan SPP menunggak', s: 'Tagihan bulan lalu belum lunas', h: 'pembayaran.html' }); } catch (e) { }

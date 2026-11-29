@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Setoran Hafalan | Portal Asatidz | Darul Barokah Al - Quds</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body data-page="setoran" data-crumb="Monitoring Halaqah / Setoran Hafalan">
+    <main id="app" class="content">
+        <div class="page-head">
+            <div>
+                <h2>Setoran Hafalan</h2>
+                <p>Catat bacaan dan setoran hafalan santri binaan Anda.</p>
+            </div><button class="btn" type="button" id="tambah"><span data-i="plus"></span> Catat Setoran</button>
+        </div>
+        <div class="stats">
+            <div class="stat">
+                <div><small>Setoran Bulan Ini</small><strong id="sBln">0</strong><em>Seluruh santri binaan</em></div>
+                <div class="ico" data-i="quran"></div>
+            </div>
+            <div class="stat">
+                <div><small>Lancar</small><strong id="sL">0</strong><em>Bulan ini</em></div>
+                <div class="ico" data-i="usercheck"></div>
+            </div>
+            <div class="stat">
+                <div><small>Perlu Mengulang</small><strong id="sU">0</strong><em>Bulan ini</em></div>
+                <div class="ico" data-i="warn"></div>
+            </div>
+        </div>
+        <div class="card flush">
+            <div class="card-head">
+                <div>
+                    <h3>Riwayat Setoran</h3>
+                    <p>Hanya santri binaan Anda. Terbaru di atas.</p>
+                </div>
+            </div>
+            <div class="toolbar2">
+                <div class="search"><span class="fi" data-i="search"></span><input id="q" class="input"
+                        placeholder="Cari nama santri atau surah..."></div>
+                <label class="pill"><span data-i="filter"></span>Jenis: <select id="fj">
+                        <option value="">Semua</option>
+                        <option>Membaca</option>
+                        <option>Hafalan</option>
+                    </select></label>
+                <label class="pill"><span data-i="filter"></span>Status: <select id="fs">
+                        <option value="">Semua</option>
+                        <option>Lancar</option>
+                        <option>Mengulang</option>
+                    </select></label>
+                <button class="pill" id="reset" type="button"><span data-i="reset"></span>Reset Filter</button>
+                <span class="pill" id="count"></span>
+            </div>
+            <table class="tbl alt1">
+                <thead>
+                    <tr>
+                        <th style="width:56px">No.</th>
+                        <th style="text-align:left">Nama Santri</th>
+                        <th>Jenis</th>
+                        <th>Capaian</th>
+                        <th>Tanggal</th>
+                        <th>Status</th>
+                        <th style="width:90px">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+            </table>
+            <div class="tfoot"><span id="info"></span>
+                <div class="pages" id="pages"></div>
+            </div>
+        </div>
+        <div class="modal" id="mdl" role="dialog" aria-modal="true">
+            <div class="dlg wide" id="dlg"></div>
+        </div>
+    </main>
+    <script src="asatidz-portal.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="santri-data.js"></script>
+    <script src="akun-data.js"></script>
+    <script src="monitoring-data.js"></script>
+    <script src="pengumuman-data.js"></script>
+    <script src="asatidz-common.js"></script>
+    <script>
+        var P = 8, page = 1, EDIT = null, juzManual = false, qs = new URLSearchParams(location.search);
+        function stats() {
+            var b = todayIso().slice(0, 7), m = mySetoran().filter(function (r) { return r.tgl.slice(0, 7) === b; });
+            $('sBln').textContent = m.length; $('sL').textContent = m.filter(function (r) { return r.status === 'Lancar'; }).length; $('sU').textContent = m.filter(function (r) { return r.status === 'Mengulang'; }).length;
+        }
+        function rows() {
+            var q = $('q').value.toLowerCase(), j = $('fj').value, s = $('fs').value;
+            return mySetoran().filter(function (r) { return (!q || (nmS(r.nis) + ' ' + r.nis + ' ' + surahNama(r.surah)).toLowerCase().indexOf(q) > -1) && (!j || r.jenis === j) && (!s || r.status === s); });
+        }
+        function draw() {
+            stats(); var d = rows(), pages = Math.max(1, Math.ceil(d.length / P)); if (page > pages) page = pages; var from = (page - 1) * P, cur = d.slice(from, from + P);
+            $('rows').innerHTML = cur.map(function (r, i) {
+                return '<tr><td>' + (from + i + 1) + '</td><td class="name">' + esc(nmS(r.nis)) + '<small>' + r.nis + '</small></td><td><span class="chip">' + r.jenis + '</span></td>' +
+                    '<td><b style="font-size:13px">Surah ' + surahNama(r.surah) + '</b><br><small>' + capaianText(r) + '</small></td><td>' + tglPendek(r.tgl) + '</td><td><span class="chip">' + r.status + '</span></td>' +
+                    '<td><button type="button" class="edit-btn" data-e="' + r.id + '" aria-label="Ubah catatan"><span data-i="edit"></span></button></td></tr>';
+            }).join('') || '<tr><td colspan="7" class="empty">' + (MY.length ? 'Belum ada catatan setoran' : 'Belum ada santri binaan di halaqah Anda.') + '</td></tr>';
+            $('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> catatan';
+            $('info').innerHTML = d.length ? 'Menampilkan <b>' + (from + 1) + '\u2013' + (from + cur.length) + '</b> dari <b>' + d.length + '</b> catatan' : 'Tidak ada data';
+            pager($('pages'), page, pages); fillIcons();
+        }
+        $('pages').onclick = function (e) { var p = e.target.closest('button'); if (p && !p.disabled) { page = +p.dataset.p; draw(); } };
+        ['q', 'fj', 'fs'].forEach(function (i) { $(i).oninput = function () { page = 1; draw(); }; });
+        $('reset').onclick = function () { $('q').value = ''; $('fj').value = ''; $('fs').value = ''; page = 1; draw(); };
+        /* Form catat / ubah setoran (hanya untuk santri binaan sendiri) */
+        function buka(rec, nis) {
+            EDIT = rec || null; juzManual = !!rec;
+            var h = '<h3>' + (rec ? 'Ubah Catatan Setoran' : 'Catat Setoran') + '</h3><p class="sub">Santri binaan Anda saja yang dapat dipilih.</p><div class="fg">' +
+                '<div class="full"><label class="label" for="fn">Santri <i>*</i></label><select id="fn" class="input plain"' + (rec ? ' disabled' : '') + '><option value="">Pilih santri...</option>' + MY.map(function (s) { return '<option value="' + s.nis + '">' + esc(s.nama) + ' (' + s.nis + ')</option>'; }).join('') + '</select></div>' +
+                '<div><label class="label" for="ft">Tanggal <i>*</i></label><input id="ft" type="date" class="input plain" max="' + todayIso() + '"></div>' +
+                '<div><label class="label" for="fk">Jenis <i>*</i></label><select id="fk" class="input plain"><option value="">Pilih...</option><option>Membaca</option><option>Hafalan</option></select></div>' +
+                '<div class="full"><label class="label" for="fr">Surah <i>*</i></label><select id="fr" class="input plain"><option value="">Pilih surah</option>' + SURAH.map(function (s, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + '. ' + s[0] + '</option>'; }).join('') + '</select><p class="hint" id="fh">Pilih surah untuk melihat jumlah ayatnya.</p></div>' +
+                '<div><label class="label" for="fa">Ayat Awal <i>*</i></label><input id="fa" type="number" min="1" class="input plain" placeholder="Contoh: 52"></div>' +
+                '<div><label class="label" for="fb">Ayat Akhir <i>*</i></label><input id="fb" type="number" min="1" class="input plain" placeholder="Contoh: 75"></div>' +
+                '<div><label class="label" for="fj2">Juz <i>*</i></label><input id="fj2" type="number" min="1" max="30" class="input plain" placeholder="1 - 30"></div>' +
+                '<div><label class="label" for="ftu">Status <i>*</i></label><select id="ftu" class="input plain"><option>Lancar</option><option>Mengulang</option></select></div>' +
+                '<div class="full"><label class="label" for="fc">Catatan Anda</label><textarea id="fc" class="input" placeholder="Contoh: Perlu memperbaiki tajwid pada hukum mad."></textarea></div></div><div id="fe"></div>' +
+                '<div class="form-actions">' + (rec ? '<button class="btn danger" type="button" id="fd" style="margin-right:auto">Hapus</button>' : '') + '<button class="btn outline" type="button" id="fx">Batal</button><button class="btn" type="button" id="fo">Simpan</button></div>';
+            $('dlg').innerHTML = h; $('mdl').classList.add('open'); $('ft').value = todayIso();
+            if (nis) $('fn').value = nis;
+            if (rec) { $('fn').value = rec.nis; $('ft').value = rec.tgl; $('fk').value = rec.jenis; $('fr').value = rec.surah; $('fa').value = rec.a1; $('fb').value = rec.a2; $('fj2').value = rec.juz; $('ftu').value = rec.status; $('fc').value = rec.catatan || ''; }
+            function sync() { var n = +$('fr').value; if (!n) { $('fh').textContent = 'Pilih surah untuk melihat jumlah ayatnya.'; return; } $('fh').textContent = 'Surah ' + SURAH[n - 1][0] + ' memiliki ' + SURAH[n - 1][1] + ' ayat.'; $('fb').max = SURAH[n - 1][1]; if (!juzManual) $('fj2').value = SURAH[n - 1][2]; }
+            $('fr').onchange = sync; $('fj2').oninput = function () { juzManual = true; }; sync();
+            $('fx').onclick = tutup; $('fo').onclick = simpan; if ($('fd')) $('fd').onclick = hapus;
+        }
+        function tutup() { $('mdl').classList.remove('open'); }
+        function simpan() {
+            var n = $('fn').value, t = $('ft').value, k = $('fk').value, s = +$('fr').value, a1 = +$('fa').value, a2 = +$('fb').value, j = +$('fj2').value, m = '';
+            if (!n || MYNIS.indexOf(n) < 0) m = 'Pilih santri binaan Anda.';
+            else if (!t) m = 'Tanggal wajib diisi.'; else if (t > todayIso()) m = 'Tanggal tidak boleh di masa depan.';
+            else if (!k) m = 'Pilih jenis kegiatan.'; else if (!s) m = 'Pilih surah.';
+            else if (!(a1 >= 1) || !(a2 >= 1)) m = 'Ayat awal dan akhir wajib diisi.';
+            else if (a2 < a1) m = 'Ayat akhir tidak boleh lebih kecil dari ayat awal.';
+            else if (a2 > SURAH[s - 1][1]) m = 'Surah ' + SURAH[s - 1][0] + ' hanya memiliki ' + SURAH[s - 1][1] + ' ayat.';
+            else if (!(j >= 1 && j <= 30)) m = 'Juz harus antara 1 dan 30.';
+            if (m) { $('fe').innerHTML = '<p class="err">' + m + '</p>'; return; }
+            savePembelajaran({ id: EDIT ? EDIT.id : 0, tgl: t, nis: n, jenis: k, surah: s, a1: a1, a2: a2, juz: j, status: $('ftu').value, catatan: $('fc').value.trim(), niy: ME.niy });
+            tutup(); toast(EDIT ? 'Perubahan catatan disimpan' : 'Setoran berhasil dicatat'); draw();
+        }
+        function hapus() {
+            $('dlg').innerHTML = '<h3>Hapus Catatan?</h3><p class="sub">Catatan ini akan dihapus dan tidak dapat dikembalikan.</p><div class="form-actions"><button class="btn outline" type="button" id="mb">Batal</button><button class="btn danger" type="button" id="mo">Ya, Hapus</button></div>';
+            $('mb').onclick = tutup; $('mo').onclick = function () { deletePembelajaran(EDIT.id); tutup(); toast('Catatan dihapus'); draw(); };
+        }
+        $('tambah').onclick = function () { buka(null); };
+        $('rows').onclick = function (e) { var b = e.target.closest('[data-e]'); if (!b) return; var r = getPembelajaran().filter(function (x) { return String(x.id) === b.dataset.e; })[0]; if (r && MYNIS.indexOf(r.nis) > -1) buka(r); };
+        $('mdl').onclick = function (e) { if (e.target.id === 'mdl') tutup(); };
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutup(); });
+        draw();
+        if (qs.get('tambah') === '1') buka(null, MYNIS.indexOf(qs.get('nis')) > -1 ? qs.get('nis') : '');
+    </script>
+</body>
+
+</html>
