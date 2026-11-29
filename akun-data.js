@@ -1,12 +1,25 @@
 /* Data contoh modul Pengelolaan Akun. Ganti dengan data dari backend nanti. */
 (function () {
+    // Setiap asatidz mengampu halaqah di SEMUA waktu (Pagi, Siang, Malam) dengan santri yang tetap.
     window.ASATIDZ = [
-        { niy: '19010014', nama: 'Ustadz Ridwan Hakim', jk: 'L', email: 'ridwan.hakim@darulbarokah.id', wa: '0812-2200-3311', jabatan: 'Pengampu Tahfidz', halaqah: 'Halaqah Ustadz Ridwan', status: 'Aktif', daftar: '2023-07-10' },
-        { niy: '19020021', nama: 'Ustadzah Salma Nur', jk: 'P', email: 'salma.nur@darulbarokah.id', wa: '0813-4400-5522', jabatan: 'Pengampu Tahsin', halaqah: 'Halaqah Ustadzah Salma', status: 'Aktif', daftar: '2023-07-10' },
-        { niy: '19030007', nama: 'Ustadz Hasan Mahfudz', jk: 'L', email: 'hasan.mahfudz@darulbarokah.id', wa: '0857-6600-7788', jabatan: 'Pengampu Kajian Kitab', halaqah: 'Halaqah Ustadz Hasan', status: 'Aktif', daftar: '2023-08-01' },
-        { niy: '19040012', nama: 'Ustadz Maftuh Amin', jk: 'L', email: 'maftuh.amin@darulbarokah.id', wa: '0821-9900-1100', jabatan: 'Pengampu Tahfidz', halaqah: 'Halaqah Ustadz Hasan', status: 'Nonaktif', daftar: '2023-09-15' },
-        { niy: '20010021', nama: 'Ustadzah Laila Rahma', jk: 'P', email: 'laila.rahma@darulbarokah.id', wa: '0813-9000-2200', jabatan: 'Pengampu Tahsin', halaqah: 'Halaqah Ustadzah Salma', status: 'Menunggu', daftar: '2026-10-28' }
+        { niy: '19010014', nama: 'Ustadz Ridwan Hakim', jk: 'L', email: 'ridwan.hakim@darulbarokah.id', wa: '0812-2200-3311', jabatan: 'Pengampu Halaqah', halaqah: 'Halaqah Ustadz Ridwan', status: 'Aktif', daftar: '2023-07-10' },
+        { niy: '19020021', nama: 'Ustadzah Salma Nur', jk: 'P', email: 'salma.nur@darulbarokah.id', wa: '0813-4400-5522', jabatan: 'Pengampu Halaqah', halaqah: 'Halaqah Ustadzah Salma', status: 'Aktif', daftar: '2023-07-10' },
+        { niy: '19030007', nama: 'Ustadz Hasan Mahfudz', jk: 'L', email: 'hasan.mahfudz@darulbarokah.id', wa: '0857-6600-7788', jabatan: 'Pengampu Halaqah', halaqah: 'Halaqah Ustadz Hasan', status: 'Aktif', daftar: '2023-08-01' },
+        { niy: '19040012', nama: 'Ustadz Maftuh Amin', jk: 'L', email: 'maftuh.amin@darulbarokah.id', wa: '0821-9900-1100', jabatan: 'Pengampu Halaqah', halaqah: 'Halaqah Ustadz Maftuh', status: 'Nonaktif', daftar: '2023-09-15' },
+        { niy: '20010021', nama: 'Ustadzah Laila Rahma', jk: 'P', email: 'laila.rahma@darulbarokah.id', wa: '0813-9000-2200', jabatan: 'Pengampu Halaqah', halaqah: 'Halaqah Ustadzah Laila', status: 'Menunggu', daftar: '2026-10-28' }
     ];
+    // Penempatan santri ke halaqah bisa berubah; hasilnya disimpan sementara di localStorage (ganti dengan backend nanti).
+    function po() { try { return JSON.parse(localStorage.getItem('penempatanHalaqah') || '{}'); } catch (e) { return {}; } }
+    (function () { var o = po(); SANTRI.forEach(function (s) { if (o[s.nis]) s.halaqah = o[s.nis]; }); })();
+    window.pindahHalaqah = function (nis, halaqah) {
+        var o = po(); o[nis] = halaqah; try { localStorage.setItem('penempatanHalaqah', JSON.stringify(o)); } catch (e) { }
+        SANTRI.forEach(function (s) { if (s.nis === nis) s.halaqah = halaqah; });
+    };
+    window.WAKTU = ['Pagi', 'Siang', 'Malam'];
+    window.WK_ICON = { Pagi: 'sunrise', Siang: 'sun', Malam: 'moon' };
+    window.asatidzByHalaqah = function (h) { return ASATIDZ.filter(function (a) { return a.halaqah === h; })[0]; };
+    window.santriHalaqah = function (h) { return SANTRI.filter(function (s) { return s.halaqah === h && s.status === 'Aktif'; }); };
+    window.waktuChips = function () { return '<span class="wk-row">' + WAKTU.map(function (w) { return '<span class="chip wk ' + w.toLowerCase() + '">' + icon(WK_ICON[w]) + w + '</span>'; }).join('') + '</span>'; };
     // Akun wali aktif/nonaktif. Santri 2024005 & 2024007 belum punya akun wali (menunggu pengajuan).
     window.WALI = [2024001, 2024002, 2024003, 2024004, 2024006].map(function (n) {
         var s = SANTRI.filter(function (x) { return x.nis === String(n); })[0];

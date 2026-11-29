@@ -3214,3 +3214,623 @@ button.mcell:focus-visible {
 .cap-more[hidden] {
     display: none;
 }
+
+/* ==========================================================================
+   Pengelolaan Akun - tab modern, halaqah (Pagi / Siang / Malam), santri binaan
+   Hanya memakai token & warna style guide yang sudah ada.
+   ========================================================================== */
+.tabbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 32px 4px;
+}
+
+.tabbar .tabs {
+    position: relative;
+    margin: 0;
+    max-width: 100%;
+}
+
+.tabbar .tabs button {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 18px 0 16px;
+}
+
+.tabbar .tabs button.on,
+.tabbar .tabs button.on:hover {
+    background: transparent;
+    box-shadow: none;
+}
+
+.tabbar .tabs button svg.i {
+    width: 16px;
+    height: 16px;
+}
+
+.tabbar .tabs .ind {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 0;
+    width: 0;
+    border-radius: 10px;
+    background: var(--c-primary);
+    box-shadow: 0 6px 14px -6px rgba(21, 87, 62, .75);
+    transition: transform .35s cubic-bezier(.22, 1, .36, 1), width .35s cubic-bezier(.22, 1, .36, 1);
+}
+
+.tabbar .tabs .n {
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(23, 107, 81, .14);
+    color: var(--c-primary-dark);
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    transition: background .2s, color .2s;
+}
+
+.tabbar .tabs button.on .n {
+    background: rgba(255, 255, 255, .24);
+    color: #fff;
+}
+
+.tab-note {
+    font-size: 12.5px;
+    color: var(--c-muted);
+    text-align: right;
+}
+
+/* Kartu waktu halaqah (juga berfungsi sebagai filter) */
+.waktu-strip {
+    display: none;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 12px 32px 0;
+}
+
+.waktu-strip.show {
+    display: grid;
+    animation: wkIn .3s ease;
+}
+
+@keyframes wkIn {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+
+.wk-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: #fff;
+    border: 1.5px solid transparent;
+    border-radius: 12px;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .2s, background .2s, transform .15s, box-shadow .2s;
+}
+
+.wk-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -12px rgba(21, 87, 62, .6);
+}
+
+.wk-card:focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 2px;
+}
+
+.wk-card.on {
+    border-color: var(--c-primary);
+    background: var(--c-hadir-bg);
+}
+
+.wk-card .ic,
+.chip.wk svg.i {
+    --wb: var(--c-chip);
+    --wc: var(--c-primary-dark);
+}
+
+.wk-card .ic {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: var(--wb);
+    color: var(--wc);
+    flex-shrink: 0;
+}
+
+.wk-card .ic svg.i {
+    width: 19px;
+    height: 19px;
+}
+
+.wk-card .tx b {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--c-text);
+}
+
+.wk-card .tx small {
+    font-size: 12px;
+    color: var(--c-muted);
+}
+
+.wk-card.pagi .ic {
+    --wb: var(--c-izin-bg);
+    --wc: var(--c-izin);
+}
+
+.wk-card.siang .ic {
+    --wb: var(--c-sakit-bg);
+    --wc: var(--c-sakit);
+}
+
+.chip.wk {
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--c-chip);
+    color: var(--c-primary-dark);
+}
+
+.chip.wk svg.i {
+    width: 13px;
+    height: 13px;
+}
+
+.chip.wk.pagi {
+    background: var(--c-izin-bg);
+    color: var(--c-izin);
+}
+
+.chip.wk.siang {
+    background: var(--c-sakit-bg);
+    color: var(--c-sakit);
+}
+
+.tbl td.name .hq {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.roster-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border: 1.5px solid var(--c-primary);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--c-primary-dark);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s, color .2s;
+}
+
+.roster-btn svg.i {
+    width: 14px;
+    height: 14px;
+}
+
+.roster-btn:hover {
+    background: var(--c-primary);
+    color: #fff;
+}
+
+/* Panel santri binaan */
+.drawer .kv {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.rs-warn {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--c-alfa-bg);
+    color: var(--c-alfa);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.rs-warn svg.i {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.roster {
+    display: grid;
+    gap: 8px;
+}
+
+.rs-empty {
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--c-field);
+    font-size: 12.5px;
+    text-align: center;
+}
+
+.rs {
+    background: #fff;
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.rs-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.rs-av {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--c-hadir-bg);
+    color: var(--c-primary-dark);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.rs-nm {
+    flex: 1;
+    min-width: 0;
+}
+
+.rs-nm b {
+    display: block;
+    font-size: 13px;
+}
+
+.rs-nm small {
+    font-size: 11.5px;
+    color: var(--c-muted);
+}
+
+.rs-mv {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--c-primary);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+
+.rs-mv svg.i {
+    width: 15px;
+    height: 15px;
+}
+
+.rs-mv:hover {
+    background: var(--c-primary-dark);
+}
+
+.rs-move {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--c-line);
+    animation: wkIn .25s ease;
+}
+
+.rs-move label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--c-primary-dark);
+}
+
+.rs-act {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.rs-act button {
+    flex: 1;
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.rs-ok {
+    background: var(--c-primary);
+    color: #fff;
+}
+
+.rs-ok:hover {
+    background: var(--c-primary-dark);
+}
+
+.rs-no {
+    background: var(--c-chip);
+    color: var(--c-primary-dark);
+}
+
+@media (max-width: 860px) {
+    .tabbar {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 14px 16px 4px;
+    }
+
+    .tab-note {
+        text-align: left;
+    }
+
+    .waktu-strip {
+        grid-template-columns: 1fr;
+        padding: 12px 16px 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .tabbar .tabs .ind,
+    .waktu-strip.show,
+    .rs-move {
+        transition: none;
+        animation: none;
+    }
+}
+
+.wk-row {
+    display: inline-flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+/* Perbaikan layar sempit / zoom: tab tidak boleh menyusut atau turun baris */
+.tabbar {
+    flex-wrap: wrap;
+}
+
+.tabbar .tabs {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+}
+
+.tabbar .tabs button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.tab-note {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.roster-btn,
+.chip.wk,
+.chip.st {
+    white-space: nowrap;
+}
+
+.tbl.alt1 td.name {
+    min-width: 190px;
+}
+
+/* Kehadiran: kotak sesi Pagi / Siang / Malam */
+.kh-box {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    display: inline-grid;
+    place-items: center;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    font-style: normal;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .2s;
+}
+
+button.kh-box:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 12px -8px rgba(21, 87, 62, .7);
+}
+
+button.kh-box:active {
+    transform: scale(.94);
+}
+
+button.kh-box:focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 2px;
+}
+
+.kh-box.hadir {
+    background: var(--c-hadir-bg);
+    color: var(--c-hadir);
+}
+
+.kh-box.izin {
+    background: var(--c-izin-bg);
+    color: var(--c-izin);
+}
+
+.kh-box.sakit {
+    background: var(--c-sakit-bg);
+    color: var(--c-sakit);
+}
+
+.kh-box.alfa {
+    background: var(--c-alfa-bg);
+    color: var(--c-alfa);
+}
+
+.kh-box.none {
+    background: transparent;
+    border: 1.5px dashed var(--c-primary);
+    color: var(--c-muted);
+}
+
+.kh-leg {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    padding: 0 32px 14px;
+    font-size: 12px;
+    color: var(--c-text);
+}
+
+.kh-leg>span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.kh-leg .kh-box {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    font-size: 11px;
+    pointer-events: none;
+}
+
+.kh-leg svg.i {
+    width: 14px;
+    height: 14px;
+}
+
+.kh-all {
+    min-width: 96px;
+}
+
+/* Dashboard: Halaqah Hari Ini */
+.hq-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.hq-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px;
+    background: #fff;
+    border-radius: 12px;
+    text-decoration: none;
+    color: var(--c-text);
+    border: 1.5px solid transparent;
+    transition: border-color .2s, transform .15s, box-shadow .2s;
+}
+
+.hq-tile:hover {
+    border-color: var(--c-primary);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -12px rgba(21, 87, 62, .6);
+}
+
+.hq-tile .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.hq-tile .ic {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: var(--c-chip);
+    color: var(--c-primary-dark);
+}
+
+.hq-tile.pagi .ic {
+    background: var(--c-izin-bg);
+    color: var(--c-izin);
+}
+
+.hq-tile.siang .ic {
+    background: var(--c-sakit-bg);
+    color: var(--c-sakit);
+}
+
+.hq-tile .ic svg.i {
+    width: 18px;
+    height: 18px;
+}
+
+.hq-tile b {
+    font-size: 14px;
+}
+
+.hq-tile small {
+    font-size: 12px;
+    color: var(--c-muted);
+}
+
+.hq-tile .mini {
+    height: 6px;
+    border-radius: 99px;
+    background: var(--c-chip);
+    overflow: hidden;
+    margin: 4px 0;
+}
+
+.hq-tile .mini i {
+    display: block;
+    height: 100%;
+    background: var(--c-primary);
+    border-radius: 99px;
+}
+
+.hq-tile .chip {
+    min-width: 0;
+    white-space: nowrap;
+    font-size: 11px;
+    padding: 3px 9px;
+}
+
+@media (max-width: 860px) {
+    .hq-grid {
+        grid-template-columns: 1fr;
+    }
+}

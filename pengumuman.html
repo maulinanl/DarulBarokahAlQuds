@@ -19,7 +19,7 @@
         <div class="page-head">
             <div>
                 <h2>Pengumuman</h2>
-                <p>Kelola pengumuman untuk santri, wali santri, dan asatidz.</p>
+                <p>Kelola pengumuman yang otomatis tampil untuk semua pengguna: admin, asatidz, dan wali santri.</p>
             </div>
             <a class="btn" href="pengumuman-form.html"><span data-i="plus"></span> Buat Pengumuman</a>
         </div>
@@ -62,9 +62,6 @@
                 <label class="pill"><span data-i="filter"></span>Kategori: <select id="kat">
                         <option value="">Semua</option>
                     </select></label>
-                <label class="pill"><span data-i="filter"></span>Target: <select id="tg">
-                        <option value="">Semua</option>
-                    </select></label>
                 <label class="pill"><span data-i="filter"></span>Status: <select id="st">
                         <option value="">Semua Status</option>
                         <option>Terbit</option>
@@ -79,7 +76,6 @@
                         <th style="width:56px">No.</th>
                         <th style="text-align:left">Judul</th>
                         <th>Kategori</th>
-                        <th>Target</th>
                         <th>Tanggal</th>
                         <th>Status</th>
                         <th style="width:130px">Aksi</th>
@@ -111,10 +107,9 @@
         function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
         var P = 8, page = 1;
         KATEGORI_PGM.forEach(function (k) { $('kat').insertAdjacentHTML('beforeend', '<option>' + k + '</option>'); });
-        TARGET_PGM.forEach(function (k) { $('tg').insertAdjacentHTML('beforeend', '<option>' + k + '</option>'); });
         function rows() {
-            var q = $('q').value.toLowerCase(), k = $('kat').value, t = $('tg').value, s = $('st').value;
-            return getPengumuman().filter(function (r) { return (!q || (r.judul + ' ' + r.isi).toLowerCase().indexOf(q) > -1) && (!k || r.kategori === k) && (!t || r.target === t) && (!s || r.status === s); })
+            var q = $('q').value.toLowerCase(), k = $('kat').value, s = $('st').value;
+            return getPengumuman().filter(function (r) { return (!q || (r.judul + ' ' + r.isi).toLowerCase().indexOf(q) > -1) && (!k || r.kategori === k) && (!s || r.status === s); })
                 .sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; });
         }
         function draw() {
@@ -124,24 +119,24 @@
             var d = rows(), pages = Math.max(1, Math.ceil(d.length / P)); if (page > pages) page = pages;
             var from = (page - 1) * P, cur = d.slice(from, from + P), h = '';
             cur.forEach(function (r, i) {
-                h += '<tr><td>' + (from + i + 1) + '</td><td class="name"><a href="#" data-det="' + r.id + '">' + esc(r.judul) + '</a>' + (r.penting ? ' <span class="chip st off" style="padding:2px 8px;font-size:11px">Penting</span>' : '') + '<small>' + esc(r.isi.length > 70 ? r.isi.slice(0, 70) + '…' : r.isi) + '</small></td><td>' + r.kategori + '</td><td>' + r.target + '</td><td>' + tglPendek(r.tgl) + '</td><td>' + pgmChip(r.status) + '</td>' +
+                h += '<tr><td>' + (from + i + 1) + '</td><td class="name"><a href="#" data-det="' + r.id + '">' + esc(r.judul) + '</a>' + (r.penting ? ' <span class="chip st off" style="padding:2px 8px;font-size:11px">Penting</span>' : '') + '<small>' + esc(r.isi.length > 70 ? r.isi.slice(0, 70) + '…' : r.isi) + '</small></td><td>' + r.kategori + '</td><td>' + tglPendek(r.tgl) + '</td><td>' + pgmChip(r.status) + '</td>' +
                     '<td><div class="row-acts"><a class="edit-btn" href="pengumuman-form.html?id=' + r.id + '" aria-label="Ubah ' + esc(r.judul) + '"><span data-i="edit"></span></a> <button class="del-btn" type="button" data-del="' + r.id + '" aria-label="Hapus ' + esc(r.judul) + '"><span data-i="close"></span></button></div></td></tr>';
             });
-            $('rows').innerHTML = h || '<tr><td colspan="7" class="empty">Belum ada pengumuman untuk filter ini. <a href="pengumuman-form.html" style="color:var(--c-primary);font-weight:700">Buat pengumuman</a></td></tr>';
+            $('rows').innerHTML = h || '<tr><td colspan="6" class="empty">Belum ada pengumuman untuk filter ini. <a href="pengumuman-form.html" style="color:var(--c-primary);font-weight:700">Buat pengumuman</a></td></tr>';
             $('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> dari <b>' + all.length + '</b> pengumuman';
             $('info').innerHTML = d.length ? 'Menampilkan <b>' + (from + 1) + '–' + (from + cur.length) + '</b> dari <b>' + d.length + '</b> pengumuman' : 'Tidak ada data';
             pager($('pages'), page, pages); fillIcons();
         }
         $('pages').onclick = function (e) { var p = e.target.closest('button'); if (p && !p.disabled) { page = +p.dataset.p; draw(); } };
-        ['q', 'kat', 'tg', 'st'].forEach(function (i) { $(i).oninput = function () { page = 1; draw(); }; });
-        $('reset').onclick = function () { $('q').value = ''; $('kat').value = ''; $('tg').value = ''; $('st').value = ''; page = 1; draw(); };
+        ['q', 'kat', 'st'].forEach(function (i) { $(i).oninput = function () { page = 1; draw(); }; });
+        $('reset').onclick = function () { $('q').value = ''; $('kat').value = ''; $('st').value = ''; page = 1; draw(); };
         function close() { $('mdl').classList.remove('open'); }
         function get(id) { return getPengumuman().filter(function (r) { return String(r.id) === String(id); })[0]; }
         $('rows').onclick = function (e) {
             var bd = e.target.closest('[data-det]'), bx = e.target.closest('[data-del]');
             if (bd) {
                 e.preventDefault(); var r = get(bd.dataset.det);
-                $('dlg').innerHTML = '<h3>' + esc(r.judul) + '</h3><p class="sub">' + r.kategori + ' • untuk ' + r.target + ' • ' + tglPanjang(r.tgl) + '</p><p style="font-size:14px;line-height:1.6;margin:0">' + esc(r.isi) + '</p>' +
+                $('dlg').innerHTML = '<h3>' + esc(r.judul) + '</h3><p class="sub">' + r.kategori + ' • Untuk semua pengguna • ' + tglPanjang(r.tgl) + '</p><p style="font-size:14px;line-height:1.6;margin:0">' + esc(r.isi) + '</p>' +
                     '<div class="form-actions"><button class="btn outline" type="button" id="mt">' + (r.status === 'Terbit' ? 'Jadikan Draft' : 'Terbitkan') + '</button><button class="btn" type="button" id="mb">Tutup</button></div>';
                 $('mdl').classList.add('open'); $('mb').onclick = close;
                 $('mt').onclick = function () { r.status = r.status === 'Terbit' ? 'Draft' : 'Terbit'; savePengumuman(r); close(); toast(r.status === 'Terbit' ? 'Pengumuman diterbitkan' : 'Dijadikan draft'); draw(); }; return;

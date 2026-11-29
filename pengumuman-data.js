@@ -2,14 +2,14 @@
 (function () {
     var KEY = 'pengumumanData';
     window.KATEGORI_PGM = ['Umum', 'Akademik', 'Kegiatan', 'Keuangan'];
-    window.TARGET_PGM = ['Semua', 'Santri', 'Wali Santri', 'Asatidz'];
+    /* Semua pengumuman otomatis tampil untuk semua pengguna (admin, asatidz, wali santri), jadi tidak ada target penerima. */
     function seed() {
         return [
-            { id: 1, judul: 'Jadwal Ujian Tahfidz Semester Ganjil', isi: 'Ujian tahfidz semester ganjil dilaksanakan pada 8–12 Desember 2026 di aula utama. Santri diharapkan mempersiapkan setoran hafalan sesuai target halaqah masing-masing.', kategori: 'Akademik', target: 'Santri', tgl: '2026-11-20', status: 'Terbit', penting: true },
-            { id: 2, judul: 'Pengingat Pembayaran SPP November', isi: 'Mohon wali santri melunasi SPP bulan November 2026 paling lambat tanggal 10 Desember 2026 melalui bendahara atau transfer bank pondok.', kategori: 'Keuangan', target: 'Wali Santri', tgl: '2026-11-18', status: 'Terbit', penting: true },
-            { id: 3, judul: 'Kajian Kitab Ba\'da Subuh Diperpanjang', isi: 'Kajian kitab ba\'da subuh kini berlangsung hingga pukul 06.15 WIB. Seluruh santri wajib hadir tepat waktu.', kategori: 'Kegiatan', target: 'Santri', tgl: '2026-11-12', status: 'Terbit', penting: false },
-            { id: 4, judul: 'Rapat Koordinasi Asatidz Bulanan', isi: 'Rapat koordinasi asatidz dilaksanakan Sabtu, 28 November 2026 pukul 13.00 WIB di ruang pertemuan. Mohon membawa laporan perkembangan halaqah.', kategori: 'Umum', target: 'Asatidz', tgl: '2026-11-10', status: 'Terbit', penting: false },
-            { id: 5, judul: 'Libur Akhir Semester', isi: 'Draf: libur akhir semester direncanakan mulai 20 Desember 2026. Menunggu keputusan pengasuh.', kategori: 'Umum', target: 'Semua', tgl: '2026-11-22', status: 'Draft', penting: false }
+            { id: 1, judul: 'Jadwal Ujian Tahfidz Semester Ganjil', isi: 'Ujian tahfidz semester ganjil dilaksanakan pada 8–12 Desember 2026 di aula utama. Santri diharapkan mempersiapkan setoran hafalan sesuai target halaqah masing-masing.', kategori: 'Akademik', tgl: '2026-11-20', status: 'Terbit', penting: true },
+            { id: 2, judul: 'Pengingat Pembayaran SPP November', isi: 'Mohon wali santri melunasi SPP bulan November 2026 paling lambat tanggal 10 Desember 2026 melalui bendahara atau transfer bank pondok.', kategori: 'Keuangan', tgl: '2026-11-18', status: 'Terbit', penting: true },
+            { id: 3, judul: 'Jadwal Halaqah Pagi Diperpanjang', isi: 'Halaqah pagi kini berlangsung hingga pukul 06.15 WIB. Seluruh santri wajib hadir tepat waktu.', kategori: 'Kegiatan', tgl: '2026-11-12', status: 'Terbit', penting: false },
+            { id: 4, judul: 'Rapat Koordinasi Asatidz Bulanan', isi: 'Rapat koordinasi asatidz dilaksanakan Sabtu, 28 November 2026 pukul 13.00 WIB di ruang pertemuan. Mohon membawa laporan perkembangan halaqah.', kategori: 'Umum', tgl: '2026-11-10', status: 'Terbit', penting: false },
+            { id: 5, judul: 'Libur Akhir Semester', isi: 'Draf: libur akhir semester direncanakan mulai 20 Desember 2026. Menunggu keputusan pengasuh.', kategori: 'Umum', tgl: '2026-11-22', status: 'Draft', penting: false }
         ];
     }
     window.getPengumuman = function () {

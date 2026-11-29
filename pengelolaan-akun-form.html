@@ -77,19 +77,14 @@
           </div>
         </div>
         <div class="form-grid">
-          <div data-role="asatidz"><label class="label" for="jabatan">Jabatan <i>*</i></label><select id="jabatan"
-              class="input plain">
-              <option value="">Pilih Jabatan</option>
-              <option>Pengampu Tahfidz</option>
-              <option>Pengampu Tahsin</option>
-              <option>Pengampu Kajian Kitab</option>
-            </select></div>
           <div data-role="asatidz"><label class="label" for="halaqah">Halaqah Binaan <i>*</i></label><select
               id="halaqah" class="input plain">
               <option value="">Pilih Halaqah</option>
               <option>Halaqah Ustadz Ridwan</option>
               <option>Halaqah Ustadzah Salma</option>
               <option>Halaqah Ustadz Hasan</option>
+              <option>Halaqah Ustadz Maftuh</option>
+              <option>Halaqah Ustadzah Laila</option>
             </select></div>
           <div data-role="wali"><label class="label" for="santri">Santri Terkait <i>*</i></label><select id="santri"
               class="input plain"></select>
@@ -155,14 +150,14 @@
       $('ttl').textContent = (edit ? 'Edit Akun ' : 'Tambah Akun ') + (a ? 'Asatidz' : 'Wali Santri');
       $('sub').textContent = edit ? 'Perbarui data, relasi, dan status akses akun pengguna.' : 'Buat akun baru agar pengguna dapat masuk ke sistem monitoring pondok pesantren.';
       $('bTitle').textContent = a ? 'Penugasan Mengajar' : 'Relasi Santri';
-      $('bSub').textContent = a ? 'Jabatan dan kelompok halaqah yang dibina' : 'Santri yang dipantau melalui akun wali ini';
+      $('bSub').textContent = a ? 'Halaqah binaan (Pagi, Siang, Malam) dengan santri tetap' : 'Santri yang dipantau melalui akun wali ini';
       var t = a ? 'asatidz' : 'wali'; $('back').href = $('batal').href = 'pengelolaan-akun.html?tab=' + t;
     }
     $('peran').value = role; $('peran').onchange = applyRole;
     if (edit && rec) {
       $('peran').disabled = true; $('pwBox').style.display = 'none'; $('reset').style.display = '';
       $('nama').value = rec.nama; $('wa').value = rec.wa; $('status').value = rec.status === 'Aktif' ? 'Aktif' : 'Nonaktif';
-      if (role === 'asatidz') { $('email').value = rec.email; $('niy').value = rec.niy; $('jk').value = rec.jk; $('jabatan').value = rec.jabatan; $('halaqah').value = rec.halaqah; $('niy').readOnly = true; }
+      if (role === 'asatidz') { $('email').value = rec.email; $('niy').value = rec.niy; $('jk').value = rec.jk; $('halaqah').value = rec.halaqah; $('niy').readOnly = true; }
       else { $('santri').value = rec.nis; $('hub').value = rec.hub; }
       $('updBox').insertAdjacentHTML('afterbegin', '<span data-i="hist"></span><span>Terdaftar: ' + tglPendek(role === 'asatidz' ? rec.daftar : rec.aktivasi) + ' \u2022 Oleh: <b>Administrator</b></span>');
       $('reset').onclick = function () { toast('Tautan reset kata sandi dikirim lewat WhatsApp (contoh)'); };
@@ -181,7 +176,6 @@
         if (!/^\d{6,10}$/.test($('niy').value.trim())) bad('niy', 'NIY harus berupa angka 6\u201310 digit.');
         else if (!edit && ASATIDZ.some(function (x) { return x.niy === $('niy').value.trim(); })) bad('niy', 'NIY sudah terdaftar.');
         if (!$('jk').value) bad('jk', 'Pilih jenis kelamin.');
-        if (!$('jabatan').value) bad('jabatan', 'Pilih jabatan.');
         if (!$('halaqah').value) bad('halaqah', 'Pilih halaqah binaan.');
       } else {
         if (!$('santri').value) bad('santri', 'Pilih santri terkait.');

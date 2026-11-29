@@ -24,47 +24,55 @@
 
         <div class="stats">
             <div class="stat">
-                <div><small>Total Santri</small><strong>120</strong><em>Santri terdaftar</em></div>
+                <div><small>Total Santri</small><strong id="sTot">0</strong><em>Santri aktif terdaftar</em></div>
                 <div class="ico" data-i="santri"></div>
             </div>
             <div class="stat">
-                <div><small>Kehadiran Hari Ini</small><strong>108</strong><em>Santri hadir di halaqah</em></div>
+                <div><small>Kehadiran Hari Ini</small><strong id="sHadir">0</strong><em id="sHadirEm">Hadir di halaqah
+                        hari ini</em></div>
                 <div class="ico" data-i="hadir"></div>
             </div>
             <div class="stat">
-                <div><small>Catatan Pembelajaran</small><strong>36</strong><em>Catatan mengaji bulan ini</em></div>
+                <div><small>Catatan Pembelajaran</small><strong id="sPemb">0</strong><em>Catatan mengaji bulan ini</em>
+                </div>
                 <div class="ico" data-i="quran"></div>
             </div>
             <div class="stat">
-                <div><small>Pembayaran SPP</small><strong>18</strong><em>Santri belum bayar bulan ini</em></div>
+                <div><small>Pembayaran SPP</small><strong id="sBayar">0</strong><em>Santri belum bayar bulan ini</em>
+                </div>
                 <div class="ico" data-i="bayar"></div>
             </div>
         </div>
 
         <div class="grid dash">
             <div>
+                <div class="card" style="margin-bottom:16px">
+                    <div class="card-head">
+                        <div>
+                            <h3>Halaqah Hari Ini</h3>
+                            <p id="hqDate"></p>
+                        </div><a class="btn sm" style="height:38px" href="kehadiran-input.html">Input Kehadiran
+                            &rarr;</a>
+                    </div>
+                    <div class="hq-grid" id="hq"></div>
+                </div>
                 <div class="card">
                     <div class="card-head">
                         <div>
                             <h3>Ringkasan Kehadiran</h3>
-                            <p>Periode: Hari ini</p>
+                            <p>Periode: Hari ini &bull; Halaqah Pagi, Siang, dan Malam</p>
                         </div><a class="btn sm" style="height:38px" href="kehadiran.html">Lihat Rekap &rarr;</a>
                     </div>
                     <div class="recap">
-                        <div class="hadir"><small>Hadir</small><strong>108</strong><span>90.0%</span></div>
-                        <div class="izin"><small>Izin</small><strong>5</strong><span>4.2%</span></div>
-                        <div class="sakit"><small>Sakit</small><strong>4</strong><span>3.3%</span></div>
-                        <div class="alfa"><small>Alfa</small><strong>3</strong><span>2.5%</span></div>
+                        <div class="hadir"><small>Hadir</small><strong id="cH">0</strong><span id="pH">0%</span></div>
+                        <div class="izin"><small>Izin</small><strong id="cI">0</strong><span id="pI">0%</span></div>
+                        <div class="sakit"><small>Sakit</small><strong id="cS">0</strong><span id="pS">0%</span></div>
+                        <div class="alfa"><small>Alfa</small><strong id="cA">0</strong><span id="pA">0%</span></div>
                     </div>
-                    <div class="bar"><i style="width:90%;background:#176B51"></i><i
-                            style="width:4.2%;background:#6B6014"></i><i style="width:3.3%;background:#154668"></i><i
-                            style="width:2.5%;background:#6B1418"></i></div>
+                    <div class="bar" id="bar"></div>
                     <div class="legend">
-                        <div><span><i class="dot" style="background:#176B51"></i>Hadir (108)</span><span><i class="dot"
-                                    style="background:#6B6014"></i>Izin (5)</span><span><i class="dot"
-                                    style="background:#154668"></i>Sakit (4)</span><span><i class="dot"
-                                    style="background:#6B1418"></i>Alfa (3)</span></div>
-                        <div>Total 120 Santri</div>
+                        <div id="lg"></div>
+                        <div id="lt"></div>
                     </div>
                 </div>
 
@@ -95,20 +103,23 @@
                     <div class="card-head">
                         <div>
                             <h3>Pembayaran Bulanan</h3>
-                            <p>Periode: November 2026</p>
+                            <p id="payPer"></p>
                         </div>
                     </div>
                     <div class="pay-box">
-                        <div><small>Status Pelunasan Syahriah</small><br><strong>102 <span>/ 120 Santri</span></strong>
+                        <div><small>Status Pelunasan Syahriah</small><br><strong><span id="payL"
+                                    style="font-size:inherit;color:inherit">0</span> <span id="payT">/ 0
+                                    Santri</span></strong>
                         </div>
-                        <div class="ring">85%</div>
+                        <div class="ring" id="ring">0%</div>
                     </div>
-                    <div class="pay-line"><span><i class="dot" style="background:#176B51"></i>Lunas</span><b>102 santri
-                            (85.0%)</b></div>
-                    <div class="progress" style="background:#F6D6D6"><i style="width:85%"></i></div>
+                    <div class="pay-line"><span><i class="dot" style="background:#176B51"></i>Lunas</span><b
+                            id="payLt"></b></div>
+                    <div class="progress" style="background:#F6D6D6"><i id="pgL" style="width:0"></i></div>
                     <div class="pay-line bad"><span><i class="dot" style="background:#6B1418"></i>Belum
-                            Dibayar</span><b>18 santri (15%)</b></div>
-                    <div class="progress" style="background:#E3F3EA"><i style="width:15%;background:#6B1418"></i></div>
+                            Dibayar</span><b id="payBt"></b></div>
+                    <div class="progress" style="background:#E3F3EA"><i id="pgB" style="width:0;background:#6B1418"></i>
+                    </div>
                 </div>
 
                 <div class="card" style="margin-top:16px">
@@ -117,25 +128,7 @@
                             <h3>Pengumuman Terbaru</h3>
                         </div>
                     </div>
-                    <ul class="ann">
-                        <li>
-                            <div class="meta"><span>01 November 2026</span><span class="chip pub">Dipublikasikan</span>
-                            </div>
-                            <h4>Informasi Kegiatan Pondok</h4>
-                            <p>Agenda evaluasi tahfidz tengah semester dan jadwal kepulangan...</p>
-                        </li>
-                        <li>
-                            <div class="meta"><span>30 Oktober 2026</span><span class="chip pub">Dipublikasikan</span>
-                            </div>
-                            <h4>Pengingat Pembayaran Bulanan</h4>
-                            <p>Pemberitahuan batas akhir administrasi syahriah bulan berjalan</p>
-                        </li>
-                        <li>
-                            <div class="meta"><span>28 Oktober 2026</span><span class="chip draft">Draft</span></div>
-                            <h4>Jadwal Kegiatan Pembelajaran</h4>
-                            <p>Jadwal halaqah dan kajian kitab pekan depan</p>
-                        </li>
-                    </ul>
+                    <ul class="ann" id="ann"></ul>
                 </div>
             </div>
         </div>
@@ -144,6 +137,8 @@
     <script src="santri-data.js"></script>
     <script src="akun-data.js"></script>
     <script src="monitoring-data.js"></script>
+    <script src="pembayaran-data.js"></script>
+    <script src="pengumuman-data.js"></script>
     <script>
         document.querySelectorAll('[data-i]').forEach(function (e) { e.innerHTML = icon(e.dataset.i) });
         var h = '', list = getPembelajaran().slice().sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; }).slice(0, 4);
@@ -153,6 +148,36 @@
         });
         if (!h) h = '<tr><td colspan="5" class="empty">Belum ada catatan pembelajaran</td></tr>';
         document.getElementById('rows').innerHTML = h;
+
+        /* ---- Data asli dari kehadiran, pembayaran, dan pengumuman ---- */
+        var $ = function (i) { return document.getElementById(i); }, aktif = SANTRI.filter(function (s) { return s.status === 'Aktif'; }), nA = aktif.length;
+        var isA = function (nis) { return aktif.some(function (s) { return s.nis === nis; }); }, hari = todayIso(), bln = bulanIni();
+        var kh = getKehadiran().filter(function (r) { return r.tgl === hari && isA(r.nis); }), c = { Hadir: 0, Izin: 0, Sakit: 0, Alfa: 0 };
+        kh.forEach(function (r) { c[r.status]++; });
+        var tot = kh.length, pc = function (n) { return tot ? (n * 100 / tot).toFixed(1) + '%' : '0%'; }, col = { Hadir: '#176B51', Izin: '#6B6014', Sakit: '#154668', Alfa: '#6B1418' };
+        $('sTot').textContent = nA; $('sHadir').textContent = c.Hadir; $('sHadirEm').textContent = 'Hadir dari ' + tot + ' catatan sesi hari ini';
+        $('sPemb').textContent = getPembelajaran().filter(function (r) { return r.tgl.slice(0, 7) === bln; }).length;
+        $('cH').textContent = c.Hadir; $('cI').textContent = c.Izin; $('cS').textContent = c.Sakit; $('cA').textContent = c.Alfa;
+        $('pH').textContent = pc(c.Hadir); $('pI').textContent = pc(c.Izin); $('pS').textContent = pc(c.Sakit); $('pA').textContent = pc(c.Alfa);
+        $('bar').innerHTML = STATUS_KH.map(function (s) { return '<i style="width:' + (tot ? c[s] * 100 / tot : 0) + '%;background:' + col[s] + '"></i>'; }).join('');
+        $('lg').innerHTML = STATUS_KH.map(function (s) { return '<span><i class="dot" style="background:' + col[s] + '"></i>' + s + ' (' + c[s] + ')</span>'; }).join('');
+        $('lt').textContent = 'Total ' + tot + ' catatan sesi';
+        /* Halaqah hari ini */
+        $('hqDate').textContent = tglPanjang(hari) + ' \u2022 ' + nA + ' santri aktif';
+        $('hq').innerHTML = KEGIATAN.map(function (k) {
+            var rs = kh.filter(function (r) { return r.keg === k.id; }), n = rs.length, hd = rs.filter(function (r) { return r.status === 'Hadir'; }).length;
+            var mulai = new Date().getHours() >= SESI_MULAI[k.id], chip = n === 0 ? (mulai ? '<span class="chip st wait">Belum dicatat</span>' : '<span class="chip wk">Belum berlangsung</span>') : n < nA ? '<span class="chip st wait">Sebagian</span>' : '<span class="chip st">Lengkap</span>';
+            return '<a class="hq-tile ' + k.id + '" href="kehadiran-input.html"><div class="top"><span class="ic">' + icon(WK_ICON[k.id.charAt(0).toUpperCase() + k.id.slice(1)]) + '</span>' + chip + '</div><b>' + k.nama + '</b><small>' + n + ' / ' + nA + ' santri tercatat</small><div class="mini"><i style="width:' + (nA ? n * 100 / nA : 0) + '%"></i></div><small>Hadir ' + hd + ' \u2022 Tidak hadir ' + (n - hd) + '</small></a>';
+        }).join('');
+        /* Pembayaran bulan berjalan */
+        var by = getPembayaran().filter(function (r) { return r.bulan === bln && isA(r.nis); }), ln = by.filter(function (r) { return r.status === 'Lunas'; }).length, bn = by.length - ln, pl = by.length ? ln * 100 / by.length : 0;
+        $('payPer').textContent = 'Periode: ' + bulanLabel(bln); $('payL').textContent = ln; $('payT').textContent = '/ ' + by.length + ' Santri'; $('ring').textContent = Math.round(pl) + '%';
+        $('payLt').textContent = ln + ' santri (' + pl.toFixed(1) + '%)'; $('payBt').textContent = bn + ' santri (' + (by.length ? (100 - pl).toFixed(1) : '0.0') + '%)';
+        $('pgL').style.width = pl + '%'; $('pgB').style.width = (by.length ? 100 - pl : 0) + '%'; $('sBayar').textContent = bn;
+        /* Pengumuman terbaru */
+        $('ann').innerHTML = getPengumuman().slice().sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; }).slice(0, 3).map(function (p) {
+            return '<li><div class="meta"><span>' + tglPanjang(p.tgl) + '</span>' + pgmChip(p.status) + '</div><h4>' + p.judul + '</h4><p>' + (p.isi.length > 70 ? p.isi.slice(0, 70) + '...' : p.isi) + '</p></li>';
+        }).join('') || '<li><p>Belum ada pengumuman</p></li>';
     </script>
 </body>
 

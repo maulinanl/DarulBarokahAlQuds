@@ -73,8 +73,8 @@
                 <div class="section-title">
                     <div class="letter">C</div>
                     <div>
-                        <h3>Status Keaktifan Santri</h3>
-                        <p>Status keaktifan awal di lingkungan pondok pesantren</p>
+                        <h3>Status &amp; Halaqah</h3>
+                        <p>Status keaktifan dan asatidz pengampu halaqah santri</p>
                     </div>
                 </div>
                 <div style="max-width:416px"><label class="label" for="status">Status Santri <i>*</i></label>
@@ -86,6 +86,12 @@
                     <p class="hint">Santri baru otomatis memiliki status aktif agar langsung terhubung ke modul
                         kehadiran harian dan tahfidz Al-Qur'an.</p>
                 </div>
+                <div style="max-width:416px;margin-top:16px"><label class="label" for="halaqah">Halaqah (Asatidz
+                        Pengampu) <i>*</i></label>
+                    <select id="halaqah" class="input plain"></select>
+                    <p class="hint">Santri tetap berada di halaqah asatidz ini pada sesi Pagi, Siang, dan Malam sampai
+                        dipindahkan.</p>
+                </div>
             </div>
             <div class="form-actions"><a class="btn outline" href="data-santri.html">Batal</a><button class="btn"
                     type="submit"><span data-i="save"></span> Simpan Data Santri</button></div>
@@ -93,7 +99,15 @@
     </main>
     <script src="dashboard.js"></script>
     <script src="santri-data.js"></script>
+    <script src="akun-data.js"></script>
     <script>
+
+        function isiHalaqah(cur) {
+            var h = '<option value="">Pilih asatidz...</option>';
+            ASATIDZ.filter(function (a) { return a.status === 'Aktif' || a.halaqah === cur; }).forEach(function (a) { h += '<option value="' + a.halaqah + '">' + a.nama + ' (' + santriHalaqah(a.halaqah).length + ' santri)</option>'; });
+            document.getElementById('halaqah').innerHTML = h; document.getElementById('halaqah').value = cur || '';
+        }
+        isiHalaqah('');
 
         function val() {
             var ok = true, nis = document.getElementById('nis');
@@ -106,6 +120,7 @@
             if (!document.getElementById('jk').value) bad('jk', 'Pilih jenis kelamin.');
             if (!document.getElementById('lahir').value) bad('lahir', 'Tanggal lahir wajib diisi.');
             if (!document.getElementById('alamat').value.trim()) bad('alamat', 'Alamat domisili wajib diisi.');
+            if (!document.getElementById('halaqah').value) bad('halaqah', 'Pilih halaqah asatidz pengampu.');
             return ok;
         }
 

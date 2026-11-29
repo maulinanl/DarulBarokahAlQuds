@@ -19,7 +19,7 @@
         <div class="page-head">
             <div>
                 <h2 id="ttl">Buat Pengumuman</h2>
-                <p>Tulis pengumuman, tentukan target penerima, lalu terbitkan atau simpan sebagai draft.</p>
+                <p>Tulis pengumuman untuk semua pengguna, lalu terbitkan atau simpan sebagai draft.</p>
             </div><a class="btn" href="pengumuman.html"><span data-i="back"></span> Kembali</a>
         </div>
 
@@ -47,13 +47,12 @@
                     <div class="letter">B</div>
                     <div>
                         <h3>Pengaturan</h3>
-                        <p>Kategori, target penerima, dan status publikasi</p>
+                        <p>Kategori, tanggal, dan status publikasi. Pengumuman tampil untuk semua pengguna (admin,
+                            asatidz, wali santri).</p>
                     </div>
                 </div>
                 <div class="form-grid">
                     <div><label class="label" for="kat">Kategori <i>*</i></label><select id="kat"
-                            class="input plain"></select></div>
-                    <div><label class="label" for="tg">Target Penerima <i>*</i></label><select id="tg"
                             class="input plain"></select></div>
                     <div><label class="label" for="tgl">Tanggal <i>*</i></label>
                         <div class="field"><span class="fi" data-i="cal"></span><input id="tgl" type="date"
@@ -85,12 +84,11 @@
         var $ = function (i) { return document.getElementById(i); };
         var id = +new URLSearchParams(location.search).get('id') || 0, rec = null;
         $('kat').innerHTML = KATEGORI_PGM.map(function (k) { return '<option>' + k + '</option>'; }).join('');
-        $('tg').innerHTML = TARGET_PGM.map(function (k) { return '<option>' + k + '</option>'; }).join('');
         $('tgl').value = todayIso();
         if (id) {
             rec = getPengumuman().filter(function (r) { return r.id === id; })[0];
             if (!rec) { toast('Pengumuman tidak ditemukan'); setTimeout(function () { location.href = 'pengumuman.html'; }, 900); }
-            else { $('ttl').textContent = 'Ubah Pengumuman'; $('judul').value = rec.judul; $('isi').value = rec.isi; $('kat').value = rec.kategori; $('tg').value = rec.target; $('tgl').value = rec.tgl; $('pen').checked = rec.penting; document.querySelector('input[name=s][value=' + rec.status + ']').checked = true; }
+            else { $('ttl').textContent = 'Ubah Pengumuman'; $('judul').value = rec.judul; $('isi').value = rec.isi; $('kat').value = rec.kategori; $('tgl').value = rec.tgl; $('pen').checked = rec.penting; document.querySelector('input[name=s][value=' + rec.status + ']').checked = true; }
         }
         function cnt() { $('cnt').textContent = $('isi').value.length + ' / 1000 karakter'; } $('isi').oninput = cnt; cnt(); fillIcons();
         $('f').onsubmit = function (e) {
@@ -100,7 +98,7 @@
             if (!$('isi').value.trim()) bad('isi', 'Isi pengumuman wajib diisi.'); else if ($('isi').value.trim().length < 10) bad('isi', 'Isi pengumuman minimal 10 karakter.');
             if (!$('tgl').value) bad('tgl', 'Tanggal wajib diisi.');
             if (!ok) return;
-            savePengumuman({ id: rec ? rec.id : 0, judul: $('judul').value.trim(), isi: $('isi').value.trim(), kategori: $('kat').value, target: $('tg').value, tgl: $('tgl').value, status: document.querySelector('input[name=s]:checked').value, penting: $('pen').checked });
+            savePengumuman({ id: rec ? rec.id : 0, judul: $('judul').value.trim(), isi: $('isi').value.trim(), kategori: $('kat').value, tgl: $('tgl').value, status: document.querySelector('input[name=s]:checked').value, penting: $('pen').checked });
             toast(rec ? 'Perubahan disimpan' : 'Pengumuman disimpan'); setTimeout(function () { location.href = 'pengumuman.html'; }, 800);
         };
     </script>

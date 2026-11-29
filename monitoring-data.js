@@ -9,14 +9,15 @@
 
     /* ---------- Kegiatan ---------- */
     window.KEGIATAN = [
-        { id: 'subuh', nama: 'Halaqah Subuh', jam: '04:45' },
-        { id: 'maghrib', nama: "Halaqah Ba'da Maghrib", jam: '18:30' },
-        { id: 'kitab', nama: 'Ngaji Kitab', jam: '20:00' },
-        { id: 'lain', nama: 'Kegiatan Pondok Lainnya', jam: '08:00' }
+        { id: 'pagi', nama: 'Halaqah Pagi' },
+        { id: 'siang', nama: 'Halaqah Siang' },
+        { id: 'malam', nama: 'Halaqah Malam' }
     ];
+    // Perkiraan jam mulai tiap sesi (hanya untuk menentukan sesi hari ini yang sudah berlangsung di form input). Sesuaikan jadwal pondok.
+    window.SESI_MULAI = { pagi: 5, siang: 12, malam: 18 };
     window.kegNama = function (id) { var k = KEGIATAN.filter(function (x) { return x.id === id; })[0]; return k ? k.nama : id; };
-    window.kegJam = function (id) { var k = KEGIATAN.filter(function (x) { return x.id === id; })[0]; return k ? k.jam : '08:00'; };
     window.STATUS_KH = ['Hadir', 'Izin', 'Sakit', 'Alfa'];
+    window.khBox = function (st) { var m = { Hadir: ['hadir', '\u2713'], Izin: ['izin', 'I'], Sakit: ['sakit', 'S'], Alfa: ['alfa', 'A'] }[st] || ['none', '\u2013']; return m; };
     window.khChip = function (st) { var c = st === 'Izin' ? ' mut' : st === 'Sakit' ? ' sakit' : st === 'Alfa' ? ' off' : ''; return '<span class="chip st' + c + '">' + st + '</span>'; };
 
     /* ---------- Surah (nama, jumlah ayat, juz awal) ---------- */
@@ -36,14 +37,14 @@
         var aktif = SANTRI.filter(function (s) { return s.status === 'Aktif'; });
         for (var d = 0; d < 7; d++) {
             var tgl = addDays(t, -d);
-            ['subuh', 'maghrib', 'kitab'].forEach(function (k) {
-                if (d === 0 && k !== 'subuh') return;          // hari ini baru subuh yang tercatat
-                if (k === 'kitab' && d % 2 === 1) return;
+            ['pagi', 'siang', 'malam'].forEach(function (k) {
+                if (d === 0 && k !== 'pagi') return;           // hari ini baru halaqah pagi yang tercatat
+                if (k === 'malam' && d % 2 === 1) return;
                 aktif.forEach(function (s) {
-                    var h = hash(s.nis + tgl + k) % 100, st = h < 82 ? 'Hadir' : h < 90 ? 'Izin' : h < 96 ? 'Sakit' : 'Alfa', jam = '';
-                    if (st === 'Hadir') { var m = parseInt(kegJam(k).slice(3), 10) + (h % 9), hh = parseInt(kegJam(k).slice(0, 2), 10); jam = pad(hh) + ':' + pad(m); }
+                    var h = hash(s.nis + tgl + k) % 100, st = h < 82 ? 'Hadir' : h < 90 ? 'Izin' : h < 96 ? 'Sakit' : 'Alfa';
+                    var as = window.asatidzByHalaqah ? asatidzByHalaqah(s.halaqah) : null;
                     out.push({
-                        id: tgl + '|' + k + '|' + s.nis, tgl: tgl, keg: k, nis: s.nis, status: st, jam: jam,
+                        id: tgl + '|' + k + '|' + s.nis, tgl: tgl, keg: k, nis: s.nis, status: st, niy: as ? as.niy : '',
                         ket: st === 'Izin' ? 'Izin keperluan keluarga' : st === 'Sakit' ? 'Sakit, istirahat di asrama' : st === 'Alfa' ? 'Tanpa keterangan' : ''
                     });
                 });
@@ -63,8 +64,8 @@
         return R.map(function (r, i) { return { id: i + 1, tgl: addDays(t, -r[0]), nis: r[1], jenis: r[2], surah: r[3], a1: r[4], a2: r[5], juz: r[6], status: r[7], catatan: r[8], niy: r[9] }; });
     }
     var _kh = null, _pb = null;
-    window.getKehadiran = function () { if (!_kh) _kh = load('kehadiranData', seedKh); return _kh; };
-    window.upsertKehadiran = function (list) { var a = getKehadiran(); list.forEach(function (r) { var i = a.map(function (x) { return x.id; }).indexOf(r.id); if (i > -1) a[i] = r; else a.push(r); }); store('kehadiranData', a); };
+    window.getKehadiran = function () { if (!_kh) _kh = load('kehadiranData2', seedKh); return _kh; };
+    window.upsertKehadiran = function (list) { var a = getKehadiran(); list.forEach(function (r) { var i = a.map(function (x) { return x.id; }).indexOf(r.id); if (i > -1) a[i] = r; else a.push(r); }); store('kehadiranData2', a); };
     window.getPembelajaran = function () { if (!_pb) _pb = load('pembelajaranData', seedPb); return _pb; };
     window.savePembelajaran = function (rec) {
         var a = getPembelajaran();
