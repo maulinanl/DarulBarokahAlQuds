@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Kehadiran | Portal Wali Santri | Darul Barokah Al - Quds</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body data-page="kehadiran" data-crumb="Perkembangan Santri / Kehadiran">
+    <main id="app" class="content">
+        <div class="page-head">
+            <div>
+                <h2>Kehadiran Halaqah</h2>
+                <p id="sub">Riwayat kehadiran putra/putri Anda pada halaqah Pagi, Siang, dan Malam.</p>
+            </div>
+        </div>
+        <div class="stats">
+            <div class="stat">
+                <div><small>Hadir</small><strong id="cH">0</strong><em id="pH">0%</em></div>
+                <div class="ico" data-i="usercheck"></div>
+            </div>
+            <div class="stat">
+                <div><small>Izin</small><strong id="cI">0</strong><em id="pI">0%</em></div>
+                <div class="ico" data-i="cal"></div>
+            </div>
+            <div class="stat">
+                <div><small>Sakit</small><strong id="cS">0</strong><em id="pS">0%</em></div>
+                <div class="ico" data-i="warn"></div>
+            </div>
+            <div class="stat">
+                <div><small>Alfa</small><strong id="cA">0</strong><em id="pA">0%</em></div>
+                <div class="ico" data-i="warn"></div>
+            </div>
+        </div>
+        <div class="card flush">
+            <div class="card-head">
+                <div>
+                    <h3>Riwayat Kehadiran</h3>
+                    <p>Terbaru di atas. Hanya dapat dilihat, perubahan dilakukan oleh asatidz.</p>
+                </div>
+            </div>
+            <div class="toolbar2">
+                <label class="pill"><span data-i="cal"></span>Bulan: <select id="bln"></select></label>
+                <span class="pill" id="count"></span>
+            </div>
+            <div class="kh-leg"><span><i class="kh-box hadir">✓</i>Hadir</span><span><i
+                        class="kh-box izin">I</i>Izin</span><span><i class="kh-box sakit">S</i>Sakit</span><span><i
+                        class="kh-box alfa">A</i>Alfa</span><span><i class="kh-box none">–</i>Belum dicatat</span></div>
+            <table class="tbl alt1">
+                <thead>
+                    <tr>
+                        <th style="text-align:left">Tanggal</th>
+                        <th>Pagi</th>
+                        <th>Siang</th>
+                        <th>Malam</th>
+                        <th style="text-align:left">Keterangan</th>
+                    </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+            </table>
+            <div class="tfoot"><span id="info"></span>
+                <div class="pages" id="pages"></div>
+            </div>
+        </div>
+    </main>
+    <script src="wali-portal.js"></script>
+    <script src="portal-shell.js"></script>
+    <script src="santri-data.js"></script>
+    <script src="akun-data.js"></script>
+    <script src="monitoring-data.js"></script>
+    <script src="pembayaran-data.js"></script>
+    <script src="pengumuman-data.js"></script>
+    <script src="wali-common.js"></script>
+    <script>
+        var P = 10, page = 1, all = myKh(), SESI = KEGIATAN.map(function (k) { return k.id; });
+        $('sub').textContent = 'Riwayat kehadiran ' + S.nama + ' pada halaqah Pagi, Siang, dan Malam.';
+        var months = []; all.forEach(function (r) { var m = r.tgl.slice(0, 7); if (months.indexOf(m) < 0) months.push(m); }); months.sort().reverse();
+        if (months.indexOf(todayIso().slice(0, 7)) < 0) months.unshift(todayIso().slice(0, 7));
+        $('bln').innerHTML = months.map(function (m) { return '<option value="' + m + '">' + bulanLabel(m) + '</option>'; }).join('') + '<option value="">Semua bulan</option>';
+        function draw() {
+            var m = $('bln').value, recs = all.filter(function (r) { return !m || r.tgl.slice(0, 7) === m; }), c = { Hadir: 0, Izin: 0, Sakit: 0, Alfa: 0 };
+            recs.forEach(function (r) { c[r.status]++; }); var tot = recs.length, pc = function (n) { return tot ? Math.round(n * 100 / tot) + '%' : '0%'; };
+            $('cH').textContent = c.Hadir; $('cI').textContent = c.Izin; $('cS').textContent = c.Sakit; $('cA').textContent = c.Alfa;
+            $('pH').textContent = pc(c.Hadir) + ' dari ' + tot + ' sesi'; $('pI').textContent = pc(c.Izin); $('pS').textContent = pc(c.Sakit); $('pA').textContent = pc(c.Alfa);
+            var days = []; recs.forEach(function (r) { if (days.indexOf(r.tgl) < 0) days.push(r.tgl); }); days.sort().reverse();
+            var pages = Math.max(1, Math.ceil(days.length / P)); if (page > pages) page = pages; var from = (page - 1) * P, cur = days.slice(from, from + P);
+            $('rows').innerHTML = cur.map(function (d) {
+                var kt = [], bx = SESI.map(function (k) { var r = recs.filter(function (x) { return x.tgl === d && x.keg === k; })[0], b = khBox(r ? r.status : ''); if (r && r.status !== 'Hadir' && r.ket && kt.indexOf(r.ket) < 0) kt.push(r.ket); return '<td><i class="kh-box ' + b[0] + '" title="' + kegNama(k) + ': ' + (r ? r.status : 'belum dicatat') + '">' + b[1] + '</i></td>'; }).join('');
+                return '<tr><td class="name l">' + tglPanjang(d) + '</td>' + bx + '<td class="name"><small>' + (kt.map(esc).join(' \u2022 ') || '-') + '</small></td></tr>';
+            }).join('') || '<tr><td colspan="5" class="empty">Belum ada data kehadiran pada periode ini</td></tr>';
+            $('count').innerHTML = '<b>' + days.length + '</b> hari tercatat'; $('info').innerHTML = days.length ? 'Menampilkan <b>' + (from + 1) + '\u2013' + (from + cur.length) + '</b> dari <b>' + days.length + '</b> hari' : 'Tidak ada data';
+            pager($('pages'), page, pages); fillIcons();
+        }
+        $('bln').oninput = function () { page = 1; draw(); }; $('pages').onclick = function (e) { var p = e.target.closest('button'); if (p && !p.disabled) { page = +p.dataset.p; draw(); } };
+        draw();
+    </script>
+</body>
+
+</html>

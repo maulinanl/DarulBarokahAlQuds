@@ -338,25 +338,38 @@ document.addEventListener('DOMContentLoaded', function () {
       s.src = src; s.onload = res; s.onerror = res; document.head.appendChild(s);
     });
   }
-  function siapkanLogin() {
+  function siapkanLogin(fn) {
     return muatSkrip('santri-data.js', function () { return window.SANTRI; })
       .then(function () { return muatSkrip('akun-data.js', function () { return window.ASATIDZ; }); })
-      .then(function () { return muatSkrip('auth.js', function () { return window.Auth && window.Auth.loginAsatidz; }); })
+      .then(function () { return muatSkrip('auth.js', function () { return window.Auth && window.Auth[fn]; }); })
       .then(function () {
-        if (!(window.Auth && window.Auth.loginAsatidz && window.ASATIDZ)) throw { kode: 'BERKAS' };
+        if (!(window.Auth && window.Auth[fn] && window.ASATIDZ && window.WALI)) throw { kode: 'BERKAS' };
       });
   }
 
+  /* Pengaturan per role: fungsi login, halaman tujuan, dan pesan. */
+  const LOGIN_ROLE = {
+    ustadz: {
+      fn: 'loginAsatidz', tujuan: 'asatidz-dashboard.html', pola: /^asatidz-[a-z-]+\.html/,
+      ok: ['Akses Ustadz / Ustadzah Terverifikasi ✓', 'Membuka portal asatidz: kehadiran halaqah, setoran hafalan, dan santri binaan Anda.'],
+      salah: 'Email atau kata sandi tidak sesuai.',
+      menunggu: 'Akun Anda masih menunggu verifikasi administrator.',
+      nonaktif: 'Akun Anda sedang dinonaktifkan. Hubungi administrator pondok.'
+    },
+    wali: {
+      fn: 'loginWali', tujuan: 'wali-dashboard.html', pola: /^wali-[a-z-]+\.html/,
+      ok: ['Akses Wali Santri Terverifikasi ✓', 'Membuka portal wali santri: kehadiran, hafalan, dan pembayaran putra/putri Anda.'],
+      salah: 'NIS/No. WhatsApp atau kata sandi tidak sesuai.',
+      menunggu: 'Akun Anda masih menunggu verifikasi administrator.',
+      nonaktif: 'Akses akun wali ini sedang dinonaktifkan. Hubungi administrator pondok.'
+    }
+  };
+
   loginForm.addEventListener('submit', function (event) {
     event.preventDefault();
+    const cfg = LOGIN_ROLE[activeRole === 'wali' ? 'wali' : 'ustadz'];
 
-    if (activeRole === 'wali') {
-      tampilStatus('Portal Wali Santri belum tersedia',
-        'Portal monitoring untuk wali santri sedang dikembangkan. Untuk sementara, hubungi admin pondok untuk informasi perkembangan santri.', 'error');
-      return;
-    }
-
-    /* Asatidz: autentikasi contoh lewat Auth.loginAsatidz (auth.js). [BACKEND] ganti dengan API login. */
+    /* Autentikasi contoh lewat auth.js. [BACKEND] ganti dengan API login. */
     const btn = loginForm.querySelector('button[type="submit"]');
     btn.disabled = true;
     tampilStatus('Memverifikasi akun...', 'Mohon tunggu sebentar.', 'loading');
@@ -364,20 +377,20 @@ document.addEventListener('DOMContentLoaded', function () {
     /* Batas waktu: bila tidak ada jawaban dalam 8 detik, hentikan putaran dan tampilkan pesan. */
     const batas = new Promise(function (_, tolak) { setTimeout(function () { tolak({ kode: 'WAKTU' }); }, 8000); });
     Promise.race([
-      siapkanLogin().then(function () { return Auth.loginAsatidz(identifierInput.value, passwordInput.value); }),
+      siapkanLogin(cfg.fn).then(function () { return Auth[cfg.fn](identifierInput.value, passwordInput.value); }),
       batas
     ]).then(function () {
-      tampilStatus('Akses Ustadz / Ustadzah Terverifikasi ✓', 'Membuka portal asatidz: kehadiran halaqah, setoran hafalan, dan santri binaan Anda.', 'ok');
+      tampilStatus(cfg.ok[0], cfg.ok[1], 'ok');
       const next = new URLSearchParams(window.location.search).get('next');
-      setTimeout(function () { window.location.href = /^asatidz-[a-z-]+\.html/.test(next || '') ? next : 'asatidz-dashboard.html'; }, 700);
+      setTimeout(function () { window.location.href = cfg.pola.test(next || '') ? next : cfg.tujuan; }, 700);
     }).catch(function (err) {
       btn.disabled = false;
       err = err || {};
       const pesan = {
-        SALAH: 'Email atau kata sandi tidak sesuai.' + (err.sisaCoba ? ' Sisa percobaan: ' + err.sisaCoba + '.' : ''),
+        SALAH: cfg.salah + (err.sisaCoba ? ' Sisa percobaan: ' + err.sisaCoba + '.' : ''),
         LOCK: 'Terlalu banyak percobaan. Coba lagi dalam ' + err.sisa + ' detik.',
-        MENUNGGU: 'Akun Anda masih menunggu verifikasi administrator.',
-        NONAKTIF: 'Akun Anda sedang dinonaktifkan. Hubungi administrator pondok.',
+        MENUNGGU: cfg.menunggu,
+        NONAKTIF: cfg.nonaktif,
         BERKAS: 'Berkas login belum lengkap. Pastikan <strong>auth.js</strong>, <strong>akun-data.js</strong>, dan <strong>santri-data.js</strong> ada di folder yang sama dengan index.html.',
         WAKTU: 'Tidak ada respons dari sistem. Periksa koneksi lalu coba lagi.'
       };

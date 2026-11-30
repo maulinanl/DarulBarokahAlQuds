@@ -11,10 +11,17 @@
     // Penempatan santri ke halaqah bisa berubah; hasilnya disimpan sementara di localStorage (ganti dengan backend nanti).
     function po() { try { return JSON.parse(localStorage.getItem('penempatanHalaqah') || '{}'); } catch (e) { return {}; } }
     (function () { var o = po(); SANTRI.forEach(function (s) { if (o[s.nis]) s.halaqah = o[s.nis]; }); })();
-    window.pindahHalaqah = function (nis, halaqah) {
-        var o = po(); o[nis] = halaqah; try { localStorage.setItem('penempatanHalaqah', JSON.stringify(o)); } catch (e) { }
-        SANTRI.forEach(function (s) { if (s.nis === nis) s.halaqah = halaqah; });
+    /* Riwayat penempatan halaqah: setiap perpindahan dicatat (hanya ditampilkan di sisi admin). [BACKEND] simpan di tabel riwayat_penempatan */
+    function rh() { try { return JSON.parse(localStorage.getItem('riwayatHalaqah') || '[]'); } catch (e) { return []; } }
+    window.pindahHalaqah = function (nis, halaqah, alasan, oleh) {
+        var s = SANTRI.filter(function (x) { return x.nis === nis; })[0]; if (!s || s.halaqah === halaqah) return;
+        var dari = s.halaqah, o = po(); o[nis] = halaqah; try { localStorage.setItem('penempatanHalaqah', JSON.stringify(o)); } catch (e) { }
+        s.halaqah = halaqah;
+        var L = rh(), id = L.reduce(function (m, r) { return Math.max(m, r.id); }, 0) + 1, who = oleh || (window.Auth && Auth.getUser && Auth.getUser() ? Auth.getUser().nama : 'Administrator');
+        L.push({ id: id, tgl: (window.todayIso ? todayIso() : new Date().toISOString().slice(0, 10)), nis: nis, dari: dari, ke: halaqah, alasan: (alasan || '').trim(), oleh: who });
+        try { localStorage.setItem('riwayatHalaqah', JSON.stringify(L)); } catch (e) { }
     };
+    window.getRiwayatHalaqah = function (nis) { return rh().filter(function (r) { return !nis || r.nis === nis; }).sort(function (a, b) { return b.id - a.id; }); };
     window.WAKTU = ['Pagi', 'Siang', 'Malam'];
     window.WK_ICON = { Pagi: 'sunrise', Siang: 'sun', Malam: 'moon' };
     window.asatidzByHalaqah = function (h) { return ASATIDZ.filter(function (a) { return a.halaqah === h; })[0]; };

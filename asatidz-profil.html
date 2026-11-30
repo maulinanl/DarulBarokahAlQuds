@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Profil Saya | Portal Asatidz | Darul Barokah Al - Quds</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body data-page="profil" data-crumb="Profil Saya">
+    <main id="app" class="content">
+        <div class="page-head">
+            <div>
+                <h2>Profil Saya</h2>
+                <p>Data akun asatidz, nomor WhatsApp, dan kata sandi.</p>
+            </div>
+        </div>
+        <div class="card">
+            <h3 class="t">Data Akun</h3>
+            <div class="info-grid" style="margin-top:8px">
+                <div class="info-row"><span>Nama Lengkap</span><b id="i1"></b></div>
+                <div class="info-row"><span>Email (untuk masuk)</span><b id="i2"></b></div>
+                <div class="info-row"><span>NIY</span><b id="i3"></b></div>
+                <div class="info-row"><span>Halaqah</span><b id="i4"></b></div>
+                <div class="info-row"><span>Santri Binaan</span><b id="i5"></b></div>
+                <div class="info-row"><span>Terdaftar Sejak</span><b id="i6"></b></div>
+            </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+            <h3 class="t">Nomor WhatsApp</h3>
+            <p style="font-size:12.5px;margin:4px 0 12px">Dipakai pondok untuk menghubungi Anda. Data lain diubah oleh
+                administrator.</p>
+            <form id="waForm" novalidate>
+                <div style="max-width:416px"><label class="label" for="wa">No. WhatsApp <i>*</i></label>
+                    <input id="wa" class="input plain" inputmode="tel" placeholder="Contoh: 081234567890">
+                </div>
+                <div id="waMsg" style="margin-top:12px"></div>
+                <div class="form-actions" style="justify-content:flex-start;margin-top:14px"><button class="btn"
+                        type="submit"><span data-i="save"></span> Simpan Nomor</button></div>
+            </form>
+        </div>
+        <div class="card" style="margin-top:16px">
+            <h3 class="t">Ganti Kata Sandi</h3>
+            <p style="font-size:12.5px;margin:4px 0 12px">Minimal 8 karakter, memuat huruf dan angka, dan tidak dipakai
+                di tempat lain.</p>
+            <form id="pwForm" novalidate>
+                <div style="display:grid;gap:12px;max-width:416px">
+                    <div><label class="label" for="lama">Kata Sandi Lama <i>*</i></label><input id="lama"
+                            type="password" class="input plain" autocomplete="current-password"></div>
+                    <div><label class="label" for="baru">Kata Sandi Baru <i>*</i></label><input id="baru"
+                            type="password" class="input plain" autocomplete="new-password"></div>
+                    <div><label class="label" for="ulang">Ulangi Kata Sandi Baru <i>*</i></label><input id="ulang"
+                            type="password" class="input plain" autocomplete="new-password"></div>
+                    <label style="font-size:12.5px;display:flex;gap:8px;align-items:center"><input type="checkbox"
+                            id="tampil"> Tampilkan kata sandi</label>
+                </div>
+                <div id="pwMsg" style="margin-top:12px"></div>
+                <div class="form-actions" style="justify-content:flex-start;margin-top:14px"><button class="btn"
+                        type="submit"><span data-i="key"></span> Simpan Kata Sandi</button></div>
+            </form>
+        </div>
+    </main>
+    <script src="asatidz-portal.js"></script>
+    <script src="portal-shell.js"></script>
+    <script src="santri-data.js"></script>
+    <script src="akun-data.js"></script>
+    <script src="monitoring-data.js"></script>
+    <script src="pengumuman-data.js"></script>
+    <script src="auth.js"></script>
+    <script src="asatidz-common.js"></script>
+    <script src="portal-profil.js"></script>
+    <script>
+        $('i1').textContent = ME.nama; $('i2').textContent = ME.email; $('i3').textContent = ME.niy; $('i4').textContent = ME.halaqah;
+        $('i5').textContent = MY.length + ' santri aktif'; $('i6').textContent = tglPanjang(ME.daftar);
+        initProfil({ role: 'asatidz', id: ME.niy, wa: ME.wa }); fillIcons();
+    </script>
+</body>
+
+</html>

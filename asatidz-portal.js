@@ -7,7 +7,7 @@ window.PORTAL = {
     nav: [
         ['MENU UTAMA', [['dashboard', 'Dashboard', 'asatidz-dashboard.html', 'dashboard'], ['santri', 'Santri Binaan', 'asatidz-santri.html', 'santri']]],
         ['MONITORING HALAQAH', [['kehadiran', 'Kehadiran', 'asatidz-kehadiran.html', 'hadir'], ['setoran', 'Setoran Hafalan', 'asatidz-setoran.html', 'quran']]],
-        ['INFORMASI', [['pengumuman', 'Pengumuman', 'asatidz-pengumuman.html', 'umum']]]
+        ['INFORMASI', [['pengumuman', 'Pengumuman', 'asatidz-pengumuman.html', 'umum'], ['profil', 'Profil Saya', 'asatidz-profil.html', 'setting']]]
     ],
     notifs: function () {
         var out = [], me = window.Me && Me.asatidz(); if (!me) return out;

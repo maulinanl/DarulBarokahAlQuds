@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Hafalan Al-Qur'an | Portal Wali Santri | Darul Barokah Al - Quds</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body data-portal="wali" data-page="hafalan" data-crumb="Perkembangan Santri / Hafalan Al-Qur'an">
+    <main id="app" class="content">
+        <div class="page-head">
+            <div>
+                <h2>Hafalan Al-Qur'an</h2>
+                <p id="sub">Perkembangan bacaan dan setoran hafalan.</p>
+            </div>
+        </div>
+        <div class="stats">
+            <div class="stat">
+                <div><small>Total Setoran</small><strong id="sN">0</strong><em>Seluruh catatan</em></div>
+                <div class="ico" data-i="quran"></div>
+            </div>
+            <div class="stat">
+                <div><small>Bulan Ini</small><strong id="sB">0</strong><em>Catatan bulan berjalan</em></div>
+                <div class="ico" data-i="cal"></div>
+            </div>
+            <div class="stat">
+                <div><small>Lancar</small><strong id="sL">0</strong><em id="sLp"></em></div>
+                <div class="ico" data-i="usercheck"></div>
+            </div>
+            <div class="stat">
+                <div><small>Perlu Mengulang</small><strong id="sU">0</strong><em>Masih perlu diperkuat</em></div>
+                <div class="ico" data-i="warn"></div>
+            </div>
+        </div>
+        <div class="card flush">
+            <div class="card-head">
+                <div>
+                    <h3>Riwayat Setoran</h3>
+                    <p>Dicatat oleh asatidz pengampu. Catatan asatidz tampil di bawah capaian.</p>
+                </div>
+            </div>
+            <div class="toolbar2">
+                <label class="pill"><span data-i="filter"></span>Jenis: <select id="fj">
+                        <option value="">Semua</option>
+                        <option>Membaca</option>
+                        <option>Hafalan</option>
+                    </select></label>
+                <label class="pill"><span data-i="filter"></span>Status: <select id="fs">
+                        <option value="">Semua</option>
+                        <option>Lancar</option>
+                        <option>Mengulang</option>
+                    </select></label>
+                <span class="pill" id="count"></span>
+            </div>
+            <table class="tbl alt1">
+                <thead>
+                    <tr>
+                        <th style="width:56px">No.</th>
+                        <th>Tanggal</th>
+                        <th>Jenis</th>
+                        <th style="text-align:left">Capaian &amp; Catatan Asatidz</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+            </table>
+            <div class="tfoot"><span id="info"></span>
+                <div class="pages" id="pages"></div>
+            </div>
+        </div>
+    </main>
+    <script src="wali-portal.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="santri-data.js"></script>
+    <script src="akun-data.js"></script>
+    <script src="monitoring-data.js"></script>
+    <script src="pembayaran-data.js"></script>
+    <script src="pengumuman-data.js"></script>
+    <script src="wali-common.js"></script>
+    <script>
+        var P = 8, page = 1, pb = myPb(), bln = todayIso().slice(0, 7);
+        $('sub').textContent = 'Perkembangan bacaan dan setoran hafalan ' + S.nama + (AS ? ' bersama ' + AS.nama : '') + '.';
+        var lc = pb.filter(function (r) { return r.status === 'Lancar'; }).length;
+        $('sN').textContent = pb.length; $('sB').textContent = pb.filter(function (r) { return r.tgl.slice(0, 7) === bln; }).length; $('sL').textContent = lc; $('sU').textContent = pb.length - lc;
+        $('sLp').textContent = pb.length ? Math.round(lc * 100 / pb.length) + '% dari seluruh setoran' : 'Belum ada setoran';
+        function draw() {
+            var j = $('fj').value, s = $('fs').value, d = pb.filter(function (r) { return (!j || r.jenis === j) && (!s || r.status === s); }), pages = Math.max(1, Math.ceil(d.length / P)); if (page > pages) page = pages;
+            var from = (page - 1) * P, cur = d.slice(from, from + P);
+            $('rows').innerHTML = cur.map(function (r, i) { return '<tr><td>' + (from + i + 1) + '</td><td>' + tglPendek(r.tgl) + '</td><td><span class="chip">' + r.jenis + '</span></td><td class="name l"><span class="hq">Surah ' + surahNama(r.surah) + '</span><small>' + capaianText(r) + '</small>' + (r.catatan ? '<small style="color:var(--c-primary-dark)">Catatan: ' + esc(r.catatan) + '</small>' : '') + '</td><td><span class="chip">' + r.status + '</span></td></tr>'; }).join('') || '<tr><td colspan="5" class="empty">Belum ada catatan setoran</td></tr>';
+            $('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> catatan'; $('info').innerHTML = d.length ? 'Menampilkan <b>' + (from + 1) + '\u2013' + (from + cur.length) + '</b> dari <b>' + d.length + '</b> catatan' : 'Tidak ada data';
+            pager($('pages'), page, pages); fillIcons();
+        }
+        ['fj', 'fs'].forEach(function (i) { $(i).oninput = function () { page = 1; draw(); }; }); $('pages').onclick = function (e) { var p = e.target.closest('button'); if (p && !p.disabled) { page = +p.dataset.p; draw(); } };
+        draw();
+    </script>
+</body>
+
+</html>

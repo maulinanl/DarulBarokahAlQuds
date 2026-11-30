@@ -200,12 +200,15 @@
                 h += '<div class="rs"><div class="rs-row"><span class="rs-av">' + inisial(s.nama) + '</span><div class="rs-nm"><b>' + s.nama + '</b><small>NIS ' + s.nis + ' \u2022 ' + s.kamar + '</small></div>' +
                     '<button type="button" class="rs-mv" data-nis="' + s.nis + '" aria-label="Pindahkan ' + s.nama + '">' + icon('swap') + '</button></div>';
                 if (moving === s.nis) {
-                    h += '<div class="rs-move"><label for="tg">Pindahkan ke halaqah</label><select id="tg" class="input plain">' + targets.map(function (t) { return '<option value="' + t.halaqah + '">' + pendek(t.halaqah) + '</option>'; }).join('') + '</select>' +
+                    h += '<div class="rs-move"><label for="tg">Pindahkan ke halaqah</label><select id="tg" class="input plain">' + targets.map(function (t) { return '<option value="' + t.halaqah + '">' + pendek(t.halaqah) + '</option>'; }).join('') + '</select><label for="al" style="margin-top:10px">Alasan perpindahan (opsional)</label><input id="al" class="input plain" maxlength="120" placeholder="Contoh: asatidz berhalangan jangka panjang">' +
                         '<div class="rs-act"><button type="button" class="rs-ok" data-save="' + s.nis + '">Simpan</button><button type="button" class="rs-no" data-cancel="1">Batal</button></div></div>';
                 }
                 h += '</div>';
             });
-            h += '</div><div class="acts"><a class="go" href="pengelolaan-akun-form.html?role=asatidz&id=' + a.niy + '">' + icon('edit') + 'Ubah Data Asatidz</a><button class="cl" id="dc" type="button">Tutup</button></div>';
+            h += '</div>';
+            var rw = getRiwayatHalaqah().filter(function (r) { return r.dari === a.halaqah || r.ke === a.halaqah; }).slice(0, 5);
+            h += '<h4>Riwayat Perpindahan</h4><div class="roster">' + (rw.map(function (r) { var msk = r.ke === a.halaqah; return '<div class="rs"><div class="rs-row"><div class="rs-nm"><b>' + (santriByNis(r.nis) || { nama: r.nis }).nama + '</b><small>' + (msk ? 'Masuk dari ' + pendek(r.dari) : 'Pindah ke ' + pendek(r.ke)) + ' \u2022 ' + tglPendek(r.tgl) + (r.alasan ? ' \u2022 ' + r.alasan.replace(/</g, '&lt;') : '') + '</small></div><span class="chip ' + (msk ? 'st' : 'st wait') + '" style="min-width:0;font-size:11px">' + (msk ? 'Masuk' : 'Keluar') + '</span></div></div>'; }).join('') || '<p class="rs-empty">Belum ada perpindahan.</p>') + '</div>';
+            h += '<div class="acts"><a class="go" href="pengelolaan-akun-form.html?role=asatidz&id=' + a.niy + '">' + icon('edit') + 'Ubah Data Asatidz</a><button class="cl" id="dc" type="button">Tutup</button></div>';
             var d = document.getElementById('drawer'); d.innerHTML = h; d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); draw();
         }
         function closeRoster() { OPEN = null; var d = document.getElementById('drawer'); d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); draw(); }
@@ -216,7 +219,7 @@
             if (t.dataset.cancel) return openRoster(OPEN);
             if (t.dataset.save) {
                 var tg = document.getElementById('tg').value, s = SANTRI.filter(function (x) { return x.nis === t.dataset.save; })[0];
-                pindahHalaqah(s.nis, tg); toast(s.nama + ' dipindahkan ke ' + tg); openRoster(OPEN);
+                pindahHalaqah(s.nis, tg, document.getElementById('al').value); toast(s.nama + ' dipindahkan ke ' + tg); openRoster(OPEN);
             }
         };
         document.getElementById('rows').onclick = function (e) { var b = e.target.closest('.roster-btn'); if (b) openRoster(b.dataset.niy); };

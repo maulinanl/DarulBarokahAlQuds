@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Pembayaran SPP | Portal Wali Santri | Darul Barokah Al - Quds</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body data-portal="wali" data-page="pembayaran" data-crumb="Administrasi / Pembayaran SPP">
+    <main id="app" class="content">
+        <div class="page-head">
+            <div>
+                <h2>Pembayaran SPP</h2>
+                <p id="sub">Tagihan dan riwayat pembayaran SPP putra/putri Anda.</p>
+            </div>
+        </div>
+        <div class="stats">
+            <div class="stat">
+                <div><small>Status</small><strong id="sS" style="font-size:26px">-</strong><em id="sSe"></em></div>
+                <div class="ico" data-i="bayar"></div>
+            </div>
+            <div class="stat">
+                <div><small>Total Belum Dibayar</small><strong id="sT" style="font-size:26px">Rp 0</strong><em
+                        id="sTe"></em></div>
+                <div class="ico" data-i="warn"></div>
+            </div>
+            <div class="stat">
+                <div><small>Bulan Lunas</small><strong id="sLn">0</strong><em id="sLe"></em></div>
+                <div class="ico" data-i="usercheck"></div>
+            </div>
+            <div class="stat">
+                <div><small>Nominal SPP</small><strong id="sNm" style="font-size:26px">Rp 0</strong><em>Per bulan</em>
+                </div>
+                <div class="ico" data-i="cal"></div>
+            </div>
+        </div>
+        <div id="bayarInfo"></div>
+        <div class="card flush">
+            <div class="card-head">
+                <div>
+                    <h3>Rincian Per Bulan</h3>
+                    <p>Bulan terbaru di atas. Pembayaran dicatat oleh administrasi pondok.</p>
+                </div>
+            </div>
+            <table class="tbl alt1">
+                <thead>
+                    <tr>
+                        <th style="text-align:left">Bulan</th>
+                        <th>Nominal</th>
+                        <th>Status</th>
+                        <th>Tgl. Bayar</th>
+                        <th>Metode</th>
+                    </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+            </table>
+            <div class="tfoot"><span id="info"></span></div>
+        </div>
+    </main>
+    <script src="wali-portal.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="santri-data.js"></script>
+    <script src="akun-data.js"></script>
+    <script src="monitoring-data.js"></script>
+    <script src="pembayaran-data.js"></script>
+    <script src="pengumuman-data.js"></script>
+    <script src="wali-common.js"></script>
+    <script>
+        var rk = rekapSantri(ME.nis), lunas = rk.all.filter(function (r) { return r.status === 'Lunas'; });
+        $('sub').textContent = 'Tagihan dan riwayat pembayaran SPP ' + S.nama + '.';
+        $('sS').textContent = rk.status; $('sSe').textContent = rk.past.length ? rk.past.length + ' bulan lewat jatuh tempo' : rk.unpaid.length ? 'Belum jatuh tempo' : 'Seluruh tagihan lunas';
+        $('sT').textContent = rupiah(rk.total); $('sTe').textContent = rk.unpaid.length + ' bulan';
+        $('sLn').textContent = lunas.length; $('sLe').textContent = 'dari ' + rk.all.length + ' tagihan';
+        $('sNm').textContent = rupiah(getNominal());
+        var rek = typeof REKENING !== 'undefined' && REKENING.bank && REKENING.bank.charAt(0) !== '[';
+        $('bayarInfo').innerHTML = rk.unpaid.length ? '<div class="callout warn" style="margin-bottom:16px">Pembayaran dapat dilakukan langsung kepada bendahara pondok' + (rek ? ' atau transfer ke ' + esc(REKENING.bank) + ' ' + esc(REKENING.no) + ' a.n. ' + esc(REKENING.an) : '') + '. Setelah membayar, administrasi akan mencatat dan status di halaman ini diperbarui.</div>' : '<div class="callout ok" style="margin-bottom:16px">Alhamdulillah, seluruh tagihan SPP sudah lunas.</div>';
+        $('rows').innerHTML = rk.all.slice().reverse().map(function (r) { return '<tr><td class="name l">' + bulanLabel(r.bulan) + '</td><td>' + rupiah(r.nominal) + '</td><td>' + bayarChip(statusBayar(r)) + '</td><td>' + (r.tglBayar ? tglPendek(r.tglBayar) : '-') + '</td><td>' + (r.metode || '-') + '</td></tr>'; }).join('') || '<tr><td colspan="5" class="empty">Belum ada tagihan</td></tr>';
+        $('info').innerHTML = 'Total <b>' + rk.all.length + '</b> tagihan'; fillIcons();
+    </script>
+</body>
+
+</html>

@@ -102,6 +102,12 @@
                     <p class="hint">Mengubah halaqah memindahkan santri ke asatidz baru di sesi Pagi, Siang, dan Malam.
                     </p>
                 </div>
+                <div id="alasanBox" style="max-width:416px;margin-top:16px;display:none"><label class="label"
+                        for="alasan">Alasan Perpindahan <small>(opsional)</small></label>
+                    <input id="alasan" class="input plain" maxlength="120"
+                        placeholder="Contoh: asatidz berhalangan jangka panjang">
+                    <p class="hint">Dicatat di riwayat penempatan halaqah santri.</p>
+                </div>
             </div>
             <div class="form-foot">
                 <div class="upd"><span data-i="hist"></span><span id="upd"></span></div>
@@ -136,7 +142,7 @@
             ASATIDZ.filter(function (a) { return a.status === 'Aktif' || a.halaqah === cur; }).forEach(function (a) { h += '<option value="' + a.halaqah + '">' + a.nama + ' (' + santriHalaqah(a.halaqah).length + ' santri)</option>'; });
             document.getElementById('halaqah').innerHTML = h; document.getElementById('halaqah').value = cur || '';
         }
-        var S = getSantri(); window.ORIG_NIS = S.nis; isiHalaqah(S.halaqah);
+        var S = getSantri(); window.ORIG_NIS = S.nis; isiHalaqah(S.halaqah); document.getElementById('halaqah').addEventListener('change', function () { document.getElementById('alasanBox').style.display = this.value && this.value !== S.halaqah ? '' : 'none'; });
         document.getElementById('ini').textContent = inisial(S.nama);
         document.getElementById('pnama').textContent = S.nama;
         document.getElementById('pst').innerHTML = statusChip(S.status).replace('chip st', 'chip st small');
@@ -151,7 +157,7 @@
         document.getElementById('upd').innerHTML = 'Terakhir diperbarui: ' + tglPendek(S.daftar).replace(/^0/, '') + ' \u2022 Oleh: <b>Administrator</b>';
         document.getElementById('f').onsubmit = function (e) {
             e.preventDefault(); if (!val()) return;
-            var hb = document.getElementById('halaqah').value, pindah = hb !== S.halaqah; if (pindah) pindahHalaqah(S.nis, hb);
+            var hb = document.getElementById('halaqah').value, pindah = hb !== S.halaqah; if (pindah) pindahHalaqah(S.nis, hb, document.getElementById('alasan').value);
             toast(pindah ? 'Disimpan. Santri dipindahkan ke ' + hb : 'Perubahan data santri disimpan'); setTimeout(function () { location.href = 'data-santri.html'; }, 900);
         };
         fillIcons();

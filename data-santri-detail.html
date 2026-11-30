@@ -36,6 +36,12 @@
         </div>
 
         <div class="card" style="margin-top:16px">
+            <h3 class="t">Riwayat Penempatan Halaqah</h3>
+            <p style="font-size:12.5px;margin:4px 0 12px">Asatidz pengampu saat ini: <b id="rhNow"></b></p>
+            <div class="roster" id="rhList"></div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
             <h3 class="t">Informasi Santri</h3>
             <div class="info-grid">
                 <div class="info-row"><span>Nomor Induk Santri (NIS)</span><b id="i1"></b></div>
@@ -185,6 +191,11 @@
         document.getElementById('i7').textContent = tglPanjang(S.daftar);
         document.getElementById('i8').textContent = S.wali + ' (' + S.hub + ')';
         document.getElementById('wn').textContent = S.wali; document.getElementById('wh').textContent = S.hub; document.getElementById('ww').textContent = S.wa;
+        (function () {
+            var a = asatidzByHalaqah(S.halaqah); document.getElementById('rhNow').textContent = a ? a.nama : S.halaqah;
+            var p = function (h) { return (asatidzByHalaqah(h) || { nama: h }).nama; };
+            document.getElementById('rhList').innerHTML = getRiwayatHalaqah(S.nis).map(function (r) { return '<div class="rs"><div class="rs-row"><div class="rs-nm"><b>' + p(r.dari) + ' \u2192 ' + p(r.ke) + '</b><small>' + tglPanjang(r.tgl) + ' \u2022 oleh ' + String(r.oleh).replace(/</g, '&lt;') + (r.alasan ? ' \u2022 ' + r.alasan.replace(/</g, '&lt;') : '') + '</small></div></div></div>'; }).join('') || '<p class="rs-empty">Belum pernah dipindahkan. Santri tetap di halaqah awalnya.</p>';
+        })();
         fillIcons();
 
         /* ---- Ringkasan & riwayat dari data kehadiran / pembelajaran ---- */

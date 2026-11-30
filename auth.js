@@ -12,6 +12,9 @@
     /* Akun asatidz CONTOH: dibuat dari data ASATIDZ (akun-data.js) dengan kata sandi demo yang sama.
        [BACKEND] HAPUS; kata sandi tidak boleh ada di kode. */
     var KEYA = 'asatidzSesi', FAILA = 'loginGagalAsatidz', PASS_DEMO = 'Asatidz12345';
+    var KEYW = 'waliSesi', FAILW = 'loginGagalWali', PASS_WALI = 'Wali12345', PASS_OV = 'passOverride';
+    /* Kata sandi yang diganti pengguna disimpan sementara di sini. [BACKEND] HAPUS; ganti dengan POST /auth/password */
+    function passNow(role, id, demo) { var o = read(PASS_OV) || {}; return o[role + ':' + id] || demo; }
 
     window.Auth = {
         /* [BACKEND] ganti dengan GET /auth/me (cookie sesi HttpOnly); kembalikan user atau null */
@@ -42,7 +45,7 @@
             if (f.until > Date.now()) return no({ kode: 'LOCK', sisa: Math.ceil((f.until - Date.now()) / 1000) });
             setTimeout(function () {
                 var id = String(identifier).trim().toLowerCase(), a = (window.ASATIDZ || []).filter(function (x) { return x.email.toLowerCase() === id; })[0];
-                if (!a || password !== PASS_DEMO) { f.n++; if (f.n >= MAX) { f = { n: 0, until: Date.now() + LOCK }; } write(FAILA, f); return no({ kode: f.until ? 'LOCK' : 'SALAH', sisa: f.until ? Math.ceil(LOCK / 1000) : 0, sisaCoba: MAX - f.n }); }
+                if (!a || password !== (a ? passNow('asatidz', a.niy, PASS_DEMO) : PASS_DEMO)) { f.n++; if (f.n >= MAX) { f = { n: 0, until: Date.now() + LOCK }; } write(FAILA, f); return no({ kode: f.until ? 'LOCK' : 'SALAH', sisa: f.until ? Math.ceil(LOCK / 1000) : 0, sisaCoba: MAX - f.n }); }
                 if (a.status !== 'Aktif') return no({ kode: a.status === 'Menunggu' ? 'MENUNGGU' : 'NONAKTIF' });
                 try { localStorage.removeItem(FAILA); } catch (e) { }
                 write(KEYA, { user: { niy: a.niy, nama: a.nama, email: a.email, role: 'asatidz' }, exp: Date.now() + TTL });
@@ -52,4 +55,31 @@
     };
     window.Auth.getAsatidz = function () { var s = read(KEYA); return s && s.exp > Date.now() && s.user && s.user.role === 'asatidz' ? s.user : null; };
     window.Auth.logoutAsatidz = function () { try { localStorage.removeItem(KEYA); } catch (e) { } };
+
+    /* Wali santri: identitas = NIS santri atau nomor WhatsApp wali. [BACKEND] ganti dengan POST /auth/wali/login */
+    function digit(v) { var d = String(v).replace(/\D/g, ''); return d.indexOf('62') === 0 ? '0' + d.slice(2) : d; }
+    window.Auth.loginWali = function (identifier, password) {
+        return new Promise(function (ok, no) {
+            var f = read(FAILW) || { n: 0, until: 0 };
+            if (f.until > Date.now()) return no({ kode: 'LOCK', sisa: Math.ceil((f.until - Date.now()) / 1000) });
+            setTimeout(function () {
+                var id = digit(identifier), w = (window.WALI || []).filter(function (x) { return id && (x.nis === id || digit(x.wa) === id); })[0];
+                if (!w || password !== passNow('wali', w.nis, PASS_WALI)) { f.n++; if (f.n >= MAX) { f = { n: 0, until: Date.now() + LOCK }; } write(FAILW, f); return no({ kode: f.until ? 'LOCK' : 'SALAH', sisa: f.until ? Math.ceil(LOCK / 1000) : 0, sisaCoba: MAX - f.n }); }
+                if (w.status !== 'Aktif') return no({ kode: 'NONAKTIF' });
+                try { localStorage.removeItem(FAILW); } catch (e) { }
+                write(KEYW, { user: { nis: w.nis, nama: w.nama, santri: w.santri, role: 'wali' }, exp: Date.now() + TTL });
+                ok(w);
+            }, 400);
+        });
+    };
+    window.Auth.logoutWali = function () { try { localStorage.removeItem(KEYW); } catch (e) { } };
+    /* Ganti kata sandi (asatidz / wali). Kata sandi lama wajib benar. [BACKEND] POST /auth/password */
+    window.Auth.gantiPassword = function (role, id, lama, baru) {
+        var demo = role === 'wali' ? PASS_WALI : PASS_DEMO;
+        if (lama !== passNow(role, id, demo)) return { ok: false, pesan: 'Kata sandi lama tidak sesuai.' };
+        if (baru.length < 8) return { ok: false, pesan: 'Kata sandi baru minimal 8 karakter.' };
+        if (!/[A-Za-z]/.test(baru) || !/\d/.test(baru)) return { ok: false, pesan: 'Kata sandi baru harus mengandung huruf dan angka.' };
+        if (baru === lama) return { ok: false, pesan: 'Kata sandi baru tidak boleh sama dengan yang lama.' };
+        var o = read(PASS_OV) || {}; o[role + ':' + id] = baru; write(PASS_OV, o); return { ok: true };
+    };
 })();

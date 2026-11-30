@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Dashboard | Portal Wali Santri | Darul Barokah Al - Quds</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body data-portal="wali" data-page="dashboard" data-crumb="Dashboard">
+    <main id="app" class="content">
+        <div class="banner">
+            <small>Portal Wali Santri Darul Barokah Al-Quds</small>
+            <h2 id="hi">Assalamualaikum!</h2>
+            <p id="hs"></p>
+        </div>
+        <div class="stats">
+            <div class="stat">
+                <div><small>Kehadiran 30 Hari</small><strong id="sKh">-</strong><em id="sKhEm">Belum ada data</em></div>
+                <div class="ico" data-i="hadir"></div>
+            </div>
+            <div class="stat">
+                <div><small>Setoran Bulan Ini</small><strong id="sSet">0</strong><em id="sSetEm">Belum ada setoran</em>
+                </div>
+                <div class="ico" data-i="quran"></div>
+            </div>
+            <div class="stat">
+                <div><small>Pembayaran SPP</small><strong id="sBayar" style="font-size:26px">-</strong><em
+                        id="sBayarEm"></em></div>
+                <div class="ico" data-i="bayar"></div>
+            </div>
+            <div class="stat">
+                <div><small>Pengumuman Baru</small><strong id="sPg">0</strong><em>7 hari terakhir</em></div>
+                <div class="ico" data-i="umum"></div>
+            </div>
+        </div>
+        <div class="grid dash">
+            <div>
+                <div class="card" style="margin-bottom:16px">
+                    <div class="card-head">
+                        <div>
+                            <h3>Kehadiran Hari Ini</h3>
+                            <p id="hqDate"></p>
+                        </div><a class="btn sm" style="height:38px" href="wali-kehadiran.html">Riwayat &rarr;</a>
+                    </div>
+                    <div class="hq-grid" id="hq"></div>
+                </div>
+                <div class="card" style="padding:0;overflow:hidden">
+                    <div class="card-head" style="padding:22px 22px 0">
+                        <div>
+                            <h3>Setoran Terbaru</h3>
+                            <p>Perkembangan hafalan dan bacaan, lengkap dengan catatan asatidz.</p>
+                        </div><a class="btn sm" style="height:38px" href="wali-hafalan.html">Lihat Semua &rarr;</a>
+                    </div>
+                    <div class="tbl-scroll">
+                        <table class="tbl" style="border-radius:0">
+                            <thead>
+                                <tr>
+                                    <th>Tanggal</th>
+                                    <th>Jenis</th>
+                                    <th>Capaian</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rows"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <div class="card">
+                    <div class="card-head">
+                        <div>
+                            <h3>Tagihan SPP</h3>
+                            <p id="payPer"></p>
+                        </div><a class="btn sm" style="height:38px" href="wali-pembayaran.html">Rincian &rarr;</a>
+                    </div>
+                    <div class="pay-box">
+                        <div><small>Status Pembayaran</small><br><strong id="payS">-</strong></div>
+                        <div class="ring" id="ring">0%</div>
+                    </div>
+                    <p id="payTxt" style="font-size:12.5px;margin-top:12px"></p>
+                </div>
+                <div class="card" style="margin-top:16px">
+                    <div class="card-head">
+                        <div>
+                            <h3>Pengumuman Terbaru</h3>
+                        </div><a class="btn sm" style="height:38px" href="wali-pengumuman.html">Semua &rarr;</a>
+                    </div>
+                    <ul class="ann" id="ann"></ul>
+                </div>
+            </div>
+        </div>
+    </main>
+    <script src="wali-portal.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="santri-data.js"></script>
+    <script src="akun-data.js"></script>
+    <script src="monitoring-data.js"></script>
+    <script src="pembayaran-data.js"></script>
+    <script src="pengumuman-data.js"></script>
+    <script src="wali-common.js"></script>
+    <script>
+        var t = todayIso(), jam = new Date().getHours(), kh = myKh(), pb = myPb(), rk = rekapSantri(ME.nis);
+        $('hi').textContent = 'Assalamualaikum, ' + ME.nama + '!';
+        $('hs').textContent = 'Wali dari ' + S.nama + ' \u2022 ' + (AS ? AS.nama : S.halaqah) + ' \u2022 ' + S.kamar;
+        var k30 = kh.filter(function (r) { return r.tgl >= addDays(t, -29); }), h30 = k30.filter(function (r) { return r.status === 'Hadir'; }).length;
+        $('sKh').textContent = k30.length ? Math.round(h30 * 100 / k30.length) + '%' : '-'; $('sKhEm').textContent = k30.length ? 'Hadir ' + h30 + ' dari ' + k30.length + ' sesi halaqah' : 'Belum ada data kehadiran';
+        var bln = pb.filter(function (r) { return r.tgl.slice(0, 7) === t.slice(0, 7); }); $('sSet').textContent = bln.length;
+        $('sSetEm').textContent = pb[0] ? 'Terakhir: Surah ' + surahNama(pb[0].surah) : 'Belum ada setoran';
+        $('sBayar').textContent = rk.status; $('sBayarEm').textContent = rk.unpaid.length ? rk.unpaid.length + ' bulan \u2022 ' + rupiah(rk.total) : 'Tidak ada tagihan tertunggak';
+        $('sPg').textContent = terbit().filter(function (p) { return p.tgl >= addDays(t, -7); }).length;
+        /* hari ini */
+        $('hqDate').textContent = tglPanjang(t) + ' \u2022 ' + S.nama;
+        $('hq').innerHTML = KEGIATAN.map(function (k) {
+            var r = kh.filter(function (x) { return x.tgl === t && x.keg === k.id; })[0], mulai = jam >= SESI_MULAI[k.id];
+            var chip = r ? khChip(r.status) : (mulai ? '<span class="chip st wait">Belum dicatat</span>' : '<span class="chip wk">Belum berlangsung</span>');
+            return '<div class="hq-tile ' + k.id + '"><div class="top"><span class="ic">' + icon(WK_ICON[k.id.charAt(0).toUpperCase() + k.id.slice(1)]) + '</span>' + chip + '</div><b>' + k.nama + '</b><small>' + (AS ? esc(AS.nama) : '') + '</small>' + (r && r.ket ? '<small>' + esc(r.ket) + '</small>' : '') + '</div>';
+        }).join('');
+        $('rows').innerHTML = pb.slice(0, 5).map(function (r) { return '<tr><td>' + tglPendek(r.tgl) + '</td><td><span class="chip">' + r.jenis + '</span></td><td class="cap"><b style="font-size:13px">Surah ' + surahNama(r.surah) + '</b><br><small>' + capaianText(r) + '</small>' + (r.catatan ? '<small class="cat">Catatan: ' + esc(r.catatan) + '</small>' : '') + '</td><td><span class="chip">' + r.status + '</span></td></tr>'; }).join('') || '<tr><td colspan="4" class="empty">Belum ada catatan setoran</td></tr>';
+        /* tagihan */
+        var thn = rk.all.length, lunas = rk.all.filter(function (r) { return r.status === 'Lunas'; }).length;
+        $('payPer').textContent = 'Periode: ' + bulanLabel(bulanIni()); $('payS').textContent = rk.status; $('ring').textContent = thn ? Math.round(lunas * 100 / thn) + '%' : '-';
+        $('payTxt').textContent = rk.unpaid.length ? rk.unpaid.length + ' bulan belum dibayar dengan total ' + rupiah(rk.total) + '.' + (rk.past.length ? ' ' + rk.past.length + ' di antaranya sudah lewat jatuh tempo.' : '') : 'Seluruh tagihan SPP sudah lunas. Jazakumullahu khairan.';
+        $('ann').innerHTML = terbit().slice(0, 3).map(function (p) { return '<li><div class="meta"><span>' + tglPanjang(p.tgl) + '</span>' + (p.penting ? '<span class="chip st off">Penting</span>' : '') + '</div><h4>' + esc(p.judul) + '</h4><p>' + esc(p.isi.length > 70 ? p.isi.slice(0, 70) + '...' : p.isi) + '</p></li>'; }).join('') || '<li><p>Belum ada pengumuman</p></li>';
+        fillIcons();
+    </script>
+</body>
+
+</html>
