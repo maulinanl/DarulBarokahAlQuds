@@ -22,7 +22,7 @@
                 <p>Kelola dan periksa permohonan akses mandiri dari wali santri dan asatidz dengan validasi keterikatan
                     Nomor Induk<br>(NISN/NIY) sebelum otorisasi diberikan.</p>
             </div>
-            <a class="btn" href="pengelolaan-akun.html"><span data-i="back"></span> Kembali</a>
+            <a class="btn" href="pengelolaan-akun.html">Kembali</a>
         </div>
         <div class="stats">
             <div class="stat wide c4">
@@ -144,7 +144,7 @@
             } else {
                 h += '<h4>Data Asatidz Terkait di Database</h4><div class="box">' + (a ? kv('Nama', a.nama) + kv('NIY', '<span class="mono">' + a.niy + '</span>') + kv('Jabatan', a.jabatan) + kv('Halaqah', a.halaqah) : '<div class="kv"><span style="color:var(--c-danger);font-weight:600">NIY ' + p.niy + ' tidak ditemukan.</span></div>') + '</div>';
             }
-            h += '<div class="acts"><a class="go" href="pengajuan-aktivasi-detail.html?ref=' + p.ref + '">' + (p.status === 'Menunggu Verifikasi' ? 'Lihat Detail &amp; Verifikasi Lengkap' : 'Lihat Detail Pengajuan') + ' <span data-i="arrow"></span></a><button class="cl" id="dc" type="button">Tutup Tinjauan</button></div>';
+            h += '<div class="acts"><a class="go" href="pengajuan-aktivasi-detail.html?ref=' + p.ref + '">' + (p.status === 'Menunggu Verifikasi' ? 'Lihat Detail &amp; Verifikasi Lengkap' : 'Lihat Detail Pengajuan') + '</a><button class="cl" id="dc" type="button">Tutup Tinjauan</button></div>';
             var d = document.getElementById('drawer'); d.innerHTML = h; d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); fillIcons();
             document.getElementById('dx').onclick = document.getElementById('dc').onclick = closeDrawer; draw();
         }

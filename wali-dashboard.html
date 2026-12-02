@@ -32,8 +32,8 @@
                 <div class="ico" data-i="quran"></div>
             </div>
             <div class="stat">
-                <div><small>Pembayaran SPP</small><strong id="sBayar" style="font-size:26px">-</strong><em
-                        id="sBayarEm"></em></div>
+                <div><small>Pembayaran SPP</small><strong id="sBayar"
+                        style="font-size:clamp(15px,4.4vw,26px)">-</strong><em id="sBayarEm"></em></div>
                 <div class="ico" data-i="bayar"></div>
             </div>
             <div class="stat">
@@ -48,7 +48,7 @@
                         <div>
                             <h3>Kehadiran Hari Ini</h3>
                             <p id="hqDate"></p>
-                        </div><a class="btn sm" style="height:38px" href="wali-kehadiran.html">Riwayat &rarr;</a>
+                        </div><a class="btn sm" style="height:38px" href="wali-kehadiran.html">Riwayat</a>
                     </div>
                     <div class="hq-grid" id="hq"></div>
                 </div>
@@ -56,16 +56,17 @@
                     <div class="card-head" style="padding:22px 22px 0">
                         <div>
                             <h3>Setoran Terbaru</h3>
-                            <p>Perkembangan hafalan dan bacaan, lengkap dengan catatan asatidz.</p>
-                        </div><a class="btn sm" style="height:38px" href="wali-hafalan.html">Lihat Semua &rarr;</a>
+                            <p>Setoran hafalan dan bacaan putra/putri Anda.</p>
+                        </div><a class="btn sm" style="height:38px" href="wali-hafalan.html">Lihat Semua</a>
                     </div>
                     <div class="tbl-scroll">
                         <table class="tbl" style="border-radius:0">
                             <thead>
                                 <tr>
-                                    <th>Tanggal</th>
+                                    <th>Nama Santri</th>
                                     <th>Jenis</th>
                                     <th>Capaian</th>
+                                    <th>Tanggal</th>
                                     <th>Status</th>
                                 </tr>
                             </thead>
@@ -80,7 +81,7 @@
                         <div>
                             <h3>Tagihan SPP</h3>
                             <p id="payPer"></p>
-                        </div><a class="btn sm" style="height:38px" href="wali-pembayaran.html">Rincian &rarr;</a>
+                        </div><a class="btn sm" style="height:38px" href="wali-pembayaran.html">Rincian</a>
                     </div>
                     <div class="pay-box">
                         <div><small>Status Pembayaran</small><br><strong id="payS">-</strong></div>
@@ -91,10 +92,11 @@
                 <div class="card" style="margin-top:16px">
                     <div class="card-head">
                         <div>
-                            <h3>Pengumuman Terbaru</h3>
-                        </div><a class="btn sm" style="height:38px" href="wali-pengumuman.html">Semua &rarr;</a>
+                            <h3>Progres Hafalan</h3>
+                            <p>Ayat yang sudah dihafal lancar.</p>
+                        </div><a class="btn sm" style="height:38px" href="wali-hafalan.html">Detail</a>
                     </div>
-                    <ul class="ann" id="ann"></ul>
+                    <div id="prog"></div>
                 </div>
             </div>
         </div>
@@ -124,12 +126,12 @@
             var chip = r ? khChip(r.status) : (mulai ? '<span class="chip st wait">Belum dicatat</span>' : '<span class="chip wk">Belum berlangsung</span>');
             return '<div class="hq-tile ' + k.id + '"><div class="top"><span class="ic">' + icon(WK_ICON[k.id.charAt(0).toUpperCase() + k.id.slice(1)]) + '</span>' + chip + '</div><b>' + k.nama + '</b><small>' + (AS ? esc(AS.nama) : '') + '</small>' + (r && r.ket ? '<small>' + esc(r.ket) + '</small>' : '') + '</div>';
         }).join('');
-        $('rows').innerHTML = pb.slice(0, 5).map(function (r) { return '<tr><td>' + tglPendek(r.tgl) + '</td><td><span class="chip">' + r.jenis + '</span></td><td class="cap"><b style="font-size:13px">Surah ' + surahNama(r.surah) + '</b><br><small>' + capaianText(r) + '</small>' + (r.catatan ? '<small class="cat">Catatan: ' + esc(r.catatan) + '</small>' : '') + '</td><td><span class="chip">' + r.status + '</span></td></tr>'; }).join('') || '<tr><td colspan="4" class="empty">Belum ada catatan setoran</td></tr>';
+        $('rows').innerHTML = pb.slice(0, 5).map(function (r) { return '<tr><td class="name">' + esc(S.nama) + '<small>' + S.nis + '</small></td><td><span class="chip">' + r.jenis + '</span></td><td><b style="font-size:13px">Surah ' + surahNama(r.surah) + '</b><br><small>' + capaianText(r) + '</small></td><td>' + tglPendek(r.tgl) + '</td><td><span class="chip">' + r.status + '</span></td></tr>'; }).join('') || '<tr><td colspan="5" class="empty">Belum ada catatan setoran</td></tr>';
         /* tagihan */
         var thn = rk.all.length, lunas = rk.all.filter(function (r) { return r.status === 'Lunas'; }).length;
         $('payPer').textContent = 'Periode: ' + bulanLabel(bulanIni()); $('payS').textContent = rk.status; $('ring').textContent = thn ? Math.round(lunas * 100 / thn) + '%' : '-';
         $('payTxt').textContent = rk.unpaid.length ? rk.unpaid.length + ' bulan belum dibayar dengan total ' + rupiah(rk.total) + '.' + (rk.past.length ? ' ' + rk.past.length + ' di antaranya sudah lewat jatuh tempo.' : '') : 'Seluruh tagihan SPP sudah lunas. Jazakumullahu khairan.';
-        $('ann').innerHTML = terbit().slice(0, 3).map(function (p) { return '<li><div class="meta"><span>' + tglPanjang(p.tgl) + '</span>' + (p.penting ? '<span class="chip st off">Penting</span>' : '') + '</div><h4>' + esc(p.judul) + '</h4><p>' + esc(p.isi.length > 70 ? p.isi.slice(0, 70) + '...' : p.isi) + '</p></li>'; }).join('') || '<li><p>Belum ada pengumuman</p></li>';
+        $('prog').innerHTML = progresHtml(progresHafalan(ME.nis), 2);
         fillIcons();
     </script>
 </body>

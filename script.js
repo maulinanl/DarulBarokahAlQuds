@@ -294,15 +294,20 @@ document.addEventListener('DOMContentLoaded', function () {
     if (role === 'wali') {
       tabWali.className = 'py-2.5 px-3 rounded-lg text-sm font-bold bg-ponpes-primary text-white transition-all cursor-pointer';
       tabUstadz.className = 'py-2.5 px-3 rounded-lg text-sm font-bold text-ponpes-text/75 hover:text-ponpes-text transition-all cursor-pointer';
-      identifierLabel.textContent = 'Nomor Induk Santri (NIS) / No. WhatsApp Wali';
-      identifierInput.placeholder = 'Contoh: 20260145 atau 08123456789';
+      identifierLabel.textContent = 'NIS Santri';
+      identifierInput.placeholder = 'Contoh: 2024001';
       identifierInput.type = 'text';
+      identifierInput.inputMode = 'numeric';
+      identifierInput.maxLength = 10;
+      identifierInput.autocomplete = 'off';
     } else {
       tabUstadz.className = 'py-2.5 px-3 rounded-lg text-sm font-bold bg-ponpes-primary text-white transition-all cursor-pointer';
       tabWali.className = 'py-2.5 px-3 rounded-lg text-sm font-bold text-ponpes-text/75 hover:text-ponpes-text transition-all cursor-pointer';
       identifierLabel.textContent = 'Email Asatidz';
       identifierInput.placeholder = 'Contoh: ustadz.ahmad@darulbarokah.id';
       identifierInput.type = 'email';
+      identifierInput.inputMode = 'email';
+      identifierInput.removeAttribute('maxlength');
       identifierInput.autocomplete = 'username';
     }
   }
@@ -359,7 +364,7 @@ document.addEventListener('DOMContentLoaded', function () {
     wali: {
       fn: 'loginWali', tujuan: 'wali-dashboard.html', pola: /^wali-[a-z-]+\.html/,
       ok: ['Akses Wali Santri Terverifikasi ✓', 'Membuka portal wali santri: kehadiran, hafalan, dan pembayaran putra/putri Anda.'],
-      salah: 'NIS/No. WhatsApp atau kata sandi tidak sesuai.',
+      salah: 'NIS atau kata sandi tidak sesuai.',
       menunggu: 'Akun Anda masih menunggu verifikasi administrator.',
       nonaktif: 'Akses akun wali ini sedang dinonaktifkan. Hubungi administrator pondok.'
     }

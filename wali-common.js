@@ -16,3 +16,15 @@ function myKh() { return getKehadiran().filter(function (r) { return r.nis === M
 function myPb() { return getPembelajaran().filter(function (r) { return r.nis === ME.nis; }).sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; }); }
 function setoranText(r) { return 'Surah ' + surahNama(r.surah) + ' \u2022 Ayat ' + r.a1 + '-' + r.a2; }
 function terbit() { return getPengumuman().filter(function (p) { return p.status === 'Terbit'; }).sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; }); }
+
+/* Pengingat keamanan: selama kata sandi awal belum diganti, tampilkan ajakan di semua halaman (kecuali Profil). Bisa ditutup untuk sesi ini. */
+(function () {
+    var o = {}; try { o = JSON.parse(localStorage.getItem('passOverride') || '{}'); } catch (e) { }
+    var kunci = 'wali:' + (ME.nis), app = document.getElementById('app');
+    if (!app || o[kunci] || /-profil\.html/.test(location.pathname)) return;
+    try { if (sessionStorage.getItem('sandiNanti')) return; } catch (e) { }
+    var d = document.createElement('div'); d.className = 'callout warn'; d.style.cssText = 'margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap';
+    d.innerHTML = '<span style="flex:1;min-width:200px"><b>Keamanan akun:</b> Anda masih memakai kata sandi awal. <a href="wali-profil.html" style="font-weight:700;text-decoration:underline">Ganti kata sandi sekarang</a>.</span><button type="button" class="btn outline sm" style="height:32px">Nanti</button>';
+    d.querySelector('button').onclick = function () { try { sessionStorage.setItem('sandiNanti', '1'); } catch (e) { } d.remove(); };
+    app.insertBefore(d, app.firstChild);
+})();

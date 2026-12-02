@@ -56,14 +56,15 @@
     window.Auth.getAsatidz = function () { var s = read(KEYA); return s && s.exp > Date.now() && s.user && s.user.role === 'asatidz' ? s.user : null; };
     window.Auth.logoutAsatidz = function () { try { localStorage.removeItem(KEYA); } catch (e) { } };
 
-    /* Wali santri: identitas = NIS santri atau nomor WhatsApp wali. [BACKEND] ganti dengan POST /auth/wali/login */
-    function digit(v) { var d = String(v).replace(/\D/g, ''); return d.indexOf('62') === 0 ? '0' + d.slice(2) : d; }
+    /* Wali santri: SATU AKUN = SATU ANAK. Identitas login = NIS santri (sama dengan NIS yang tampil di portal asatidz dan admin).
+       Wali dengan dua anak mengajukan dua akun, masing-masing dengan NIS anaknya.
+       (Nomor WhatsApp sengaja TIDAK dipakai untuk login karena bisa sama untuk kakak-adik.) [BACKEND] ganti dengan POST /auth/wali/login */
     window.Auth.loginWali = function (identifier, password) {
         return new Promise(function (ok, no) {
             var f = read(FAILW) || { n: 0, until: 0 };
             if (f.until > Date.now()) return no({ kode: 'LOCK', sisa: Math.ceil((f.until - Date.now()) / 1000) });
             setTimeout(function () {
-                var id = digit(identifier), w = (window.WALI || []).filter(function (x) { return id && (x.nis === id || digit(x.wa) === id); })[0];
+                var id = String(identifier).replace(/\D/g, ''), w = (window.WALI || []).filter(function (x) { return id && x.nis === id; })[0];
                 if (!w || password !== passNow('wali', w.nis, PASS_WALI)) { f.n++; if (f.n >= MAX) { f = { n: 0, until: Date.now() + LOCK }; } write(FAILW, f); return no({ kode: f.until ? 'LOCK' : 'SALAH', sisa: f.until ? Math.ceil(LOCK / 1000) : 0, sisaCoba: MAX - f.n }); }
                 if (w.status !== 'Aktif') return no({ kode: 'NONAKTIF' });
                 try { localStorage.removeItem(FAILW); } catch (e) { }

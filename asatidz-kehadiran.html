@@ -72,8 +72,9 @@
     <script src="asatidz-common.js"></script>
     <script>
         var SA = MY, st = {}, bad = {}, SESI = KEGIATAN.map(function (k) { return k.id; }), ORD = ['Hadir', 'Izin', 'Sakit', 'Alfa'];
-        $('sub').textContent = ME.halaqah + ' \u2022 ' + SA.length + ' santri binaan';
-        $('tgl').value = todayIso(); $('tgl').max = todayIso();
+        $('sub').textContent = ME.halaqah + ' \u2022 ' + SA.length + ' santri binaan \u2022 dapat diubah sampai 7 hari ke belakang';
+        /* Asatidz dapat mengisi/mengubah kehadiran sampai BATAS_HARI ke belakang; yang lebih lama lewat administrator. */
+        var BATAS_HARI = 7; $('tgl').value = todayIso(); $('tgl').max = todayIso(); $('tgl').min = addDays(todayIso(), -BATAS_HARI);
         /* Sesi hari ini yang belum mulai dibiarkan kosong; tanggal lampau dianggap sudah berlangsung semua */
         function started(k) { var t = $('tgl').value; return t < todayIso() || (t === todayIso() && new Date().getHours() >= SESI_MULAI[k]); }
         function init() {
@@ -119,6 +120,7 @@
             $('msg').innerHTML = ''; bad = {};
             if (!$('tgl').value) { $('msg').innerHTML = '<div class="callout fail">Tanggal wajib diisi.</div>'; return; }
             if ($('tgl').value > todayIso()) { $('msg').innerHTML = '<div class="callout fail">Tanggal tidak boleh di masa depan.</div>'; return; }
+            if ($('tgl').value < addDays(todayIso(), -BATAS_HARI)) { $('msg').innerHTML = '<div class="callout fail">Kehadiran lebih dari ' + BATAS_HARI + ' hari yang lalu hanya dapat diubah oleh administrator.</div>'; return; }
             SA.forEach(function (s) { var v = st[s.nis]; if (SESI.some(function (k) { return v.ses[k] === 'Izin' || v.ses[k] === 'Sakit'; }) && !v.ket.trim()) bad[s.nis] = 1; });
             if (Object.keys(bad).length) { $('q').value = ''; render(); $('msg').innerHTML = '<div class="callout fail">Keterangan wajib diisi untuk ' + Object.keys(bad).length + ' santri berstatus izin/sakit.</div>'; return; }
             var t = $('tgl').value, recs = [];

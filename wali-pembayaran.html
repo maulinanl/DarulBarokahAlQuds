@@ -24,12 +24,13 @@
         </div>
         <div class="stats">
             <div class="stat">
-                <div><small>Status</small><strong id="sS" style="font-size:26px">-</strong><em id="sSe"></em></div>
+                <div><small>Status</small><strong id="sS" style="font-size:clamp(15px,4.4vw,26px)">-</strong><em
+                        id="sSe"></em></div>
                 <div class="ico" data-i="bayar"></div>
             </div>
             <div class="stat">
-                <div><small>Total Belum Dibayar</small><strong id="sT" style="font-size:26px">Rp 0</strong><em
-                        id="sTe"></em></div>
+                <div><small>Total Belum Dibayar</small><strong id="sT" style="font-size:clamp(15px,4.4vw,26px)">Rp
+                        0</strong><em id="sTe"></em></div>
                 <div class="ico" data-i="warn"></div>
             </div>
             <div class="stat">
@@ -37,8 +38,8 @@
                 <div class="ico" data-i="usercheck"></div>
             </div>
             <div class="stat">
-                <div><small>Nominal SPP</small><strong id="sNm" style="font-size:26px">Rp 0</strong><em>Per bulan</em>
-                </div>
+                <div><small>Nominal SPP</small><strong id="sNm" style="font-size:clamp(15px,4.4vw,26px)">Rp
+                        0</strong><em>Per bulan</em></div>
                 <div class="ico" data-i="cal"></div>
             </div>
         </div>
@@ -58,6 +59,7 @@
                         <th>Status</th>
                         <th>Tgl. Bayar</th>
                         <th>Metode</th>
+                        <th>Bukti</th>
                     </tr>
                 </thead>
                 <tbody id="rows"></tbody>
@@ -82,7 +84,7 @@
         $('sNm').textContent = rupiah(getNominal());
         var rek = typeof REKENING !== 'undefined' && REKENING.bank && REKENING.bank.charAt(0) !== '[';
         $('bayarInfo').innerHTML = rk.unpaid.length ? '<div class="callout warn" style="margin-bottom:16px">Pembayaran dapat dilakukan langsung kepada bendahara pondok' + (rek ? ' atau transfer ke ' + esc(REKENING.bank) + ' ' + esc(REKENING.no) + ' a.n. ' + esc(REKENING.an) : '') + '. Setelah membayar, administrasi akan mencatat dan status di halaman ini diperbarui.</div>' : '<div class="callout ok" style="margin-bottom:16px">Alhamdulillah, seluruh tagihan SPP sudah lunas.</div>';
-        $('rows').innerHTML = rk.all.slice().reverse().map(function (r) { return '<tr><td class="name l">' + bulanLabel(r.bulan) + '</td><td>' + rupiah(r.nominal) + '</td><td>' + bayarChip(statusBayar(r)) + '</td><td>' + (r.tglBayar ? tglPendek(r.tglBayar) : '-') + '</td><td>' + (r.metode || '-') + '</td></tr>'; }).join('') || '<tr><td colspan="5" class="empty">Belum ada tagihan</td></tr>';
+        $('rows').innerHTML = rk.all.slice().reverse().map(function (r) { return '<tr><td class="name l">' + bulanLabel(r.bulan) + '</td><td>' + rupiah(r.nominal) + '</td><td>' + bayarChip(statusBayar(r)) + '</td><td>' + (r.tglBayar ? tglPendek(r.tglBayar) : '-') + '</td><td>' + (r.metode || '-') + '</td><td>' + (r.status === 'Lunas' && r.id ? '<a class="roster-btn" href="wali-bukti.html?id=' + r.id + '" target="_blank" rel="noopener" aria-label="Cetak bukti pembayaran ' + bulanLabel(r.bulan) + '">Cetak</a>' : '-') + '</td></tr>'; }).join('') || '<tr><td colspan="6" class="empty">Belum ada tagihan</td></tr>';
         $('info').innerHTML = 'Total <b>' + rk.all.length + '</b> tagihan'; fillIcons();
     </script>
 </body>

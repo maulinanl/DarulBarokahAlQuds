@@ -30,7 +30,7 @@
     // Akun wali aktif/nonaktif. Santri 2024005 & 2024007 belum punya akun wali (menunggu pengajuan).
     window.WALI = [2024001, 2024002, 2024003, 2024004, 2024006].map(function (n) {
         var s = SANTRI.filter(function (x) { return x.nis === String(n); })[0];
-        return { nis: s.nis, nama: s.wali, hub: s.hub, wa: s.wa, santri: s.nama, status: s.nis === '2024006' ? 'Nonaktif' : 'Aktif', aktivasi: s.nis === '2024001' ? '2024-01-14' : s.daftar };
+        return { nis: s.nis, nisn: s.nisn, nama: s.wali, hub: s.hub, wa: s.wa, santri: s.nama, status: s.nis === '2024006' ? 'Nonaktif' : 'Aktif', aktivasi: s.nis === '2024001' ? '2024-01-14' : s.daftar };
     });
     window.PENGAJUAN = [
         { ref: 'PA-W-20261102-4821', tipe: 'wali', nama: 'Ahmad Fauzi', hub: 'Ayah Kandung', wa: '0812-3456-7891', nisn: '0009321238', waktu: '2026-11-02T10:15', status: 'Menunggu Verifikasi' },

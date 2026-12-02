@@ -1,8 +1,19 @@
-/* Shell dashboard bersama: sidebar + topbar. Dipakai semua halaman admin.
+/* Shell dashboard bersama: sidebar + topbar. Dipakai halaman admin DAN portal asatidz/wali.
+   Halaman portal menandai dirinya dengan <body data-portal="asatidz|wali"> dan memuat *-portal.js SEBELUM file ini.
+   Bila file portal tidak ditemukan, halaman menampilkan pesan (bukan diarahkan ke login admin).
+   Sebelumnya: Dipakai semua halaman admin.
    Setiap halaman cukup mengisi <body data-page="..." data-title="..." data-crumb="...">. */
 (function () {
     /* Pengecekan sesi (lihat auth.js). Halaman admin memakai 'adminSesi'; portal asatidz mengisi window.PORTAL (asatidz-portal.js) dan memakai 'asatidzSesi'.
        Bila belum login, alihkan ke halaman login. [BACKEND] ganti dengan cek ke server */
+    var pn = document.body && document.body.getAttribute('data-portal');
+    if (pn && !window.PORTAL) {
+        var m = document.createElement('div');
+        m.style.cssText = 'max-width:520px;margin:12vh auto;padding:24px;font-family:sans-serif;background:#fff3f3;border:1px solid #f0b4b4;border-radius:12px;color:#6b1418';
+        m.innerHTML = '<b>Berkas portal belum lengkap.</b><br>File <code>' + pn + '-portal.js</code> tidak ditemukan di folder yang sama dengan halaman ini. Salin file tersebut lalu muat ulang.';
+        document.body.insertBefore(m, document.body.firstChild);
+        return;
+    }
     var P0 = window.PORTAL || null, ROLE = P0 ? P0.role : 'admin', SKEY = P0 ? P0.sesKey : 'adminSesi', LOGIN = P0 ? P0.login : 'admin-login.html';
     var sesi = null;
     try { sesi = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { }
@@ -100,7 +111,7 @@
     window.saveProfil = function (p) { try { localStorage.setItem('adminProfil', JSON.stringify(p)); } catch (e) { } paintProfil(); };
     function ini(n) { var w = (n || 'A').trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase(); }
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-    if (P0) { window.getProfil = function () { return { nama: sesi.user.nama, email: sesi.user.email, hp: '', jabatan: P0.roleLabel }; }; }
+    if (P0) { window.getProfil = function () { return { nama: sesi.user.nama, email: sesi.user.email || (sesi.user.santri ? 'Wali dari ' + sesi.user.santri : ''), hp: '', jabatan: P0.roleLabel }; }; }
     var pf = window.getProfil();
 
     var top = '<header class="topbar"><div class="top-left"><button type="button" class="side-toggle" aria-label="Buka/tutup menu samping" title="Buka/tutup menu">' + icon('menu') + '</button><div><h1>' + (P0 ? P0.title : 'Dashboard Administrator') + '</h1><div class="crumb">' + crumbHtml + '</div></div></div>' +
@@ -141,11 +152,13 @@
     var sideKey = 'sideHidden';
     function setSide(hidden) {
         b.classList.toggle('side-hidden', hidden);
-        try { localStorage.setItem(sideKey, hidden ? '1' : '0'); } catch (e) { }
+        if (!(window.matchMedia && window.matchMedia('(max-width: 860px)').matches)) { try { localStorage.setItem(sideKey, hidden ? '1' : '0'); } catch (e) { } }
     }
+    /* Di layar HP (<= 860px) menu tertutup secara bawaan dan tidak disimpan, supaya isi halaman langsung terlihat. */
+    var narrow = window.matchMedia && window.matchMedia('(max-width: 860px)').matches;
     var saved = null;
     try { saved = localStorage.getItem(sideKey); } catch (e) { }
-    if (saved === '1') {
+    if (narrow || saved === '1') {
         b.classList.add('side-hidden');
     }
     mainEl.querySelector('.side-toggle').addEventListener('click', function () {
@@ -173,7 +186,8 @@
             var s = document.createElement('script'); s.src = d[1]; s.onload = next; s.onerror = next; document.head.appendChild(s);
         })();
     }
-    function readSet() { try { return JSON.parse(localStorage.getItem('notifRead') || '[]'); } catch (e) { return []; } }
+    var NR = 'notifRead' + (P0 ? ':' + ROLE + ':' + (sesi.user.niy || sesi.user.nis || '') : '');
+    function readSet() { try { return JSON.parse(localStorage.getItem(NR) || '[]'); } catch (e) { return []; } }
     function notifs() {
         if (P0 && P0.notifs) { try { return P0.notifs(); } catch (e) { return []; } }
         var out = [];
@@ -190,8 +204,8 @@
         l.forEach(function (n) { h += '<a class="dd-note' + (r.indexOf(n.k) < 0 ? ' unread' : '') + '" href="' + n.h + '" data-k="' + n.k + '"><span class="ni">' + icon(n.ic) + '</span><span><b>' + n.t + '</b><small>' + n.s + '</small></span></a>'; });
         ddN.innerHTML = h;
         var ra = document.getElementById('readAll');
-        if (ra) ra.addEventListener('click', function (e) { e.stopPropagation(); try { localStorage.setItem('notifRead', JSON.stringify(l.map(function (n) { return n.k; }))); } catch (x) { } badge(); renderNotif(); });
-        ddN.querySelectorAll('.dd-note').forEach(function (a) { a.addEventListener('click', function () { var s = readSet(); if (s.indexOf(a.dataset.k) < 0) s.push(a.dataset.k); try { localStorage.setItem('notifRead', JSON.stringify(s)); } catch (x) { } }); });
+        if (ra) ra.addEventListener('click', function (e) { e.stopPropagation(); try { localStorage.setItem(NR, JSON.stringify(l.map(function (n) { return n.k; }))); } catch (x) { } badge(); renderNotif(); });
+        ddN.querySelectorAll('.dd-note').forEach(function (a) { a.addEventListener('click', function () { var s = readSet(); if (s.indexOf(a.dataset.k) < 0) s.push(a.dataset.k); try { localStorage.setItem(NR, JSON.stringify(s)); } catch (x) { } }); });
     }
     loadDeps(function () { badge(); });
 

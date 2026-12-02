@@ -90,6 +90,8 @@
     <script src="asatidz-common.js"></script>
     <script>
         var P = 8, page = 1, EDIT = null, juzManual = false, qs = new URLSearchParams(location.search);
+        /* Catatan hanya boleh diubah/dihapus oleh asatidz yang mencatatnya (data lama tanpa pencatat dianggap milik asatidz pengampu saat ini). */
+        function own(r) { return !r.niy || r.niy === ME.niy; }
         function stats() {
             var b = todayIso().slice(0, 7), m = mySetoran().filter(function (r) { return r.tgl.slice(0, 7) === b; });
             $('sBln').textContent = m.length; $('sL').textContent = m.filter(function (r) { return r.status === 'Lancar'; }).length; $('sU').textContent = m.filter(function (r) { return r.status === 'Mengulang'; }).length;
@@ -101,9 +103,9 @@
         function draw() {
             stats(); var d = rows(), pages = Math.max(1, Math.ceil(d.length / P)); if (page > pages) page = pages; var from = (page - 1) * P, cur = d.slice(from, from + P);
             $('rows').innerHTML = cur.map(function (r, i) {
-                return '<tr><td>' + (from + i + 1) + '</td><td class="name">' + esc(nmS(r.nis)) + '<small>' + r.nis + '</small></td><td><span class="chip">' + r.jenis + '</span></td>' +
+                return '<tr><td>' + (from + i + 1) + '</td><td class="name">' + esc(nmS(r.nis)) + '<small>' + r.nis + (own(r) ? '' : ' \u2022 dicatat ' + esc((asatidzByNiy(r.niy) || { nama: 'asatidz lain' }).nama)) + '</small></td><td><span class="chip">' + r.jenis + '</span></td>' +
                     '<td><b style="font-size:13px">Surah ' + surahNama(r.surah) + '</b><br><small>' + capaianText(r) + '</small></td><td>' + tglPendek(r.tgl) + '</td><td><span class="chip">' + r.status + '</span></td>' +
-                    '<td><button type="button" class="edit-btn" data-e="' + r.id + '" aria-label="Ubah catatan"><span data-i="edit"></span></button></td></tr>';
+                    (own(r) ? '<td><button type="button" class="edit-btn" data-e="' + r.id + '" aria-label="Ubah catatan"><span data-i="edit"></span></button></td></tr>' : '<td><span class="chip" style="min-width:0;font-size:11px" title="Hanya asatidz pencatat yang dapat mengubah catatan ini">Terkunci</span></td></tr>');
             }).join('') || '<tr><td colspan="7" class="empty">' + (MY.length ? 'Belum ada catatan setoran' : 'Belum ada santri binaan di halaqah Anda.') + '</td></tr>';
             $('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> catatan';
             $('info').innerHTML = d.length ? 'Menampilkan <b>' + (from + 1) + '\u2013' + (from + cur.length) + '</b> dari <b>' + d.length + '</b> catatan' : 'Tidak ada data';
@@ -152,7 +154,7 @@
             $('mb').onclick = tutup; $('mo').onclick = function () { deletePembelajaran(EDIT.id); tutup(); toast('Catatan dihapus'); draw(); };
         }
         $('tambah').onclick = function () { buka(null); };
-        $('rows').onclick = function (e) { var b = e.target.closest('[data-e]'); if (!b) return; var r = getPembelajaran().filter(function (x) { return String(x.id) === b.dataset.e; })[0]; if (r && MYNIS.indexOf(r.nis) > -1) buka(r); };
+        $('rows').onclick = function (e) { var b = e.target.closest('[data-e]'); if (!b) return; var r = getPembelajaran().filter(function (x) { return String(x.id) === b.dataset.e; })[0]; if (r && MYNIS.indexOf(r.nis) > -1 && own(r)) buka(r); };
         $('mdl').onclick = function (e) { if (e.target.id === 'mdl') tutup(); };
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutup(); });
         draw();

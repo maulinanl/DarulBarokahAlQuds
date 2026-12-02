@@ -3742,11 +3742,12 @@ button.kh-box:focus-visible {
 /* Dashboard: Halaqah Hari Ini */
 .hq-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
 }
 
 .hq-tile {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -3767,6 +3768,7 @@ button.kh-box:focus-visible {
 
 .hq-tile .top {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
@@ -3824,7 +3826,9 @@ button.kh-box:focus-visible {
 
 .hq-tile .chip {
     min-width: 0;
-    white-space: nowrap;
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.25;
     font-size: 11px;
     padding: 3px 9px;
 }
@@ -3998,5 +4002,157 @@ button.edit-btn {
 @media (max-width: 1000px) {
     .card.flush {
         overflow-x: auto;
+    }
+}
+
+/* Kartu statistik di layar sempit: ikon tidak ikut menyusut, teks panjang tidak menabrak ikon. */
+.stats .stat>div:first-child {
+    min-width: 0;
+}
+
+.stats .stat .ico {
+    flex-shrink: 0;
+}
+
+/* Progres hafalan */
+.prog {
+    display: grid;
+    gap: 10px;
+}
+
+.prog-sum {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.prog-sum>div {
+    background: #fff;
+    border-radius: 12px;
+    padding: 12px 14px;
+}
+
+.prog-sum b {
+    display: block;
+    font-size: 22px;
+    color: var(--c-primary-dark);
+}
+
+.prog-sum small {
+    font-size: 12px;
+    color: var(--c-muted);
+}
+
+.prog-j {
+    background: #fff;
+    border-radius: 12px;
+}
+
+.prog-j summary {
+    list-style: none;
+    display: grid;
+    grid-template-columns: 58px 1fr 48px;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 14px;
+    cursor: pointer;
+}
+
+.prog-j summary::-webkit-details-marker {
+    display: none;
+}
+
+.prog-j summary:focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 2px;
+    border-radius: 12px;
+}
+
+.prog-j .jn {
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.prog-j .pb {
+    height: 8px;
+    border-radius: 99px;
+    background: var(--c-chip);
+    overflow: hidden;
+}
+
+.prog-j .pb i {
+    display: block;
+    height: 100%;
+    background: var(--c-primary);
+    border-radius: 99px;
+}
+
+.prog-j .pp {
+    font-size: 12px;
+    font-weight: 700;
+    text-align: right;
+}
+
+.prog-j ul {
+    list-style: none;
+    padding: 0 14px 12px;
+    display: grid;
+    gap: 6px;
+    font-size: 12.5px;
+}
+
+.prog-j li {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.prog-j li span:last-child {
+    color: var(--c-muted);
+    white-space: nowrap;
+}
+
+.prog-note {
+    font-size: 11.5px;
+    color: var(--c-muted);
+}
+
+/* Baris tabel yang bisa dibuka (pop-up rincian) */
+.tbl tr.klik {
+    cursor: pointer;
+}
+
+.tbl tr.klik:hover td {
+    box-shadow: inset 0 0 0 9999px rgba(23, 107, 81, .07);
+}
+
+.tbl tr.klik:focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: -2px;
+}
+
+.dl-h {
+    margin: 18px 0 6px;
+    font-size: 13px;
+}
+
+.note-box {
+    background: #fff;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.note-box.kosong {
+    color: var(--c-muted);
+    font-style: italic;
+}
+
+@media (max-width: 520px) {
+    .modal .info-grid {
+        grid-template-columns: 1fr;
     }
 }
