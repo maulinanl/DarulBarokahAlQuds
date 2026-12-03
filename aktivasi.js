@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', function () {
       notice: 'Halaman ini khusus wali santri yang anaknya telah terdaftar resmi di basis data pondok. Akun memerlukan verifikasi administrator sebelum dapat digunakan.',
       formDesc: 'Isi data berikut untuk mengajukan akses akun wali santri. Pengajuan akan diperiksa dan diverifikasi manual oleh administrator pondok.',
       nameField: 'namaWali',
-      stepOne: 'Administrator mencocokkan NISN dan nama santri dengan data pondok.'
+      stepOne: 'Administrator mencocokkan NIS dan nama santri dengan data pondok.'
     },
     ustadz: {
       tabLabel: 'Ustadz / Ustadzah',
@@ -166,7 +166,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     switch (type) {
       case 'digits':
-        if (!/^\d{7,10}$/.test(v)) return "Gunakan 7–10 digit angka sesuai kartu pelajar atau buku mutaba'ah.";
+        if (!/^\d{7,10}$/.test(v)) return "Gunakan 7–10 digit angka sesuai data pondok.";
         break;
       case 'name':
         if (v.length < 3 || !/^[\p{L}\s.,'’\-]+$/u.test(v)) return 'Masukkan nama lengkap yang valid (huruf saja, minimal 3 karakter).';
@@ -257,13 +257,8 @@ document.addEventListener('DOMContentLoaded', function () {
     return 'PA-' + (role === 'wali' ? 'W' : 'U') + '-' + stamp + '-' + rand;
   }
 
-  // TODO: ganti dengan request ke backend, mis.
-  // fetch('/api/aktivasi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-  // Sandi harus di-hash di sisi server, jangan disimpan sebagai teks biasa.
   function submitActivation(payload) {
-    return new Promise(function (resolve) {
-      setTimeout(function () { resolve({ ok: true, ref: makeRef(payload.role) }); }, 900);
-    });
+    return API.ajukanAktivasi(payload);
   }
 
   function setBusy(form, busy) {
@@ -316,7 +311,7 @@ document.addEventListener('DOMContentLoaded', function () {
       setBusy(form, true);
       submitActivation(payload)
         .then(function (res) { showSuccess(form, payload, res); })
-        .catch(function () { showFormError(form, 'Pengajuan gagal dikirim. Periksa koneksi Anda lalu coba lagi.'); })
+        .catch(function (err) { showFormError(form, (err && err.message) || 'Pengajuan gagal dikirim. Periksa koneksi Anda lalu coba lagi.'); })
         .finally(function () { setBusy(form, false); });
     });
   });

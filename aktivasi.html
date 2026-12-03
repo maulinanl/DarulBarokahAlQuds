@@ -136,16 +136,17 @@
 
                         <div class="space-y-5">
                             <div class="field">
-                                <label class="field-label" for="w_nisn">Nomor Induk Siswa Nasional (NISN) <span
+                                <label class="field-label" for="w_nis">Nomor Induk Santri (NIS) <span
                                         class="text-red-700">*</span></label>
                                 <div class="relative">
                                     <span class="field-icon" data-icon="idcard"></span>
-                                    <input class="input" id="w_nisn" name="nisn" type="text" inputmode="numeric"
-                                        maxlength="10" autocomplete="off" data-type="digits" data-label="NISN" required
-                                        placeholder="Contoh: 0009321234" />
+                                    <input class="input" id="w_nis" name="nis" type="text" inputmode="numeric"
+                                        maxlength="10" autocomplete="off" data-type="digits" data-label="NIS" required
+                                        placeholder="Contoh: 2024001" />
                                 </div>
-                                <p class="field-hint">Gunakan NISN resmi santri yang tertera pada kartu pelajar.</p>
-                                <p class="field-error hidden" id="w_nisn_err" role="alert"></p>
+                                <p class="field-hint">Gunakan NIS santri dari pondok. NIS ini juga dipakai untuk masuk
+                                    (login) nanti.</p>
+                                <p class="field-error hidden" id="w_nis_err" role="alert"></p>
                             </div>
 
                             <div class="field">
@@ -291,7 +292,7 @@
                                 </div>
                                 <p class="field-error hidden" id="u_namaLengkap_err" role="alert"></p>
                             </div>
-                            
+
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                 <div class="field">
                                     <label class="field-label" for="u_email">Email Aktif <span
@@ -421,6 +422,8 @@
         </main>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="supabase-api.js"></script>
     <script src="aktivasi.js" defer></script>
 </body>
 

@@ -69,11 +69,11 @@
             document.getElementById('pwkt').textContent = 'Diajukan ' + tglPanjang(p.waktu.slice(0, 10)) + ' \u2022 ' + jam(p.waktu);
             document.getElementById('ptags').innerHTML = '<span class="tag">' + (p.tipe === 'wali' ? 'Wali Santri' : 'Asatidz') + '</span><span class="tag">' + p.hub + '</span>';
             var dp = row('Nama Lengkap', p.nama) + row('Nomor WhatsApp', '<span class="mono">' + p.wa + '</span>');
-            dp += p.tipe === 'wali' ? row('Hubungan Wali', p.hub) + row('NISN Diajukan', '<span class="mono">' + p.nisn + '</span>') : row('Email', p.email) + row('NIY Diajukan', '<span class="mono">' + p.niy + '</span>');
+            dp += p.tipe === 'wali' ? row('Hubungan Wali', p.hub) + row('NIS Diajukan', '<span class="mono">' + p.nis + '</span>') : row('Email', p.email) + row('NIY Diajukan', '<span class="mono">' + p.niy + '</span>');
             document.getElementById('dp').innerHTML = dp;
-            var s = p.tipe === 'wali' ? santriByNisn(p.nisn) : null, a = p.tipe === 'asatidz' ? asatidzByNiy(p.niy) : null, dt;
+            var s = p.tipe === 'wali' ? santriByNis(p.nis) : null, a = p.tipe === 'asatidz' ? asatidzByNiy(p.niy) : null, dt;
             document.getElementById('dtTitle').textContent = p.tipe === 'wali' ? 'Data Santri di Database' : 'Data Asatidz di Database';
-            if (p.tipe === 'wali') dt = s ? row('Nama Santri', s.nama) + row('NIS / NISN', '<span class="mono">' + s.nis + ' / ' + s.nisn + '</span>') + row('Kamar / Asrama', s.kamar) + row('Status Santri', s.status) : '<div class="callout fail" style="margin:0">NISN tidak ditemukan di database santri.</div>';
+            if (p.tipe === 'wali') dt = s ? row('Nama Santri', s.nama) + row('NIS', '<span class="mono">' + s.nis + '</span>') + row('Kamar / Asrama', s.kamar) + row('Status Santri', s.status) : '<div class="callout fail" style="margin:0">NIS tidak ditemukan di database santri.</div>';
             else dt = a ? row('Nama', a.nama) + row('NIY', '<span class="mono">' + a.niy + '</span>') + row('Jabatan', a.jabatan) + row('Halaqah', a.halaqah) : '<div class="callout fail" style="margin:0">NIY tidak ditemukan di data asatidz.</div>';
             document.getElementById('dt').innerHTML = dt;
             var ic = { ok: 'check', fail: 'xcircle', warn: 'warn' };
@@ -93,7 +93,7 @@
         function modal(kind) {
             var m = document.getElementById('mdl'), d = document.getElementById('dlg'), ok = kind === 'setuju';
             d.innerHTML = '<h3>' + (ok ? 'Setujui Pengajuan?' : 'Tolak Pengajuan?') + '</h3><p class="sub">' + (ok ? 'Akun ' + p.nama + ' akan diaktifkan dan dapat mengakses portal.' : 'Berikan alasan agar pemohon tahu apa yang perlu diperbaiki.') + '</p>' +
-                '<label class="label" for="cat">Catatan' + (ok ? ' (opsional)' : ' <i>*</i>') + '</label><textarea id="cat" class="input" placeholder="' + (ok ? 'Contoh: Data sesuai dokumen pendaftaran.' : 'Contoh: NISN tidak sesuai dengan data pondok.') + '"></textarea><div id="ce"></div>' +
+                '<label class="label" for="cat">Catatan' + (ok ? ' (opsional)' : ' <i>*</i>') + '</label><textarea id="cat" class="input" placeholder="' + (ok ? 'Contoh: Data sesuai dokumen pendaftaran.' : 'Contoh: NIS tidak sesuai dengan data pondok.') + '"></textarea><div id="ce"></div>' +
                 '<div class="form-actions"><button class="btn outline" type="button" id="mb">Batal</button><button class="btn' + (ok ? '' : ' danger') + '" type="button" id="mo">' + (ok ? 'Ya, Setujui' : 'Ya, Tolak') + '</button></div>';
             m.classList.add('open'); document.getElementById('cat').focus();
             document.getElementById('mb').onclick = function () { m.classList.remove('open'); };

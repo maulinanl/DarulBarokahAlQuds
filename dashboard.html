@@ -175,9 +175,11 @@
         $('payLt').textContent = ln + ' santri (' + pl.toFixed(1) + '%)'; $('payBt').textContent = bn + ' santri (' + (by.length ? (100 - pl).toFixed(1) : '0.0') + '%)';
         $('pgL').style.width = pl + '%'; $('pgB').style.width = (by.length ? 100 - pl : 0) + '%'; $('sBayar').textContent = bn;
         /* Pengumuman terbaru */
-        $('ann').innerHTML = getPengumuman().slice().sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; }).slice(0, 3).map(function (p) {
-            return '<li><div class="meta"><span>' + tglPanjang(p.tgl) + '</span>' + pgmChip(p.status) + '</div><h4>' + p.judul + '</h4><p>' + (p.isi.length > 70 ? p.isi.slice(0, 70) + '...' : p.isi) + '</p></li>';
-        }).join('') || '<li><p>Belum ada pengumuman</p></li>';
+        pgmSiap.then(function () {
+            $('ann').innerHTML = getPengumuman().slice().sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; }).slice(0, 3).map(function (p) {
+                return '<li><div class="meta"><span>' + tglPanjang(p.tgl) + '</span>' + pgmChip(p.status) + '</div><h4>' + p.judul + '</h4><p>' + (p.isi.length > 70 ? p.isi.slice(0, 70) + '...' : p.isi) + '</p></li>';
+            }).join('') || '<li><p>Belum ada pengumuman</p></li>';
+        });
     </script>
 </body>
 

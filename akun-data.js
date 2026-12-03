@@ -30,17 +30,17 @@
     // Akun wali aktif/nonaktif. Santri 2024005 & 2024007 belum punya akun wali (menunggu pengajuan).
     window.WALI = [2024001, 2024002, 2024003, 2024004, 2024006].map(function (n) {
         var s = SANTRI.filter(function (x) { return x.nis === String(n); })[0];
-        return { nis: s.nis, nisn: s.nisn, nama: s.wali, hub: s.hub, wa: s.wa, santri: s.nama, status: s.nis === '2024006' ? 'Nonaktif' : 'Aktif', aktivasi: s.nis === '2024001' ? '2024-01-14' : s.daftar };
+        return { nis: s.nis, nama: s.wali, hub: s.hub, wa: s.wa, santri: s.nama, status: s.nis === '2024006' ? 'Nonaktif' : 'Aktif', aktivasi: s.nis === '2024001' ? '2024-01-14' : s.daftar };
     });
     window.PENGAJUAN = [
-        { ref: 'PA-W-20261102-4821', tipe: 'wali', nama: 'Ahmad Fauzi', hub: 'Ayah Kandung', wa: '0812-3456-7891', nisn: '0009321238', waktu: '2026-11-02T10:15', status: 'Menunggu Verifikasi' },
-        { ref: 'PA-W-20261102-3307', tipe: 'wali', nama: 'Nur Hidayah', hub: 'Ibu Kandung', wa: '0821-4455-6677', nisn: '0009321238', waktu: '2026-11-02T09:40', status: 'Menunggu Verifikasi' },
-        { ref: 'PA-W-20261101-1180', tipe: 'wali', nama: 'Siti Aminah', hub: 'Ibu Kandung', wa: '0813-2200-1144', nisn: '0009321235', waktu: '2026-11-01T14:05', status: 'Disetujui', putus: { waktu: '2026-11-01T16:20', catatan: 'Data sesuai dengan dokumen pendaftaran.' } },
-        { ref: 'PA-W-20261031-5542', tipe: 'wali', nama: 'Rizal Hidayat', hub: 'Ayah Kandung', wa: '0812-7788-9012', nisn: '0009321236', waktu: '2026-10-31T08:30', status: 'Disetujui', putus: { waktu: '2026-10-31T10:00', catatan: '' } },
-        { ref: 'PA-W-20261030-7719', tipe: 'wali', nama: 'Ali Mustofa', hub: 'Ayah Kandung', wa: '0857-1100-2233', nisn: '0009321237', waktu: '2026-10-30T19:12', status: 'Disetujui', putus: { waktu: '2026-10-31T07:45', catatan: '' } },
-        { ref: 'PA-W-20261029-2064', tipe: 'wali', nama: 'Budi Santoso', hub: 'Wali / Kerabat', wa: '0838-1234-5566', nisn: '0009999999', waktu: '2026-10-29T11:48', status: 'Ditolak', putus: { waktu: '2026-10-29T13:10', catatan: 'NISN tidak ditemukan di database santri. Wali diminta menghubungi admin pondok.' } },
+        { ref: 'PA-W-20261102-4821', tipe: 'wali', nama: 'Ahmad Fauzi', hub: 'Ayah Kandung', wa: '0812-3456-7891', nis: '2024005', waktu: '2026-11-02T10:15', status: 'Menunggu Verifikasi' },
+        { ref: 'PA-W-20261102-3307', tipe: 'wali', nama: 'Nur Hidayah', hub: 'Ibu Kandung', wa: '0821-4455-6677', nis: '2024005', waktu: '2026-11-02T09:40', status: 'Menunggu Verifikasi' },
+        { ref: 'PA-W-20261101-1180', tipe: 'wali', nama: 'Siti Aminah', hub: 'Ibu Kandung', wa: '0813-2200-1144', nis: '2024002', waktu: '2026-11-01T14:05', status: 'Disetujui', putus: { waktu: '2026-11-01T16:20', catatan: 'Data sesuai dengan dokumen pendaftaran.' } },
+        { ref: 'PA-W-20261031-5542', tipe: 'wali', nama: 'Rizal Hidayat', hub: 'Ayah Kandung', wa: '0812-7788-9012', nis: '2024003', waktu: '2026-10-31T08:30', status: 'Disetujui', putus: { waktu: '2026-10-31T10:00', catatan: '' } },
+        { ref: 'PA-W-20261030-7719', tipe: 'wali', nama: 'Ali Mustofa', hub: 'Ayah Kandung', wa: '0857-1100-2233', nis: '2024004', waktu: '2026-10-30T19:12', status: 'Disetujui', putus: { waktu: '2026-10-31T07:45', catatan: '' } },
+        { ref: 'PA-W-20261029-2064', tipe: 'wali', nama: 'Budi Santoso', hub: 'Wali / Kerabat', wa: '0838-1234-5566', nis: '2099999', waktu: '2026-10-29T11:48', status: 'Ditolak', putus: { waktu: '2026-10-29T13:10', catatan: 'NIS tidak ditemukan di database santri. Wali diminta menghubungi admin pondok.' } },
         { ref: 'PA-U-20261028-9031', tipe: 'asatidz', nama: 'Ustadzah Laila Rahma', hub: 'Asatidz', wa: '0813-9000-2200', niy: '20010021', email: 'laila.rahma@darulbarokah.id', waktu: '2026-10-28T08:05', status: 'Menunggu Verifikasi' },
-        { ref: 'PA-W-20261027-6650', tipe: 'wali', nama: 'Abdillah', hub: 'Ayah Kandung', wa: '0852-3300-1122', nisn: '0009321239', waktu: '2026-10-27T15:22', status: 'Disetujui', putus: { waktu: '2026-10-27T17:00', catatan: '' } }
+        { ref: 'PA-W-20261027-6650', tipe: 'wali', nama: 'Abdillah', hub: 'Ayah Kandung', wa: '0852-3300-1122', nis: '2024006', waktu: '2026-10-27T15:22', status: 'Disetujui', putus: { waktu: '2026-10-27T17:00', catatan: '' } }
     ];
     function ov() { try { return JSON.parse(localStorage.getItem('pengajuanKeputusan') || '{}'); } catch (e) { return {}; } }
     window.getPengajuan = function () { var o = ov(); return PENGAJUAN.map(function (p) { return o[p.ref] ? Object.assign({}, p, o[p.ref]) : p; }); };
@@ -48,14 +48,14 @@
     window.findPengajuan = function (ref) { var l = getPengajuan(); return l.filter(function (p) { return p.ref === ref; })[0] || l[0]; };
     window.akunChip = function (st) { var c = st === 'Nonaktif' || st === 'Ditolak' ? ' off' : st === 'Menunggu' || st === 'Menunggu Verifikasi' ? ' wait' : ''; return '<span class="chip st' + c + '">' + st + '</span>'; };
     window.jam = function (iso) { return iso.slice(11) + ' WIB'; };
-    window.santriByNisn = function (n) { return SANTRI.filter(function (s) { return s.nisn === n; })[0]; };
+    window.santriByNis = function (n) { return SANTRI.filter(function (s) { return s.nis === n; })[0]; };
     window.asatidzByNiy = function (n) { return ASATIDZ.filter(function (a) { return a.niy === n; })[0]; };
     // Pemeriksaan otomatis untuk pengajuan -> [{s:'ok|warn|fail', t, d}]
     window.periksa = function (p) {
         var r = [];
         if (p.tipe === 'wali') {
-            var s = santriByNisn(p.nisn);
-            r.push(s ? { s: 'ok', t: 'NISN ditemukan di database santri', d: s.nama + ' • NIS ' + s.nis } : { s: 'fail', t: 'NISN tidak ditemukan di database santri', d: 'Periksa kembali NISN yang diajukan atau hubungi wali.' });
+            var s = santriByNis(p.nis);
+            r.push(s ? { s: 'ok', t: 'NIS ditemukan di database santri', d: s.nama + ' • NIS ' + s.nis } : { s: 'fail', t: 'NIS tidak ditemukan di database santri', d: 'Periksa kembali NIS yang diajukan atau hubungi wali.' });
             if (s) {
                 r.push(s.status === 'Aktif' ? { s: 'ok', t: 'Santri berstatus aktif', d: 'Terdaftar dan mengikuti kegiatan pondok.' } : { s: 'fail', t: 'Santri tidak berstatus aktif', d: 'Status santri saat ini: ' + s.status + '.' });
                 var dup = WALI.filter(function (w) { return w.nis === s.nis && w.hub === p.hub && w.status === 'Aktif'; })[0];

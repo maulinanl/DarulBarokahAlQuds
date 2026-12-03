@@ -131,6 +131,7 @@
         ['q', 'kat', 'st'].forEach(function (i) { $(i).oninput = function () { page = 1; draw(); }; });
         $('reset').onclick = function () { $('q').value = ''; $('kat').value = ''; $('st').value = ''; page = 1; draw(); };
         function close() { $('mdl').classList.remove('open'); }
+        function gagal(e) { close(); toast(pgmPesan(e)); }
         function get(id) { return getPengumuman().filter(function (r) { return String(r.id) === String(id); })[0]; }
         $('rows').onclick = function (e) {
             var bd = e.target.closest('[data-det]'), bx = e.target.closest('[data-del]');
@@ -139,18 +140,18 @@
                 $('dlg').innerHTML = '<h3>' + esc(r.judul) + '</h3><p class="sub">' + r.kategori + ' • Untuk semua pengguna • ' + tglPanjang(r.tgl) + '</p><p style="font-size:14px;line-height:1.6;margin:0">' + esc(r.isi) + '</p>' +
                     '<div class="form-actions"><button class="btn outline" type="button" id="mt">' + (r.status === 'Terbit' ? 'Jadikan Draft' : 'Terbitkan') + '</button><button class="btn" type="button" id="mb">Tutup</button></div>';
                 $('mdl').classList.add('open'); $('mb').onclick = close;
-                $('mt').onclick = function () { r.status = r.status === 'Terbit' ? 'Draft' : 'Terbit'; savePengumuman(r); close(); toast(r.status === 'Terbit' ? 'Pengumuman diterbitkan' : 'Dijadikan draft'); draw(); }; return;
+                $('mt').onclick = function () { var st = r.status === 'Terbit' ? 'Draft' : 'Terbit'; savePengumuman(Object.assign({}, r, { status: st })).then(function () { close(); toast(st === 'Terbit' ? 'Pengumuman diterbitkan' : 'Dijadikan draft'); draw(); }, gagal); }; return;
             }
             if (bx) {
                 var x = get(bx.dataset.del);
                 $('dlg').innerHTML = '<h3>Hapus Pengumuman?</h3><p class="sub">“' + esc(x.judul) + '” akan dihapus dan tidak dapat dikembalikan.</p><div class="form-actions"><button class="btn outline" type="button" id="mb">Batal</button><button class="btn danger" type="button" id="mo">Ya, Hapus</button></div>';
                 $('mdl').classList.add('open'); $('mb').onclick = close;
-                $('mo').onclick = function () { deletePengumuman(x.id); close(); toast('Pengumuman dihapus'); draw(); };
+                $('mo').onclick = function () { deletePengumuman(x.id).then(function () { close(); toast('Pengumuman dihapus'); draw(); }, gagal); };
             }
         };
         $('mdl').onclick = function (e) { if (e.target.id === 'mdl') close(); };
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
-        draw();
+        pgmSiap.then(function () { draw(); if (window.pgmGalat) toast(pgmGalat); });
     </script>
 </body>
 

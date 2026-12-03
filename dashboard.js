@@ -208,6 +208,7 @@
         ddN.querySelectorAll('.dd-note').forEach(function (a) { a.addEventListener('click', function () { var s = readSet(); if (s.indexOf(a.dataset.k) < 0) s.push(a.dataset.k); try { localStorage.setItem(NR, JSON.stringify(s)); } catch (x) { } }); });
     }
     loadDeps(function () { badge(); });
+    document.addEventListener('pgm:siap', function () { badge(); });
 
     window.fillIcons = function (root) { (root || document).querySelectorAll('[data-i]').forEach(function (e) { e.innerHTML = icon(e.dataset.i); }); };
     window.fillIcons();

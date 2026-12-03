@@ -133,9 +133,11 @@
         /* Setoran terbaru */
         $('rows').innerHTML = pb.slice(0, 5).map(function (r) { return '<tr><td class="name">' + esc(nmS(r.nis)) + '<small>' + r.nis + '</small></td><td><span class="chip">' + r.jenis + '</span></td><td><b style="font-size:13px">Surah ' + surahNama(r.surah) + '</b><br><small>' + capaianText(r) + '</small></td><td>' + tglPendek(r.tgl) + '</td><td><span class="chip">' + r.status + '</span></td></tr>'; }).join('') || '<tr><td colspan="5" class="empty">Belum ada catatan setoran</td></tr>';
         /* Pengumuman */
-        $('ann').innerHTML = getPengumuman().filter(function (p) { return p.status === 'Terbit'; }).sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; }).slice(0, 3).map(function (p) {
-            return '<li><div class="meta"><span>' + tglPanjang(p.tgl) + '</span>' + (p.penting ? '<span class="chip st off">Penting</span>' : '') + '</div><h4>' + esc(p.judul) + '</h4><p>' + esc(p.isi.length > 70 ? p.isi.slice(0, 70) + '...' : p.isi) + '</p></li>';
-        }).join('') || '<li><p>Belum ada pengumuman</p></li>';
+        pgmSiap.then(function () {
+            $('ann').innerHTML = getPengumuman().filter(function (p) { return p.status === 'Terbit'; }).sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; }).slice(0, 3).map(function (p) {
+                return '<li><div class="meta"><span>' + tglPanjang(p.tgl) + '</span>' + (p.penting ? '<span class="chip st off">Penting</span>' : '') + '</div><h4>' + esc(p.judul) + '</h4><p>' + esc(p.isi.length > 70 ? p.isi.slice(0, 70) + '...' : p.isi) + '</p></li>';
+            }).join('') || '<li><p>Belum ada pengumuman</p></li>';
+        });
         fillIcons();
     </script>
 </body>

@@ -1,5 +1,5 @@
 /* Pembantu halaman Profil (asatidz & wali): ganti kata sandi + ubah nomor WhatsApp.
-   Butuh auth.js. [BACKEND] kedua fungsi ini diganti pemanggilan API. */
+   Butuh supabase-api.js. [BACKEND] kedua fungsi ini diganti pemanggilan API. */
 function initProfil(cfg) {
     var $ = function (i) { return document.getElementById(i); };
     function pesan(el, ok, teks) { el.innerHTML = '<div class="callout ' + (ok ? 'ok' : 'fail') + '">' + teks + '</div>'; }
@@ -8,9 +8,10 @@ function initProfil(cfg) {
         e.preventDefault(); var m = $('pwMsg');
         if (!$('lama').value || !$('baru').value || !$('ulang').value) return pesan(m, false, 'Semua kolom kata sandi wajib diisi.');
         if ($('baru').value !== $('ulang').value) return pesan(m, false, 'Ulangi kata sandi baru tidak sama.');
-        var r = Auth.gantiPassword(cfg.role, cfg.id, $('lama').value, $('baru').value);
-        if (!r.ok) return pesan(m, false, r.pesan);
-        $('lama').value = $('baru').value = $('ulang').value = ''; pesan(m, true, 'Kata sandi berhasil diganti. Gunakan kata sandi baru saat masuk berikutnya.'); toast('Kata sandi diganti');
+        Auth.gantiPassword(cfg.role, cfg.id, $('lama').value, $('baru').value).then(function (r) {
+            if (!r.ok) return pesan(m, false, r.pesan);
+            $('lama').value = $('baru').value = $('ulang').value = ''; pesan(m, true, 'Kata sandi berhasil diganti. Gunakan kata sandi baru saat masuk berikutnya.'); toast('Kata sandi diganti');
+        });
     };
     var KEY = 'kontakOverride', ov = {}; try { ov = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { }
     var kk = cfg.role + ':' + cfg.id; $('wa').value = ov[kk] || cfg.wa || '';
