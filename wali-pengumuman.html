@@ -43,17 +43,15 @@
     <script src="pengumuman-data.js"></script>
     <script src="wali-common.js"></script>
     <script>
-        pgmSiap.then(function () {
-            var KAT = []; terbit().forEach(function (p) { if (KAT.indexOf(p.kategori) < 0) KAT.push(p.kategori); });
-            KAT.forEach(function (k) { $('kat').insertAdjacentHTML('beforeend', '<option>' + esc(k) + '</option>'); });
-            function draw() {
-                var q = $('q').value.toLowerCase(), k = $('kat').value;
-                var d = terbit().filter(function (p) { return (!k || p.kategori === k) && (!q || (p.judul + ' ' + p.isi).toLowerCase().indexOf(q) > -1); });
-                $('ann').innerHTML = d.map(function (p) { return '<li><div class="meta"><span>' + tglPanjang(p.tgl) + ' \u2022 ' + esc(p.kategori) + '</span>' + (p.penting ? '<span class="chip st off">Penting</span>' : '') + '</div><h4>' + esc(p.judul) + '</h4><p>' + esc(p.isi) + '</p></li>'; }).join('') || '<li><p>Tidak ada pengumuman yang cocok.</p></li>';
-                $('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> pengumuman'; fillIcons();
-            }
-            $('q').oninput = $('kat').oninput = draw; draw();
-        });
+        var KAT = []; terbit().forEach(function (p) { if (KAT.indexOf(p.kategori) < 0) KAT.push(p.kategori); });
+        KAT.forEach(function (k) { $('kat').insertAdjacentHTML('beforeend', '<option>' + esc(k) + '</option>'); });
+        function draw() {
+            var q = $('q').value.toLowerCase(), k = $('kat').value;
+            var d = terbit().filter(function (p) { return (!k || p.kategori === k) && (!q || (p.judul + ' ' + p.isi).toLowerCase().indexOf(q) > -1); });
+            $('ann').innerHTML = d.map(function (p) { return '<li><div class="meta"><span>' + tglPanjang(p.tgl) + ' \u2022 ' + esc(p.kategori) + '</span>' + (p.penting ? '<span class="chip st off">Penting</span>' : '') + '</div><h4>' + esc(p.judul) + '</h4><p>' + esc(p.isi) + '</p></li>'; }).join('') || '<li><p>Tidak ada pengumuman yang cocok.</p></li>';
+            $('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> pengumuman'; fillIcons();
+        }
+        $('q').oninput = $('kat').oninput = draw; draw();
     </script>
 </body>
 

@@ -1,80 +1,28 @@
-/* Data Pengumuman, terhubung ke Supabase (tabel public.pengumuman).
-   - getPengumuman() tetap SINKRON: membaca salinan di memori yang diisi dari server.
-   - Halaman harus menunggu window.pgmSiap (Promise) sebelum menggambar daftar.
-     Event 'pgm:siap' juga dikirim ke document saat data pertama selesai dimuat.
-   - savePengumuman(o) dan deletePengumuman(id) mengembalikan Promise.
-   - Berkas ini memuat sendiri library Supabase dan supabase-api.js bila belum ada,
-     jadi halaman tidak perlu menambah tag <script> apa pun.
-   Hak akses (RLS): admin kelola semua; asatidz dan wali hanya membaca yang berstatus Terbit. */
+/* Data contoh Pengumuman. Disimpan di localStorage 'pengumumanData'. Ganti dengan backend nanti. */
 (function () {
+    var KEY = 'pengumumanData';
     window.KATEGORI_PGM = ['Umum', 'Akademik', 'Kegiatan', 'Keuangan'];
-    window.pgmGalat = null;
-    var LIST = [];
-
-    var cs = document.currentScript;
-    var BASE = cs && cs.src ? cs.src.replace(/[^\/]*$/, '') : '';
-
-    function muatSkrip(src) {
-        return new Promise(function (res, rej) {
-            var s = document.createElement('script');
-            s.src = src; s.onload = res; s.onerror = function () { rej(new Error('Gagal memuat ' + src.split('/').pop() + ' (pastikan berkas ada di folder yang sama)')); };
-            document.head.appendChild(s);
-        });
+    /* Semua pengumuman otomatis tampil untuk semua pengguna (admin, asatidz, wali santri), jadi tidak ada target penerima. */
+    function seed() {
+        return [
+            { id: 1, judul: 'Jadwal Ujian Tahfidz Semester Ganjil', isi: 'Ujian tahfidz semester ganjil dilaksanakan pada 8–12 Desember 2026 di aula utama. Santri diharapkan mempersiapkan setoran hafalan sesuai target halaqah masing-masing.', kategori: 'Akademik', tgl: '2026-11-20', status: 'Terbit', penting: true },
+            { id: 2, judul: 'Pengingat Pembayaran SPP November', isi: 'Mohon wali santri melunasi SPP bulan November 2026 paling lambat tanggal 10 Desember 2026 melalui bendahara atau transfer bank pondok.', kategori: 'Keuangan', tgl: '2026-11-18', status: 'Terbit', penting: true },
+            { id: 3, judul: 'Jadwal Halaqah Pagi Diperpanjang', isi: 'Halaqah pagi kini berlangsung hingga pukul 06.15 WIB. Seluruh santri wajib hadir tepat waktu.', kategori: 'Kegiatan', tgl: '2026-11-12', status: 'Terbit', penting: false },
+            { id: 4, judul: 'Rapat Koordinasi Asatidz Bulanan', isi: 'Rapat koordinasi asatidz dilaksanakan Sabtu, 28 November 2026 pukul 13.00 WIB di ruang pertemuan. Mohon membawa laporan perkembangan halaqah.', kategori: 'Umum', tgl: '2026-11-10', status: 'Terbit', penting: false },
+            { id: 5, judul: 'Libur Akhir Semester', isi: 'Draf: libur akhir semester direncanakan mulai 20 Desember 2026. Menunggu keputusan pengasuh.', kategori: 'Umum', tgl: '2026-11-22', status: 'Draft', penting: false }
+        ];
     }
-    function siapkanDB() {
-        if (window.DB) return Promise.resolve();
-        var p = window.supabase ? Promise.resolve()
-            : muatSkrip('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
-        return p.then(function () { return muatSkrip(BASE + 'supabase-api.js'); })
-            .then(function () { if (!window.DB) throw new Error('Koneksi ke server belum siap'); });
-    }
-
-    async function muat() {
-        var r = await window.DB.from('pengumuman').select('*')
-            .order('tgl', { ascending: false }).order('id', { ascending: false });
-        if (r.error) throw r.error;
-        LIST = r.data || [];
-    }
-
-    window.pgmPesan = function (e) {
-        var m = (e && e.message) || '';
-        if (e && (e.code === '42501' || /row-level security|permission denied/i.test(m))) return 'Anda tidak punya izin untuk tindakan ini.';
-        if (e && (e.code === 'PGRST116')) return 'Pengumuman tidak ditemukan atau Anda tidak punya izin.';
-        if (/^Gagal/.test(m)) return m;
-        return 'Gagal: ' + (m || 'periksa koneksi internet Anda lalu coba lagi.');
+    window.getPengumuman = function () {
+        try { var r = JSON.parse(localStorage.getItem(KEY)); if (r) return r; } catch (e) { }
+        var s = seed(); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } return s;
     };
-
-    window.pgmSiap = siapkanDB().then(muat).catch(function (e) {
-        window.pgmGalat = window.pgmPesan(e); console.warn('pengumuman-data:', e);
-    }).then(function () { document.dispatchEvent(new Event('pgm:siap')); });
-
-    window.getPengumuman = function () { return LIST; };
-
-    async function butuhDB() {
-        await window.pgmSiap;
-        if (!window.DB) throw new Error(window.pgmGalat || 'Tidak terhubung ke server');
-    }
-
-    /* Data baru: tanpa id (dibuat server). Data lama: update. Kolom id bersifat GENERATED ALWAYS,
-       jadi upsert dengan id eksplisit akan ditolak database. */
-    window.savePengumuman = async function (o) {
-        await butuhDB();
-        var row = { judul: o.judul, isi: o.isi, kategori: o.kategori, tgl: o.tgl, status: o.status, penting: !!o.penting };
-        var q = o.id ? window.DB.from('pengumuman').update(row).eq('id', o.id)
-            : window.DB.from('pengumuman').insert(row);
-        var r = await q.select().single();
-        if (r.error) throw r.error;
-        await muat();
-        return r.data;
+    window.savePengumumanAll = function (a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { } };
+    window.savePengumuman = function (o) {
+        var a = getPengumuman();
+        if (o.id) { a = a.map(function (r) { return r.id === o.id ? o : r; }); }
+        else { o.id = a.reduce(function (m, r) { return Math.max(m, r.id); }, 0) + 1; a.push(o); }
+        savePengumumanAll(a); return o;
     };
-
-    window.deletePengumuman = async function (id) {
-        await butuhDB();
-        var r = await window.DB.from('pengumuman').delete().eq('id', id).select();
-        if (r.error) throw r.error;
-        if (!r.data || !r.data.length) throw new Error('Tidak terhapus (tidak ada izin atau sudah dihapus).');
-        await muat();
-    };
-
+    window.deletePengumuman = function (id) { savePengumumanAll(getPengumuman().filter(function (r) { return r.id !== id; })); };
     window.pgmChip = function (st) { return '<span class="chip st' + (st === 'Draft' ? ' wait' : '') + '">' + st + '</span>'; };
 })();

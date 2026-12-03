@@ -63,6 +63,9 @@
                                 <option value="P">Perempuan</option>
                             </select></div>
                     </div>
+                    <div><label class="label" for="tempat">Tempat Lahir <i>*</i></label>
+                        <input id="tempat" class="input plain" maxlength="60" placeholder="Contoh: Jember">
+                    </div>
                     <div><label class="label" for="lahir">Tanggal Lahir <i>*</i></label>
                         <div class="field"><span class="fi" data-i="cal"></span><input id="lahir" type="date"
                                 class="input"></div>
@@ -73,8 +76,8 @@
                 <div class="section-title">
                     <div class="letter">B</div>
                     <div>
-                        <h3>Alamat &amp; Domisili Asal</h3>
-                        <p>Informasi daerah asal untuk penempatan asrama dan kelompok wali</p>
+                        <h3>Alamat</h3>
+                        <p>Alamat lengkap tempat tinggal santri</p>
                     </div>
                 </div>
                 <label class="label" for="alamat">Alamat Lengkap Domisili <i>*</i></label>
@@ -95,6 +98,13 @@
                             <option>Tidak Aktif</option>
                             <option>Mutasi</option>
                         </select></div>
+                </div>
+                <div style="max-width:416px;margin-top:16px"><label class="label" for="kelas">Kelas <i>*</i></label>
+                    <select id="kelas" class="input plain"></select>
+                </div>
+                <div style="max-width:416px;margin-top:16px"><label class="label" for="kamar">Kamar <i>*</i></label>
+                    <select id="kamar" class="input plain"></select>
+                    <p class="hint">Hanya kamar sesuai jenis kelamin. Maksimal 12 santri aktif per kamar.</p>
                 </div>
                 <div style="max-width:416px;margin-top:16px"><label class="label" for="halaqah">Halaqah (Asatidz
                         Pengampu) <i>*</i></label>
@@ -130,6 +140,11 @@
             else if (SANTRI.some(function (s) { return s.nis === nis.value && s.nis !== window.ORIG_NIS; })) bad('nis', 'NIS sudah terdaftar.');
             if (!document.getElementById('nama').value.trim()) bad('nama', 'Nama lengkap wajib diisi.');
             if (!document.getElementById('jk').value) bad('jk', 'Pilih jenis kelamin.');
+            if (!document.getElementById('tempat').value.trim()) bad('tempat', 'Tempat lahir wajib diisi.');
+            if (!document.getElementById('kelas').value) bad('kelas', 'Pilih kelas.');
+            var km = +document.getElementById('kamar').value;
+            if (!km) bad('kamar', 'Pilih kamar.');
+            else if (document.getElementById('status').value === 'Aktif' && isiKamar(km, window.ORIG_NIS) >= MAKS_KAMAR) bad('kamar', 'Kamar sudah penuh.');
             if (!document.getElementById('lahir').value) bad('lahir', 'Tanggal lahir wajib diisi.');
             if (!document.getElementById('alamat').value.trim()) bad('alamat', 'Alamat domisili wajib diisi.');
             if (!document.getElementById('halaqah').value) bad('halaqah', 'Pilih halaqah asatidz pengampu.');
@@ -154,10 +169,15 @@
         document.getElementById('nis').value = S.nis; document.getElementById('nama').value = S.nama;
         document.getElementById('jk').value = S.jk; document.getElementById('lahir').value = S.lahir;
         document.getElementById('alamat').value = S.alamat; document.getElementById('status').value = S.status;
+        document.getElementById('kelas').innerHTML = '<option value="">Pilih kelas</option>' + KELAS.map(function (k) { return '<option value="' + k + '">Kelas ' + k + '</option>'; }).join('');
+        document.getElementById('tempat').value = S.tempatLahir; document.getElementById('kelas').value = S.kelas;
+        document.getElementById('kamar').innerHTML = opsiKamar(S.jk, S.kamarId, S.nis);
+        document.getElementById('jk').addEventListener('change', function () { document.getElementById('kamar').innerHTML = opsiKamar(this.value, S.kamarId === +document.getElementById('kamar').value && this.value === S.jk ? S.kamarId : 0, S.nis); });
         document.getElementById('upd').innerHTML = 'Terakhir diperbarui: ' + tglPendek(S.daftar).replace(/^0/, '') + ' \u2022 Oleh: <b>Administrator</b>';
         document.getElementById('f').onsubmit = function (e) {
             e.preventDefault(); if (!val()) return;
             var hb = document.getElementById('halaqah').value, pindah = hb !== S.halaqah; if (pindah) pindahHalaqah(S.nis, hb, document.getElementById('alasan').value);
+            simpanSantriUbahan(S.nis, { tempatLahir: document.getElementById('tempat').value.trim(), kelas: document.getElementById('kelas').value, kamarId: +document.getElementById('kamar').value });
             toast(pindah ? 'Disimpan. Santri dipindahkan ke ' + hb : 'Perubahan data santri disimpan'); setTimeout(function () { location.href = 'data-santri.html'; }, 900);
         };
         fillIcons();

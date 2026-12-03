@@ -286,7 +286,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function switchRole(role) {
     activeRole = role;
-    activationLink.href = 'aktivasi.html?role=' + role;
+    activationLink.href = 'aktivasi.html?role=wali';
+    activationLink.style.display = role === 'wali' ? '' : 'none'; // asatidz dibuatkan akun oleh admin
     redirectStatusBox.classList.add('hidden');
     identifierInput.value = '';
     passwordInput.value = '';

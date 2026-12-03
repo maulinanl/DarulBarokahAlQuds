@@ -236,7 +236,10 @@
                 h += '<tr><td>' + bulanLabel(x.bulan) + '</td><td>' + rupiah(x.nominal) + '</td><td>' + bayarChip(statusBayar(x)) + '</td><td>' + (x.tglBayar ? tglPendek(x.tglBayar) : '-') + '</td><td>' + (x.metode || '-') + '</td><td>' +
                     (x.status === 'Lunas' ? '<a class="btn sm2 outline" target="_blank" rel="noopener" href="pembayaran-cetak.html?jenis=bukti&id=' + x.id + '">Cetak Bukti</a> <button class="del-btn" type="button" data-batal="' + x.id + '" title="Batalkan pembayaran" aria-label="Batalkan pembayaran ' + bulanLabel(x.bulan) + '"><span data-i="reset"></span></button>' : '<button class="btn sm2" type="button" data-pay="' + x.id + '">Catat Bayar</button>') + '</td></tr>';
             });
-            h += '</tbody></table></div><div class="form-actions"><button class="btn outline" type="button" id="mb">Tutup</button>' + (r.unpaid.length ? '<a class="btn" target="_blank" rel="noopener" href="pembayaran-cetak.html?jenis=tagihan&nis=' + nis + '"><span data-i="print"></span> Cetak Tagihan</a>' : '') + '</div>';
+            h += '</tbody></table></div>';
+            var bt = getPembatalan().filter(function (p) { return p.nis === nis; });
+            if (bt.length) h += '<p class="sub" style="margin-top:14px"><b>Riwayat pembatalan</b></p>' + bt.map(function (p) { return '<p class="sub">' + tglPendek(p.dibatalkan) + ' • SPP ' + bulanLabel(p.bulan) + ' • ' + p.alasan.replace(/</g, '&lt;') + '</p>'; }).join('');
+            h += '<div class="form-actions"><button class="btn outline" type="button" id="mb">Tutup</button>' + (r.unpaid.length ? '<a class="btn" target="_blank" rel="noopener" href="pembayaran-cetak.html?jenis=tagihan&nis=' + nis + '"><span data-i="print"></span> Cetak Tagihan</a>' : '') + '</div>';
             $('dlg').classList.add('wide'); $('dlg').innerHTML = h; $('mdl').classList.add('open'); $('mb').onclick = close; fillIcons();
         }
         function bayarDlg(id) {
@@ -274,8 +277,8 @@
             var ce = e.target.closest('[data-cell]'), rw = e.target.closest('[data-riw]'), py = e.target.closest('[data-pay]'), bt = e.target.closest('[data-batal]');
             if (ce) { var cr = get(ce.dataset.cell); open = null; if (cr.status === 'Lunas') riwayat(cr.nis); else bayarDlg(cr.id); } else if (rw) riwayat(rw.dataset.riw); else if (py) bayarDlg(+py.dataset.pay);
             else if (bt) {
-                var x = get(bt.dataset.batal), back = open; $('dlg').innerHTML = '<h3>Batalkan Pembayaran?</h3><p class="sub">Pembayaran SPP ' + bulanLabel(x.bulan) + ' atas nama ' + nm(x.nis) + ' akan dikembalikan menjadi belum bayar. Gunakan ini bila salah mencatat.</p><div class="form-actions"><button class="btn outline" type="button" id="mb">Tidak</button><button class="btn danger" type="button" id="mo">Ya, Batalkan</button></div>';
-                $('dlg').classList.remove('wide'); $('mb').onclick = function () { riwayat(back); }; $('mo').onclick = function () { batalkanBayar(x.id); toast('Pembayaran dibatalkan'); drawAll(); riwayat(back); };
+                var x = get(bt.dataset.batal), back = open; $('dlg').innerHTML = '<h3>Batalkan Pembayaran?</h3><p class="sub">Pembayaran SPP ' + bulanLabel(x.bulan) + ' atas nama ' + nm(x.nis) + ' akan dikembalikan menjadi belum bayar. Gunakan ini bila salah mencatat.</p><label class="label" for="ab">Alasan Pembatalan <i>*</i></label><input id="ab" class="input plain" maxlength="150" placeholder="Contoh: salah pilih santri"><div id="me"></div><div class="form-actions"><button class="btn outline" type="button" id="mb">Tidak</button><button class="btn danger" type="button" id="mo">Ya, Batalkan</button></div>';
+                $('dlg').classList.remove('wide'); $('mb').onclick = function () { riwayat(back); }; $('mo').onclick = function () { var al = $('ab').value.trim(); if (!al) { $('me').innerHTML = '<p class="err">Alasan wajib diisi.</p>'; return; } batalkanBayar(x.id, al); toast('Pembayaran dibatalkan'); drawAll(); riwayat(back); };
             }
         });
         $('mdl').onclick = function (e) { if (e.target.id === 'mdl') close(); };

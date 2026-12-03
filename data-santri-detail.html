@@ -47,7 +47,8 @@
                 <div class="info-row"><span>Nomor Induk Santri (NIS)</span><b id="i1"></b></div>
                 <div class="info-row"><span>Nama Lengkap</span><b id="i2"></b></div>
                 <div class="info-row"><span>Jenis Kelamin</span><b id="i3"></b></div>
-                <div class="info-row"><span>Tanggal Lahir</span><b id="i4"></b></div>
+                <div class="info-row"><span>Tempat, Tanggal Lahir</span><b id="i4"></b></div>
+                <div class="info-row"><span>Kelas</span><b id="iKelas"></b></div>
                 <div class="info-row"><span>Alamat Domisili</span><b id="i5"></b></div>
                 <div class="info-row"><span>Status Santri</span><b id="i6"></b></div>
                 <div class="info-row"><span>Tanggal Terdaftar</span><b id="i7"></b></div>
@@ -182,8 +183,8 @@
 
         document.getElementById('i1').textContent = S.nis; document.getElementById('i2').textContent = S.nama;
         document.getElementById('i3').textContent = S.jk === 'L' ? 'Laki-laki' : 'Perempuan';
-        document.getElementById('i4').textContent = tglPanjang(S.lahir) + ' (' + umur(S.lahir) + ' tahun)';
-        document.getElementById('i5').textContent = S.kota;
+        document.getElementById('i4').textContent = S.tempatLahir + ', ' + tglPanjang(S.lahir) + ' (' + umur(S.lahir) + ' tahun)';
+        document.getElementById('i5').textContent = S.alamat; document.getElementById('iKelas').textContent = 'Kelas ' + S.kelas;
         document.getElementById('i6').textContent = S.status === 'Aktif' ? 'Aktif (Terdaftar & Mengikuti Kegiatan)' : S.status;
         document.getElementById('i7').textContent = tglPanjang(S.daftar);
         document.getElementById('i8').textContent = S.wali + ' (' + S.hub + ')';

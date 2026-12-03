@@ -74,7 +74,7 @@
     window.icon = function (n) { return '<svg class="i" viewBox="0 0 24 24">' + I[n] + '</svg>'; };
 
     var nav = P0 ? P0.nav : [
-        ['MENU UTAMA', [['dashboard', 'Dashboard', 'dashboard.html', 'dashboard'], ['santri', 'Data Santri', 'data-santri.html', 'santri'], ['akun', 'Pengelolaan Akun', 'pengelolaan-akun.html', 'akun']]],
+        ['MENU UTAMA', [['dashboard', 'Dashboard', 'dashboard.html', 'dashboard'], ['santri', 'Data Santri', 'data-santri.html', 'santri'], ['akun', 'Pengelolaan Akun', 'pengelolaan-akun.html', 'akun'], ['kamar', 'Kelola Kamar', 'kamar.html', 'room'], ['halaqah', 'Kelola Halaqah', 'halaqah.html', 'users']]],
         ['MONITORING SANTRI', [['kehadiran', 'Kehadiran', 'kehadiran.html', 'hadir'], ['pembelajaran', 'Pembelajaran Al-Qur\'an', 'pembelajaran.html', 'quran']]],
         ['ADMINISTRASI', [['pembayaran', 'Pembayaran', 'pembayaran.html', 'bayar'], ['pengumuman', 'Pengumuman', 'pengumuman.html', 'umum']]]
     ];
@@ -208,7 +208,6 @@
         ddN.querySelectorAll('.dd-note').forEach(function (a) { a.addEventListener('click', function () { var s = readSet(); if (s.indexOf(a.dataset.k) < 0) s.push(a.dataset.k); try { localStorage.setItem(NR, JSON.stringify(s)); } catch (x) { } }); });
     }
     loadDeps(function () { badge(); });
-    document.addEventListener('pgm:siap', function () { badge(); });
 
     window.fillIcons = function (root) { (root || document).querySelectorAll('[data-i]').forEach(function (e) { e.innerHTML = icon(e.dataset.i); }); };
     window.fillIcons();

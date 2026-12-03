@@ -118,7 +118,7 @@
         var bln = pb.filter(function (r) { return r.tgl.slice(0, 7) === t.slice(0, 7); }); $('sSet').textContent = bln.length;
         $('sSetEm').textContent = pb[0] ? 'Terakhir: Surah ' + surahNama(pb[0].surah) : 'Belum ada setoran';
         $('sBayar').textContent = rk.status; $('sBayarEm').textContent = rk.unpaid.length ? rk.unpaid.length + ' bulan \u2022 ' + rupiah(rk.total) : 'Tidak ada tagihan tertunggak';
-        pgmSiap.then(function () { $('sPg').textContent = terbit().filter(function (p) { return p.tgl >= addDays(t, -7); }).length; });
+        $('sPg').textContent = terbit().filter(function (p) { return p.tgl >= addDays(t, -7); }).length;
         /* hari ini */
         $('hqDate').textContent = tglPanjang(t) + ' \u2022 ' + S.nama;
         $('hq').innerHTML = KEGIATAN.map(function (k) {

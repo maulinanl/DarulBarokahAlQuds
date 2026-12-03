@@ -8,9 +8,15 @@
         { niy: '19040012', nama: 'Ustadz Maftuh Amin', jk: 'L', email: 'maftuh.amin@darulbarokah.id', wa: '0821-9900-1100', jabatan: 'Pengampu Halaqah', halaqah: 'Halaqah Ustadz Maftuh', status: 'Nonaktif', daftar: '2023-09-15' },
         { niy: '20010021', nama: 'Ustadzah Laila Rahma', jk: 'P', email: 'laila.rahma@darulbarokah.id', wa: '0813-9000-2200', jabatan: 'Pengampu Halaqah', halaqah: 'Halaqah Ustadzah Laila', status: 'Menunggu', daftar: '2026-10-28' }
     ];
+    /* Master halaqah. 'alias' menyimpan nama lama agar data yang sudah ada tetap tersambung. [BACKEND] tabel halaqah */
+    var hq = null; try { hq = JSON.parse(localStorage.getItem('halaqahData')); } catch (e) { }
+    window.HALAQAH = hq || ASATIDZ.map(function (a, i) { return { id: i + 1, nama: a.halaqah, niy: a.niy, alias: [] }; });
+    window.simpanHalaqah = function () { try { localStorage.setItem('halaqahData', JSON.stringify(HALAQAH)); } catch (e) { } };
+    window.namaHalaqah = function (n) { var h = HALAQAH.filter(function (x) { return x.nama === n; })[0] || HALAQAH.filter(function (x) { return x.alias.indexOf(n) > -1; })[0]; return h ? h.nama : n; };
+    ASATIDZ.forEach(function (a) { var h = HALAQAH.filter(function (x) { return x.niy === a.niy; })[0]; a.halaqah = h ? h.nama : ''; });
     // Penempatan santri ke halaqah bisa berubah; hasilnya disimpan sementara di localStorage (ganti dengan backend nanti).
     function po() { try { return JSON.parse(localStorage.getItem('penempatanHalaqah') || '{}'); } catch (e) { return {}; } }
-    (function () { var o = po(); SANTRI.forEach(function (s) { if (o[s.nis]) s.halaqah = o[s.nis]; }); })();
+    (function () { var o = po(); SANTRI.forEach(function (s) { s.halaqah = namaHalaqah(o[s.nis] || s.halaqah); }); })();
     /* Riwayat penempatan halaqah: setiap perpindahan dicatat (hanya ditampilkan di sisi admin). [BACKEND] simpan di tabel riwayat_penempatan */
     function rh() { try { return JSON.parse(localStorage.getItem('riwayatHalaqah') || '[]'); } catch (e) { return []; } }
     window.pindahHalaqah = function (nis, halaqah, alasan, oleh) {
@@ -21,7 +27,7 @@
         L.push({ id: id, tgl: (window.todayIso ? todayIso() : new Date().toISOString().slice(0, 10)), nis: nis, dari: dari, ke: halaqah, alasan: (alasan || '').trim(), oleh: who });
         try { localStorage.setItem('riwayatHalaqah', JSON.stringify(L)); } catch (e) { }
     };
-    window.getRiwayatHalaqah = function (nis) { return rh().filter(function (r) { return !nis || r.nis === nis; }).sort(function (a, b) { return b.id - a.id; }); };
+    window.getRiwayatHalaqah = function (nis) { return rh().map(function (r) { r.dari = namaHalaqah(r.dari); r.ke = namaHalaqah(r.ke); return r; }).filter(function (r) { return !nis || r.nis === nis; }).sort(function (a, b) { return b.id - a.id; }); };
     window.WAKTU = ['Pagi', 'Siang', 'Malam'];
     window.WK_ICON = { Pagi: 'sunrise', Siang: 'sun', Malam: 'moon' };
     window.asatidzByHalaqah = function (h) { return ASATIDZ.filter(function (a) { return a.halaqah === h; })[0]; };
@@ -39,7 +45,6 @@
         { ref: 'PA-W-20261031-5542', tipe: 'wali', nama: 'Rizal Hidayat', hub: 'Ayah Kandung', wa: '0812-7788-9012', nis: '2024003', waktu: '2026-10-31T08:30', status: 'Disetujui', putus: { waktu: '2026-10-31T10:00', catatan: '' } },
         { ref: 'PA-W-20261030-7719', tipe: 'wali', nama: 'Ali Mustofa', hub: 'Ayah Kandung', wa: '0857-1100-2233', nis: '2024004', waktu: '2026-10-30T19:12', status: 'Disetujui', putus: { waktu: '2026-10-31T07:45', catatan: '' } },
         { ref: 'PA-W-20261029-2064', tipe: 'wali', nama: 'Budi Santoso', hub: 'Wali / Kerabat', wa: '0838-1234-5566', nis: '2099999', waktu: '2026-10-29T11:48', status: 'Ditolak', putus: { waktu: '2026-10-29T13:10', catatan: 'NIS tidak ditemukan di database santri. Wali diminta menghubungi admin pondok.' } },
-        { ref: 'PA-U-20261028-9031', tipe: 'asatidz', nama: 'Ustadzah Laila Rahma', hub: 'Asatidz', wa: '0813-9000-2200', niy: '20010021', email: 'laila.rahma@darulbarokah.id', waktu: '2026-10-28T08:05', status: 'Menunggu Verifikasi' },
         { ref: 'PA-W-20261027-6650', tipe: 'wali', nama: 'Abdillah', hub: 'Ayah Kandung', wa: '0852-3300-1122', nis: '2024006', waktu: '2026-10-27T15:22', status: 'Disetujui', putus: { waktu: '2026-10-27T17:00', catatan: '' } }
     ];
     function ov() { try { return JSON.parse(localStorage.getItem('pengajuanKeputusan') || '{}'); } catch (e) { return {}; } }
@@ -58,8 +63,8 @@
             r.push(s ? { s: 'ok', t: 'NIS ditemukan di database santri', d: s.nama + ' • NIS ' + s.nis } : { s: 'fail', t: 'NIS tidak ditemukan di database santri', d: 'Periksa kembali NIS yang diajukan atau hubungi wali.' });
             if (s) {
                 r.push(s.status === 'Aktif' ? { s: 'ok', t: 'Santri berstatus aktif', d: 'Terdaftar dan mengikuti kegiatan pondok.' } : { s: 'fail', t: 'Santri tidak berstatus aktif', d: 'Status santri saat ini: ' + s.status + '.' });
-                var dup = WALI.filter(function (w) { return w.nis === s.nis && w.hub === p.hub && w.status === 'Aktif'; })[0];
-                r.push(dup ? { s: 'fail', t: 'Sudah ada akun ' + p.hub + ' yang aktif', d: 'Atas nama ' + dup.nama + ' untuk santri ini.' } : { s: 'ok', t: 'Belum ada akun dengan hubungan yang sama', d: 'Hubungan: ' + p.hub + '.' });
+                var dup = WALI.filter(function (w) { return w.nis === s.nis; })[0];
+                r.push(dup ? { s: 'fail', t: 'Santri ini sudah punya akun wali', d: 'Atas nama ' + dup.nama + ' (' + dup.hub + '). Satu santri hanya boleh satu akun.' } : { s: 'ok', t: 'Santri belum punya akun wali', d: 'Hubungan pemohon: ' + p.hub + '.' });
             }
             var wa = WALI.filter(function (w) { return w.wa === p.wa; })[0];
             r.push(wa ? { s: 'warn', t: 'Nomor WhatsApp sudah dipakai akun lain', d: 'Dipakai oleh ' + wa.nama + '. Pastikan nomor ini memang milik pemohon.' } : { s: 'ok', t: 'Nomor WhatsApp belum dipakai akun lain', d: p.wa });

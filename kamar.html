@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kelola Kamar | Darul Barokah Al - Quds</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body data-page="kamar" data-crumb="Kelola Kamar">
+    <main id="app" class="content">
+        <div class="page-head">
+            <div>
+                <h2>Kelola Kamar</h2>
+                <p>Kamar putra dan putri dipisah. Maksimal 12 santri aktif per kamar.</p>
+            </div>
+        </div>
+        <form class="card" id="f" novalidate>
+            <h3 class="t" id="ft"></h3>
+            <div class="form-grid">
+                <div><label class="label" for="nama">Nama Kamar <i>*</i></label><input id="nama" class="input plain"
+                        maxlength="60"></div>
+                <div><label class="label" for="jk">Peruntukan <i>*</i></label><select id="jk" class="input plain">
+                        <option value="">Pilih</option>
+                        <option value="L">Putra</option>
+                        <option value="P">Putri</option>
+                    </select></div>
+                <div><label class="label" for="st">Status</label><select id="st" class="input plain">
+                        <option value="1">Aktif</option>
+                        <option value="0">Nonaktif</option>
+                    </select></div>
+            </div>
+            <div id="msg"></div>
+            <div class="form-actions"><button class="btn outline" type="button" id="batal">Batal</button><button
+                    class="btn" type="submit"><span data-i="save"></span> Simpan</button></div>
+        </form>
+        <div class="card flush" style="margin-top:16px;overflow-x:auto">
+            <table class="tbl alt1 plain-head">
+                <thead id="head"></thead>
+                <tbody id="rows"></tbody>
+            </table>
+        </div>
+    </main>
+    <script src="dashboard.js"></script>
+    <script src="santri-data.js"></script>
+    <script>
+        var $ = function (i) { return document.getElementById(i); }, edit = 0;
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function gagal(m) { $('msg').innerHTML = '<div class="callout fail">' + m + '</div>'; }
+        function terisi(id) { return SANTRI.some(function (s) { return s.kamarId === id; }); }
+        function reset() { edit = 0; $('f').reset(); $('jk').disabled = false; $('msg').innerHTML = ''; $('ft').textContent = 'Tambah Kamar'; }
+        function draw() {
+            $('head').innerHTML = '<tr><th>Nama Kamar</th><th>Peruntukan</th><th>Terisi</th><th>Status</th><th>Aksi</th></tr>';
+            $('rows').innerHTML = KAMAR.map(function (k) { return '<tr><td>' + esc(k.nama) + '</td><td>' + (k.jk === 'L' ? 'Putra' : 'Putri') + '</td><td>' + isiKamar(k.id) + ' / ' + MAKS_KAMAR + '</td><td>' + (k.aktif ? 'Aktif' : 'Nonaktif') + '</td><td><button type="button" class="btn sm2 outline" data-id="' + k.id + '">Ubah</button></td></tr>'; }).join('');
+        }
+        $('rows').onclick = function (e) {
+            var b = e.target.closest('[data-id]'); if (!b) return; reset();
+            var k = KAMAR.filter(function (x) { return x.id === +b.dataset.id; })[0]; edit = k.id;
+            $('ft').textContent = 'Ubah Kamar'; $('nama').value = k.nama; $('jk').value = k.jk; $('jk').disabled = terisi(k.id); $('st').value = k.aktif ? '1' : '0'; scrollTo(0, 0);
+        };
+        $('f').onsubmit = function (e) {
+            e.preventDefault(); var n = $('nama').value.trim(), j = $('jk').value, a = $('st').value === '1';
+            if (!n || !j) return gagal('Nama kamar dan peruntukan wajib diisi.');
+            if (KAMAR.some(function (k) { return k.id !== edit && k.nama.toLowerCase() === n.toLowerCase(); })) return gagal('Nama kamar sudah dipakai.');
+            if (!a && edit && isiKamar(edit)) return gagal('Pindahkan dulu santri di kamar ini sebelum menonaktifkan.');
+            if (edit) { var k = KAMAR.filter(function (x) { return x.id === edit; })[0]; k.nama = n; k.jk = j; k.aktif = a; }
+            else KAMAR.push({ id: KAMAR.reduce(function (m, k) { return Math.max(m, k.id); }, 0) + 1, nama: n, jk: j, aktif: a });
+            simpanKamar(); reset(); draw(); toast('Kamar disimpan');
+        };
+        $('batal').onclick = reset; reset(); draw();
+    </script>
+</body>
+
+</html>

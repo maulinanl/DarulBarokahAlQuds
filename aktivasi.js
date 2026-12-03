@@ -166,7 +166,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     switch (type) {
       case 'digits':
-        if (!/^\d{7,10}$/.test(v)) return "Gunakan 7–10 digit angka sesuai data pondok.";
+        if (!/^\d{7}$/.test(v)) return "NIS terdiri dari 7 digit angka.";
         break;
       case 'name':
         if (v.length < 3 || !/^[\p{L}\s.,'’\-]+$/u.test(v)) return 'Masukkan nama lengkap yang valid (huruf saja, minimal 3 karakter).';
@@ -258,7 +258,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function submitActivation(payload) {
-    return API.ajukanAktivasi(payload);
+    return new Promise(function (resolve) { setTimeout(function () { resolve({ ok: true, ref: makeRef(payload.role) }); }, 900); });
   }
 
   function setBusy(form, busy) {
@@ -325,6 +325,5 @@ document.addEventListener('DOMContentLoaded', function () {
      4. INISIALISASI
   -------------------------------------------------------------------- */
   paintIcons(document);
-  const initialRole = new URLSearchParams(window.location.search).get('role');
-  setRole(initialRole === 'ustadz' ? 'ustadz' : 'wali');
+  setRole('wali'); // asatidz dibuatkan akun oleh admin
 });

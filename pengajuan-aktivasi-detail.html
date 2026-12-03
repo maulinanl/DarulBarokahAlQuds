@@ -53,12 +53,16 @@
         </div>
     </main>
 
-    <script src="dashboard.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="supabase-api.js"></script>
     <script src="santri-data.js"></script>
     <script src="akun-data.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="santri-db.js"></script>
+    <script src="pengajuan-db.js"></script>
     <script>
 
-        var p = findPengajuan(new URLSearchParams(location.search).get('ref')), checks = periksa(p), blocked = checks.some(function (c) { return c.s === 'fail'; });
+        var p, checks, blocked;
         function row(a, b) { return '<div class="info-row"><span>' + a + '</span><b>' + b + '</b></div>'; }
         function render() {
             p = findPengajuan(p.ref);
@@ -69,7 +73,7 @@
             document.getElementById('pwkt').textContent = 'Diajukan ' + tglPanjang(p.waktu.slice(0, 10)) + ' \u2022 ' + jam(p.waktu);
             document.getElementById('ptags').innerHTML = '<span class="tag">' + (p.tipe === 'wali' ? 'Wali Santri' : 'Asatidz') + '</span><span class="tag">' + p.hub + '</span>';
             var dp = row('Nama Lengkap', p.nama) + row('Nomor WhatsApp', '<span class="mono">' + p.wa + '</span>');
-            dp += p.tipe === 'wali' ? row('Hubungan Wali', p.hub) + row('NIS Diajukan', '<span class="mono">' + p.nis + '</span>') : row('Email', p.email) + row('NIY Diajukan', '<span class="mono">' + p.niy + '</span>');
+            dp += p.tipe === 'wali' ? row('Hubungan Wali', p.hub) + row('Email', p.email || '-') + row('NIS Diajukan', '<span class="mono">' + p.nis + '</span>') : row('Email', p.email) + row('NIY Diajukan', '<span class="mono">' + p.niy + '</span>');
             document.getElementById('dp').innerHTML = dp;
             var s = p.tipe === 'wali' ? santriByNis(p.nis) : null, a = p.tipe === 'asatidz' ? asatidzByNiy(p.niy) : null, dt;
             document.getElementById('dtTitle').textContent = p.tipe === 'wali' ? 'Data Santri di Database' : 'Data Asatidz di Database';
@@ -81,7 +85,7 @@
             document.getElementById('call').innerHTML = blocked ? '<div class="callout fail">Pengajuan tidak dapat disetujui selama ada pemeriksaan yang gagal. Anda masih dapat menolaknya dengan alasan.</div>' : '<div class="callout ok">Semua pemeriksaan wajib lolos. Pengajuan siap disetujui.</div>';
             var dc = document.getElementById('decCard');
             if (p.status === 'Menunggu Verifikasi') {
-                dc.innerHTML = '<h3 class="t">Keputusan Verifikasi</h3><p style="font-size:13px">Setelah disetujui, pemohon dapat langsung masuk memakai kata sandi yang dibuat saat pengajuan. Pemohon diberi tahu lewat WhatsApp.</p><div class="decision"><button class="btn danger" id="bTolak" type="button"><span data-i="xcircle"></span> Tolak Pengajuan</button><button class="btn" id="bSetuju" type="button" ' + (blocked ? 'disabled' : '') + '><span data-i="shield"></span> Setujui &amp; Aktifkan Akun</button></div>';
+                dc.innerHTML = '<h3 class="t">Keputusan Verifikasi</h3><p style="font-size:13px">Setelah disetujui, pemohon dapat langsung masuk memakai kata sandi yang dibuat saat pengajuan. Kabari pemohon setelah keputusan disimpan.</p><div class="decision"><button class="btn danger" id="bTolak" type="button"><span data-i="xcircle"></span> Tolak Pengajuan</button><button class="btn" id="bSetuju" type="button" ' + (blocked ? 'disabled' : '') + '><span data-i="shield"></span> Setujui &amp; Aktifkan Akun</button></div>';
             } else {
                 var o = p.putus || {};
                 dc.innerHTML = '<h3 class="t">Keputusan Verifikasi</h3><div style="display:grid;gap:10px">' + row('Hasil Keputusan', akunChip(p.status)) + row('Diputuskan Pada', o.waktu ? tglPanjang(o.waktu.slice(0, 10)) + ' \u2022 ' + jam(o.waktu) : '-') + row('Diputuskan Oleh', 'Administrator') + row('Catatan', o.catatan || '-') + '</div>';
@@ -100,14 +104,27 @@
             document.getElementById('mo').onclick = function () {
                 var c = document.getElementById('cat').value.trim();
                 if (!ok && !c) { document.getElementById('ce').innerHTML = '<p class="err">Alasan penolakan wajib diisi.</p>'; return; }
-                var now = new Date(), pad = function (n) { return String(n).padStart(2, '0'); };
-                savePutusan(p.ref, { status: ok ? 'Disetujui' : 'Ditolak', putus: { waktu: now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes()), catatan: c } });
-                m.classList.remove('open'); toast(ok ? 'Pengajuan disetujui, akun diaktifkan' : 'Pengajuan ditolak'); render();
+                var tombol = this; tombol.disabled = true;
+                var info = ok ? 'Pengajuan disetujui' : 'Pengajuan ditolak';
+                API.pengajuan.putuskan(p.ref, ok, c).then(async function () {
+                    if (p.tipe !== 'wali' || !p.email) return;
+                    var r = await DB.functions.invoke('notifikasi-aktivasi', { body: { ref: p.ref } });
+                    info += r.error ? ', tetapi email gagal dikirim' : ', email terkirim';
+                }).then(muatPengajuan).then(function () {
+                    m.classList.remove('open'); toast(info); siapkan(); render();
+                }).catch(function (e) { console.error(e); tombol.disabled = false; toast('Gagal menyimpan: ' + e.message); });
             };
         }
         document.getElementById('mdl').onclick = function (e) { if (e.target.id === 'mdl') e.target.classList.remove('open'); };
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.getElementById('mdl').classList.remove('open'); });
-        render();
+        function siapkan() {
+            var ref = new URLSearchParams(location.search).get('ref');
+            p = getPengajuan().filter(function (x) { return x.ref === ref; })[0];
+            if (!p) throw new Error('Pengajuan tidak ditemukan');
+            checks = periksa(p); blocked = checks.some(function (c) { return c.s === 'fail'; });
+        }
+        muatPengajuan().then(function () { siapkan(); render(); })
+            .catch(function (e) { console.error(e); document.getElementById('pn').textContent = 'Gagal memuat: ' + e.message; });
 
     </script>
 </body>

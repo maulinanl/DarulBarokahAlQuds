@@ -80,11 +80,6 @@
           <div data-role="asatidz"><label class="label" for="halaqah">Halaqah Binaan <i>*</i></label><select
               id="halaqah" class="input plain">
               <option value="">Pilih Halaqah</option>
-              <option>Halaqah Ustadz Ridwan</option>
-              <option>Halaqah Ustadzah Salma</option>
-              <option>Halaqah Ustadz Hasan</option>
-              <option>Halaqah Ustadz Maftuh</option>
-              <option>Halaqah Ustadzah Laila</option>
             </select></div>
           <div data-role="wali"><label class="label" for="santri">Santri Terkait <i>*</i></label><select id="santri"
               class="input plain"></select>
@@ -142,7 +137,8 @@
     var qs = new URLSearchParams(location.search), role = qs.get('role') === 'wali' ? 'wali' : 'asatidz', id = qs.get('id'), edit = !!id, rec = null;
     if (edit) rec = role === 'asatidz' ? asatidzByNiy(id) : WALI.filter(function (w) { return w.nis === id; })[0];
     var $ = function (i) { return document.getElementById(i); };
-    $('santri').innerHTML = '<option value="">Pilih santri</option>' + SANTRI.map(function (s) { return '<option value="' + s.nis + '">' + s.nis + ' \u2014 ' + s.nama + '</option>'; }).join('');
+    $('santri').innerHTML = '<option value="">Pilih santri</option>' + SANTRI.filter(function (s) { return (rec && rec.nis === s.nis) || !WALI.some(function (w) { return w.nis === s.nis; }); }).map(function (s) { return '<option value="' + s.nis + '">' + s.nis + ' \u2014 ' + s.nama + '</option>'; }).join('');
+    $('halaqah').innerHTML = '<option value="">Pilih Halaqah</option>' + HALAQAH.filter(function (h) { return !h.niy || (rec && h.niy === rec.niy); }).map(function (h) { var n = h.nama.replace(/</g, '&lt;').replace(/"/g, '&quot;'); return '<option value="' + n + '">' + n + '</option>'; }).join('');
     function applyRole() {
       role = $('peran').value;
       document.querySelectorAll('[data-role]').forEach(function (e) { e.style.display = e.dataset.role === role ? '' : 'none'; });
@@ -184,7 +180,11 @@
       if (!edit && $('pass').value.length < 8) bad('pass', 'Kata sandi minimal 8 karakter.');
       return ok;
     }
-    $('f').onsubmit = function (e) { e.preventDefault(); if (!val()) return; toast(edit ? 'Perubahan akun disimpan' : 'Akun berhasil dibuat'); setTimeout(function () { location.href = 'pengelolaan-akun.html?tab=' + $('peran').value; }, 900); };
+    $('f').onsubmit = function (e) { e.preventDefault(); if (!val()) return;
+      if ($('peran').value === 'asatidz') {
+        var ny = $('niy').value.trim(); HALAQAH.forEach(function (h) { if (h.niy === ny) h.niy = ''; if (h.nama === $('halaqah').value) h.niy = ny; }); simpanHalaqah();
+      }
+      toast(edit ? 'Perubahan akun disimpan' : 'Akun berhasil dibuat'); setTimeout(function () { location.href = 'pengelolaan-akun.html?tab=' + $('peran').value; }, 900); };
 
   </script>
 </body>

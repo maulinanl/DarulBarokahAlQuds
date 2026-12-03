@@ -118,12 +118,7 @@
                     <h2 class="text-3xl font-extrabold text-ponpes-primary tracking-tight">Pengajuan Aktivasi Akun</h2>
                     <p id="formDesc" class="text-[15px] text-ponpes-muted leading-relaxed mt-2"></p>
                 </div>
-
-                <div id="tabsWrap" role="tablist" aria-label="Pilih jenis akun"
-                    class="mt-6 grid grid-cols-2 gap-2 p-1.5 bg-ponpes-card rounded-xl">
-                    <button type="button" role="tab" data-role="wali" id="tabWali"></button>
-                    <button type="button" role="tab" data-role="ustadz" id="tabUstadz"></button>
-                </div>
+                <div id="tabsWrap" class="hidden"></div>
 
                 <!-- ===================== FORM WALI SANTRI ===================== -->
                 <form id="form-wali" data-role="wali" novalidate class="mt-6 space-y-5">
@@ -213,6 +208,17 @@
                                 </div>
                             </div>
 
+                            <div class="field">
+                                <label class="field-label" for="w_email">Email (opsional)</label>
+                                <div class="relative">
+                                    <span class="field-icon" data-icon="mail"></span>
+                                    <input class="input" id="w_email" name="email" type="email" autocomplete="email"
+                                        data-type="email" data-label="Email" placeholder="nama@contoh.com" />
+                                </div>
+                                <p class="field-hint">Boleh sama untuk kakak-adik.</p>
+                                <p class="field-error hidden" id="w_email_err" role="alert"></p>
+                            </div>
+
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                 <div class="field">
                                     <label class="field-label" for="w_password">Kata Sandi Akun <span
@@ -243,112 +249,6 @@
                                                 data-icon="eye"></span></button>
                                     </div>
                                     <p class="field-error hidden" id="w_konfirmasi_err" role="alert"></p>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                    <p class="form-error hidden" role="alert"></p>
-                    <button type="submit" data-submit
-                        class="w-full inline-flex items-center justify-center gap-2.5 bg-ponpes-primary hover:bg-ponpes-primaryDark disabled:opacity-70 disabled:cursor-wait text-white font-bold text-base py-4 rounded-xl shadow-soft transition-all cursor-pointer">
-                        <span
-                            class="btn-spinner hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                        <span class="btn-label">Ajukan Aktivasi Akun Sekarang</span>
-                    </button>
-                    <p class="text-center text-[12.5px] text-ponpes-muted leading-relaxed">Data digunakan hanya untuk
-                        verifikasi oleh administrator pondok.</p>
-                </form>
-
-                <!-- ===================== FORM USTADZ / USTADZAH ===================== -->
-                <form id="form-ustadz" data-role="ustadz" novalidate class="hidden mt-6 space-y-5">
-                    <section class="bg-ponpes-bg rounded-2xl p-6 sm:p-7 shadow-sm">
-                        <div class="flex items-center gap-3 mb-5">
-                            <span
-                                class="w-8 h-8 rounded-lg bg-ponpes-primary text-white font-extrabold text-sm flex items-center justify-center">A</span>
-                            <h3 class="text-lg font-bold text-ponpes-primary">Data Asatidz Terdaftar</h3>
-                        </div>
-
-                        <div class="space-y-5">
-                            <div class="field">
-                                <label class="field-label" for="u_niy">NIY (Nomor Induk Yayasan) <span
-                                        class="text-red-700">*</span></label>
-                                <div class="relative">
-                                    <span class="field-icon" data-icon="idcard"></span>
-                                    <input class="input" id="u_niy" name="niy" type="text" autocomplete="off"
-                                        data-type="staffid" data-label="NIY" required placeholder="Contoh: 2021.0045" />
-                                </div>
-                                <p class="field-hint">Gunakan NIY yang tertera pada kartu pengajar atau surat tugas.</p>
-                                <p class="field-error hidden" id="u_niy_err" role="alert"></p>
-                            </div>
-
-                            <div class="field">
-                                <label class="field-label" for="u_namaLengkap">Nama Lengkap<span
-                                        class="text-red-700">*</span></label>
-                                <div class="relative">
-                                    <span class="field-icon" data-icon="user"></span>
-                                    <input class="input" id="u_namaLengkap" name="namaLengkap" type="text"
-                                        autocomplete="name" data-type="name" data-label="Nama lengkap" required
-                                        placeholder="Sesuai data kepegawaian pondok" />
-                                </div>
-                                <p class="field-error hidden" id="u_namaLengkap_err" role="alert"></p>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                                <div class="field">
-                                    <label class="field-label" for="u_email">Email Aktif <span
-                                            class="text-red-700">*</span></label>
-                                    <div class="relative">
-                                        <span class="field-icon" data-icon="mail"></span>
-                                        <input class="input" id="u_email" name="email" type="email" autocomplete="email"
-                                            data-type="email" data-label="Email" required
-                                            placeholder="nama@email.com" />
-                                    </div>
-                                    <p class="field-error hidden" id="u_email_err" role="alert"></p>
-                                </div>
-
-                                <div class="field">
-                                    <label class="field-label" for="u_whatsapp">Nomor WhatsApp <span
-                                            class="text-red-700">*</span></label>
-                                    <div class="relative">
-                                        <span class="field-icon" data-icon="phone"></span>
-                                        <input class="input" id="u_whatsapp" name="whatsapp" type="tel" inputmode="tel"
-                                            autocomplete="tel" data-type="phone" data-label="Nomor WhatsApp" required
-                                            placeholder="081234567890" />
-                                    </div>
-                                    <p class="field-error hidden" id="u_whatsapp_err" role="alert"></p>
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                                <div class="field">
-                                    <label class="field-label" for="u_password">Kata Sandi Akun <span
-                                            class="text-red-700">*</span></label>
-                                    <div class="relative">
-                                        <span class="field-icon" data-icon="lock"></span>
-                                        <input class="input has-toggle" id="u_password" name="password" type="password"
-                                            autocomplete="new-password" data-type="password" data-label="Kata sandi"
-                                            required placeholder="Minimal 8 karakter" />
-                                        <button type="button" class="pw-toggle" data-toggle-password="u_password"
-                                            aria-label="Tampilkan kata sandi"><span data-icon="eye"></span></button>
-                                    </div>
-                                    <p class="field-hint">Kombinasi huruf dan angka.</p>
-                                    <p class="field-error hidden" id="u_password_err" role="alert"></p>
-                                </div>
-
-                                <div class="field">
-                                    <label class="field-label" for="u_konfirmasi">Konfirmasi Sandi <span
-                                            class="text-red-700">*</span></label>
-                                    <div class="relative">
-                                        <span class="field-icon" data-icon="lock"></span>
-                                        <input class="input has-toggle" id="u_konfirmasi" name="konfirmasi"
-                                            type="password" autocomplete="new-password" data-type="confirm"
-                                            data-match="u_password" data-label="Konfirmasi sandi" required
-                                            placeholder="Ulangi kata sandi" />
-                                        <button type="button" class="pw-toggle" data-toggle-password="u_konfirmasi"
-                                            aria-label="Tampilkan konfirmasi sandi"><span
-                                                data-icon="eye"></span></button>
-                                    </div>
-                                    <p class="field-error hidden" id="u_konfirmasi_err" role="alert"></p>
                                 </div>
                             </div>
                         </div>
@@ -422,8 +322,6 @@
         </main>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script src="supabase-api.js"></script>
     <script src="aktivasi.js" defer></script>
 </body>
 

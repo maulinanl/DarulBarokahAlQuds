@@ -85,13 +85,17 @@
             </div>
         </div>
     </main>
-    <script src="dashboard.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <script src="supabase-api.js"></script>
     <script src="santri-data.js"></script>
     <script src="akun-data.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="santri-db.js"></script>
     <script>
 
         var P = 5, page = 1;
-        (function () { var a = SANTRI.filter(function (x) { return x.status === 'Aktif'; }).length; document.getElementById('dsT').textContent = SANTRI.length; document.getElementById('dsA').textContent = a; document.getElementById('dsN').textContent = SANTRI.length - a; })();
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function ringkasan() { var a = SANTRI.filter(function (x) { return x.status === 'Aktif'; }).length; document.getElementById('dsT').textContent = SANTRI.length; document.getElementById('dsA').textContent = a; document.getElementById('dsN').textContent = SANTRI.length - a; }
         function list() {
             var q = document.getElementById('q').value.toLowerCase(), s = document.getElementById('st').value;
             return SANTRI.filter(function (x) { return (!q || x.nama.toLowerCase().indexOf(q) > -1 || x.nis.indexOf(q) > -1) && (!s || x.status === s); });
@@ -101,13 +105,13 @@
             var from = (page - 1) * P, cur = d.slice(from, from + P), h = '';
             cur.forEach(function (x, i) {
                 h += '<tr><td>' + (from + i + 1) + '</td><td class="nis">' + x.nis + '</td>' +
-                    '<td class="name"><a href="data-santri-detail.html?nis=' + x.nis + '">' + x.nama + '</a><small>' + x.kamar + '</small></td>' +
-                    '<td class="name"><span class="hq">' + ((asatidzByHalaqah(x.halaqah) || {}).nama || '-') + '</span></td>' +
+                    '<td class="name"><a href="data-santri-detail.html?nis=' + x.nis + '">' + esc(x.nama) + '</a><small>' + esc(x.kamar) + '</small></td>' +
+                    '<td class="name"><span class="hq">' + esc((asatidzByHalaqah(x.halaqah) || {}).nama || x.halaqah || '-') + '</span></td>' +
                     '<td>' + (x.jk === 'L' ? 'Laki-laki' : 'Perempuan') + '</td><td>' + statusChip(x.status) + '</td><td>' + tglPendek(x.daftar) + '</td>' +
-                    '<td><a class="edit-btn" href="data-santri-edit.html?nis=' + x.nis + '" aria-label="Ubah ' + x.nama + '"><span data-i="edit"></span></a></td></tr>';
+                    '<td><a class="edit-btn" href="data-santri-edit.html?nis=' + x.nis + '" aria-label="Ubah ' + esc(x.nama) + '"><span data-i="edit"></span></a></td></tr>';
             });
             document.getElementById('rows').innerHTML = h || '<tr><td colspan="8">Data tidak ditemukan</td></tr>';
-            document.getElementById('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> dari 120 santri';
+            document.getElementById('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> dari <b>' + SANTRI.length + '</b> santri';
             document.getElementById('info').innerHTML = d.length ? 'Menampilkan <b>' + (from + 1) + '–' + (from + cur.length) + '</b> dari <b>' + d.length + '</b> santri' : 'Tidak ada data';
             var b = '<button ' + (page === 1 ? 'disabled' : '') + ' data-p="' + (page - 1) + '">&lsaquo; Sebelumnya</button>';
             for (var i = 1; i <= pages; i++) b += '<button class="' + (i === page ? 'on' : '') + '" data-p="' + i + '">' + i + '</button>';
@@ -119,7 +123,9 @@
         document.getElementById('q').oninput = function () { page = 1; draw(); };
         document.getElementById('st').onchange = function () { page = 1; draw(); };
         document.getElementById('reset').onclick = function () { document.getElementById('q').value = ''; document.getElementById('st').value = ''; page = 1; draw(); };
-        draw();
+        muatSantri().then(function () { ringkasan(); draw(); }).catch(function (e) {
+            console.error(e); document.getElementById('rows').innerHTML = '<tr><td colspan="8">Gagal memuat data: ' + esc(e.message) + '</td></tr>';
+        });
 
     </script>
 </body>

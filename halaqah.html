@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kelola Halaqah | Darul Barokah Al - Quds</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body data-page="halaqah" data-crumb="Kelola Halaqah">
+    <main id="app" class="content">
+        <div class="page-head">
+            <div>
+                <h2>Kelola Halaqah</h2>
+                <p>Satu halaqah dipegang satu asatidz untuk sesi pagi, siang, dan malam.</p>
+            </div>
+        </div>
+        <form class="card" id="f" novalidate>
+            <h3 class="t" id="ft"></h3>
+            <div class="form-grid">
+                <div><label class="label" for="nama">Nama Halaqah <i>*</i></label><input id="nama" class="input plain"
+                        maxlength="80"></div>
+                <div><label class="label" for="niy">Asatidz Pengampu <i>*</i></label><select id="niy"
+                        class="input plain"></select></div>
+            </div>
+            <div id="msg"></div>
+            <div class="form-actions"><button class="btn outline" type="button" id="batal">Batal</button><button
+                    class="btn" type="submit"><span data-i="save"></span> Simpan</button></div>
+        </form>
+        <div class="card flush" style="margin-top:16px;overflow-x:auto">
+            <table class="tbl alt1 plain-head">
+                <thead id="head"></thead>
+                <tbody id="rows"></tbody>
+            </table>
+        </div>
+    </main>
+    <script src="dashboard.js"></script>
+    <script src="santri-data.js"></script>
+    <script src="akun-data.js"></script>
+    <script>
+        var $ = function (i) { return document.getElementById(i); }, edit = 0;
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function gagal(m) { $('msg').innerHTML = '<div class="callout fail">' + m + '</div>'; }
+        function reset() {
+            edit = 0; $('f').reset(); $('msg').innerHTML = ''; $('ft').textContent = 'Tambah Halaqah'; opsi('');
+        }
+        function opsi(cur) {
+            $('niy').innerHTML = '<option value="">Pilih asatidz</option>' + ASATIDZ.filter(function (a) { return a.niy === cur || (a.status === 'Aktif' && !HALAQAH.some(function (h) { return h.niy === a.niy; })); }).map(function (a) { return '<option value="' + a.niy + '">' + esc(a.nama) + '</option>'; }).join('');
+            $('niy').value = cur;
+        }
+        function draw() {
+            $('head').innerHTML = '<tr><th>Halaqah</th><th>Asatidz</th><th>Santri Aktif</th><th>Aksi</th></tr>';
+            $('rows').innerHTML = HALAQAH.map(function (h) { var a = asatidzByNiy(h.niy); return '<tr><td>' + esc(h.nama) + '</td><td>' + (a ? esc(a.nama) : 'Belum ada') + '</td><td>' + santriHalaqah(h.nama).length + '</td><td><button type="button" class="btn sm2 outline" data-id="' + h.id + '">Ubah</button></td></tr>'; }).join('');
+        }
+        $('rows').onclick = function (e) {
+            var b = e.target.closest('[data-id]'); if (!b) return; reset();
+            var h = HALAQAH.filter(function (x) { return x.id === +b.dataset.id; })[0]; edit = h.id;
+            $('ft').textContent = 'Ubah Halaqah'; $('nama').value = h.nama; opsi(h.niy); scrollTo(0, 0);
+        };
+        $('f').onsubmit = function (e) {
+            e.preventDefault(); var n = $('nama').value.trim(), y = $('niy').value;
+            if (!n || !y) return gagal('Nama halaqah dan asatidz wajib diisi.');
+            if (HALAQAH.some(function (h) { return h.id !== edit && h.nama.toLowerCase() === n.toLowerCase(); })) return gagal('Nama halaqah sudah dipakai.');
+            var h = HALAQAH.filter(function (x) { return x.id === edit; })[0];
+            if (!h) { h = { id: HALAQAH.reduce(function (m, x) { return Math.max(m, x.id); }, 0) + 1, nama: n, niy: y, alias: [] }; HALAQAH.push(h); }
+            else { if (h.nama !== n) h.alias.push(h.nama); h.nama = n; h.niy = y; }
+            simpanHalaqah(); location.reload();
+        };
+        $('batal').onclick = reset; reset(); draw();
+    </script>
+</body>
+
+</html>

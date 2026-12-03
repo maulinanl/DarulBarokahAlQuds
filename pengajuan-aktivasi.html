@@ -19,8 +19,8 @@
         <div class="page-head">
             <div>
                 <h2>Pengajuan Aktivasi Akun</h2>
-                <p>Kelola dan periksa permohonan akses mandiri dari wali santri dan asatidz dengan validasi keterikatan
-                    Nomor Induk<br>(NIS/NIY) sebelum otorisasi diberikan.</p>
+                <p>Kelola dan periksa permohonan akses mandiri dari wali santri dengan validasi keterikatan
+                    Nomor Induk<br>(NIS) sebelum otorisasi diberikan.</p>
             </div>
             <a class="btn" href="pengelolaan-akun.html">Kembali</a>
         </div>
@@ -54,17 +54,12 @@
             <div class="card-head">
                 <div>
                     <h3>Daftar Pengajuan Aktivasi</h3>
-                    <p>Daftar permohonan akses mandiri akun wali santri dan asatidz yang membutuhkan validasi.</p>
+                    <p>Daftar permohonan akses mandiri akun wali santri yang membutuhkan validasi.</p>
                 </div>
             </div>
             <div class="toolbar2">
                 <div class="search"><span class="fi" data-i="search"></span><input id="q" class="input"
                         placeholder="Cari nama pemohon, santri, atau NIS/NIY..."></div>
-                <label class="pill"><span data-i="filter"></span>Jenis: <select id="jn">
-                        <option value="">Semua</option>
-                        <option value="wali">Wali Santri</option>
-                        <option value="asatidz">Asatidz</option>
-                    </select></label>
                 <label class="pill"><span data-i="filter"></span>Status: <select id="st">
                         <option value="">Semua Status</option>
                         <option>Menunggu Verifikasi</option>
@@ -104,7 +99,7 @@
 
         var P = 5, page = 1, sel = null;
         function filtered() {
-            var q = document.getElementById('q').value.toLowerCase(), j = document.getElementById('jn').value, s = document.getElementById('st').value;
+            var q = document.getElementById('q').value.toLowerCase(), j = '', s = document.getElementById('st').value;
             return getPengajuan().filter(function (p) {
                 var sn = p.tipe === 'wali' ? (santriByNis(p.nis) || {}).nama || '' : '';
                 return (!q || (p.nama + ' ' + sn + ' ' + (p.nis || p.niy)).toLowerCase().indexOf(q) > -1) && (!j || p.tipe === j) && (!s || p.status === s);
@@ -152,8 +147,8 @@
         document.getElementById('rows').onclick = function (e) { var o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); openDrawer(o.dataset.open); } };
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
         document.getElementById('pages').onclick = function (e) { var p = e.target.closest('button'); if (p && !p.disabled) { page = +p.dataset.p; draw(); } };
-        ['q', 'jn', 'st'].forEach(function (i) { document.getElementById(i).oninput = function () { page = 1; draw(); }; });
-        document.getElementById('reset').onclick = function () { ['q', 'jn', 'st'].forEach(function (i) { document.getElementById(i).value = ''; }); page = 1; draw(); };
+        ['q', 'st'].forEach(function (i) { document.getElementById(i).oninput = function () { page = 1; draw(); }; });
+        document.getElementById('reset').onclick = function () { ['q', 'st'].forEach(function (i) { document.getElementById(i).value = ''; }); page = 1; draw(); };
         draw();
         if (location.hash.length > 3) openDrawer(location.hash.slice(1));
 
