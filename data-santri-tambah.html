@@ -103,6 +103,35 @@
                         dipindahkan.</p>
                 </div>
             </div>
+            <div class="section">
+                <div class="section-title">
+                    <div class="letter">D</div>
+                    <div>
+                        <h3>Kontak Orang Tua / Wali <small style="font-weight:500">(Referensi Pendaftaran &bull;
+                                Opsional)</small></h3>
+                        <p>Hanya sebagai catatan kontak darurat &amp; pembanding saat wali mengajukan aktivasi akun
+                            portal.</p>
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div><label class="label" for="wali">Nama Orang Tua / Wali</label>
+                        <div class="field"><span class="fi" data-i="user"></span><input id="wali" class="input"
+                                placeholder="Contoh: Ahmad Subagyo"></div>
+                    </div>
+                    <div><label class="label" for="hub">Hubungan Keluarga</label>
+                        <select id="hub" class="input plain">
+                            <option value="">Pilih hubungan</option>
+                            <option>Ayah Kandung</option>
+                            <option>Ibu Kandung</option>
+                            <option>Wali / Kerabat</option>
+                        </select>
+                    </div>
+                    <div><label class="label" for="wa">Nomor WhatsApp</label>
+                        <div class="field"><span class="fi" data-i="chat"></span><input id="wa" class="input"
+                                placeholder="Contoh: 0812-3456-7890" inputmode="tel"></div>
+                    </div>
+                </div>
+            </div>
             <div class="form-actions"><a class="btn outline" href="data-santri.html">Batal</a><button class="btn"
                     type="submit"><span data-i="save"></span> Simpan Data Santri</button></div>
         </form>
@@ -114,7 +143,9 @@
 
         function isiHalaqah(cur) {
             var h = '<option value="">Pilih asatidz...</option>';
-            ASATIDZ.filter(function (a) { return a.status === 'Aktif' || a.halaqah === cur; }).forEach(function (a) { h += '<option value="' + a.halaqah + '">' + a.nama + ' (' + santriHalaqah(a.halaqah).length + ' santri)</option>'; });
+            ASATIDZ.filter(function (a) { return (a.status === 'Aktif' && a.halaqah) || (cur && a.halaqah === cur); }).forEach(function (a) {
+                h += '<option value="' + a.halaqah.replace(/"/g, '&quot;') + '">' + a.nama + ' (' + santriHalaqah(a.halaqah).length + ' santri)</option>';
+            });
             document.getElementById('halaqah').innerHTML = h; document.getElementById('halaqah').value = cur || '';
         }
         isiHalaqah('');
@@ -139,13 +170,31 @@
             if (!document.getElementById('lahir').value) bad('lahir', 'Tanggal lahir wajib diisi.');
             if (!document.getElementById('alamat').value.trim()) bad('alamat', 'Alamat domisili wajib diisi.');
             if (!document.getElementById('halaqah').value) bad('halaqah', 'Pilih halaqah asatidz pengampu.');
+            var waVal = document.getElementById('wa').value.trim();
+            if (waVal && !/^08[\d-]{8,13}$/.test(waVal)) bad('wa', 'Nomor WhatsApp tidak valid (awali dengan 08).');
             return ok;
         }
 
         document.getElementById('f').onsubmit = function (e) {
             e.preventDefault(); if (!val()) return;
+            tambahSantriBaru({
+                nis: document.getElementById('nis').value.trim(),
+                nama: document.getElementById('nama').value.trim(),
+                jk: document.getElementById('jk').value,
+                tempatLahir: document.getElementById('tempat').value.trim(),
+                lahir: document.getElementById('lahir').value,
+                alamat: document.getElementById('alamat').value.trim(),
+                status: document.getElementById('status').value,
+                kelas: document.getElementById('kelas').value,
+                kamarId: +document.getElementById('kamar').value,
+                halaqah: document.getElementById('halaqah').value,
+                wali: document.getElementById('wali').value.trim(),
+                hub: document.getElementById('hub').value,
+                wa: document.getElementById('wa').value.trim()
+            });
             toast('Data santri berhasil disimpan'); setTimeout(function () { location.href = 'data-santri.html'; }, 900);
         };
+        fillIcons();
 
     </script>
 </body>

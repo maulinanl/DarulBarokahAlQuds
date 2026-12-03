@@ -18,7 +18,8 @@
         <div class="page-head">
             <div>
                 <h2>Kelola Halaqah</h2>
-                <p>Satu halaqah dipegang satu asatidz untuk sesi pagi, siang, dan malam.</p>
+                <p>Satu halaqah dipegang satu asatidz untuk sesi pagi, siang, dan malam. Klik jumlah santri untuk
+                    melihat rincian anggota dan pindah halaqah.</p>
             </div>
         </div>
         <form class="card" id="f" novalidate>
@@ -39,13 +40,15 @@
                 <tbody id="rows"></tbody>
             </table>
         </div>
+        <aside class="drawer" id="drawer" aria-label="Rincian santri halaqah" aria-hidden="true"></aside>
     </main>
     <script src="dashboard.js"></script>
     <script src="santri-data.js"></script>
     <script src="akun-data.js"></script>
     <script>
-        var $ = function (i) { return document.getElementById(i); }, edit = 0;
-        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        var $ = function (i) { return document.getElementById(i); }, edit = 0, OPEN = 0;
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function pendek(h) { return (h || '').replace(/^Halaqah /, ''); }
         function gagal(m) { $('msg').innerHTML = '<div class="callout fail">' + m + '</div>'; }
         function reset() {
             edit = 0; $('f').reset(); $('msg').innerHTML = ''; $('ft').textContent = 'Tambah Halaqah'; opsi('');
@@ -55,10 +58,67 @@
             $('niy').value = cur;
         }
         function draw() {
-            $('head').innerHTML = '<tr><th>Halaqah</th><th>Asatidz</th><th>Santri Aktif</th><th>Aksi</th></tr>';
-            $('rows').innerHTML = HALAQAH.map(function (h) { var a = asatidzByNiy(h.niy); return '<tr><td>' + esc(h.nama) + '</td><td>' + (a ? esc(a.nama) : 'Belum ada') + '</td><td>' + santriHalaqah(h.nama).length + '</td><td><button type="button" class="btn sm2 outline" data-id="' + h.id + '">Ubah</button></td></tr>'; }).join('');
+            $('head').innerHTML = '<tr><th>Halaqah</th><th>Asatidz</th><th>Santri Aktif (Rincian)</th><th>Aksi</th></tr>';
+            $('rows').innerHTML = HALAQAH.map(function (h) {
+                var a = asatidzByNiy(h.niy), n = santriHalaqah(h.nama).length;
+                return '<tr' + (OPEN === h.id ? ' class="sel"' : '') + '><td>' + esc(h.nama) + '</td><td>' + (a ? esc(a.nama) : 'Belum ada') + '</td>' +
+                    '<td><button type="button" class="roster-btn" data-roster="' + h.id + '"><span data-i="users"></span>' + n + ' santri</button></td>' +
+                    '<td><button type="button" class="btn sm2 outline" data-id="' + h.id + '">Ubah</button></td></tr>';
+            }).join('');
+            fillIcons();
         }
+        function openRoster(hqId, movingNis) {
+            var hq = HALAQAH.filter(function (x) { return x.id === hqId; })[0]; if (!hq) return;
+            OPEN = hqId;
+            var a = asatidzByNiy(hq.niy);
+            var list = santriHalaqah(hq.nama).slice().sort(function (x, y) { return x.nama.localeCompare(y.nama); });
+            var targets = HALAQAH.filter(function (x) {
+                var ta = asatidzByNiy(x.niy);
+                return x.id !== hq.id && (!ta || ta.status === 'Aktif');
+            });
+            var html = '<div class="hd"><div class="av">' + (a ? inisial(a.nama.replace(/^Ustadzah? /, '')) : 'HQ') + '</div><div><h3>' + esc(hq.nama) + '</h3>' + waktuChips() + '</div><button class="x" id="dx" aria-label="Tutup"><span data-i="close"></span></button></div>';
+            html += '<div class="box" style="margin-top:18px"><div class="kv"><span>Asatidz Pengampu</span><b>' + (a ? esc(a.nama) : 'Belum ada') + '</b></div><div class="kv"><span>Waktu</span><b>Pagi, Siang, Malam</b></div><div class="kv"><span>Santri Aktif</span><b>' + list.length + ' santri</b></div></div>';
+            if (a && a.status === 'Nonaktif' && list.length) html += '<p class="rs-warn">' + icon('warn') + 'Asatidz nonaktif. Pindahkan santri ke halaqah lain.</p>';
+            html += '<h4>Daftar Santri di Halaqah (' + list.length + ')</h4><div class="roster">';
+            if (!list.length) html += '<p class="rs-empty">Belum ada santri aktif pada halaqah ini.</p>';
+            list.forEach(function (s) {
+                html += '<div class="rs"><div class="rs-row"><span class="rs-av">' + inisial(s.nama) + '</span>' +
+                    '<div class="rs-nm"><b><a href="data-santri-detail.html?nis=' + s.nis + '">' + esc(s.nama) + '</a></b><small>NIS ' + s.nis + ' \u2022 Kelas ' + esc(s.kelas || '-') + ' \u2022 ' + esc(s.kamar) + '</small></div>' +
+                    (targets.length ? '<button type="button" class="rs-mv" data-nis="' + s.nis + '" aria-label="Pindahkan ' + esc(s.nama) + '">' + icon('swap') + '</button>' : '') +
+                    '</div>';
+                if (movingNis === s.nis) {
+                    html += '<div class="rs-move"><label for="tg">Pindahkan ke halaqah</label><select id="tg" class="input plain">' +
+                        targets.map(function (t) { return '<option value="' + esc(t.nama) + '">' + esc(t.nama) + '</option>'; }).join('') +
+                        '</select><label for="al" style="margin-top:10px">Alasan perpindahan (opsional)</label><input id="al" class="input plain" maxlength="120" placeholder="Contoh: asatidz berhalangan jangka panjang">' +
+                        '<div class="rs-act"><button type="button" class="rs-ok" data-save="' + s.nis + '">Simpan</button><button type="button" class="rs-no" data-cancel="1">Batal</button></div></div>';
+                }
+                html += '</div>';
+            });
+            html += '</div>';
+            var rw = getRiwayatHalaqah().filter(function (r) { return r.dari === hq.nama || r.ke === hq.nama; }).slice(0, 5);
+            html += '<h4>Riwayat Perpindahan</h4><div class="roster">' + (rw.map(function (r) {
+                var msk = r.ke === hq.nama;
+                return '<div class="rs"><div class="rs-row"><div class="rs-nm"><b>' + esc((santriByNis(r.nis) || { nama: r.nis }).nama) + '</b><small>' + (msk ? 'Masuk dari ' + esc(pendek(r.dari)) : 'Pindah ke ' + esc(pendek(r.ke))) + ' \u2022 ' + tglPendek(r.tgl) + (r.alasan ? ' \u2022 ' + esc(r.alasan) : '') + '</small></div><span class="chip ' + (msk ? 'st' : 'st wait') + '" style="min-width:0;font-size:11px">' + (msk ? 'Masuk' : 'Keluar') + '</span></div></div>';
+            }).join('') || '<p class="rs-empty">Belum ada perpindahan.</p>') + '</div>';
+            html += '<div class="acts">' + (a ? '<a class="go" href="pengelolaan-akun-form.html?role=asatidz&id=' + a.niy + '">' + icon('edit') + 'Ubah Data Asatidz</a>' : '') + '<button class="cl" id="dc" type="button"' + (a ? '' : ' style="grid-column:1/-1"') + '>Tutup</button></div>';
+            var d = $('drawer'); d.innerHTML = html; d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); draw();
+        }
+        function closeRoster() { OPEN = 0; var d = $('drawer'); d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); draw(); }
+        $('drawer').onclick = function (e) {
+            var t = e.target.closest('button'); if (!t) return;
+            if (t.id === 'dx' || t.id === 'dc') return closeRoster();
+            if (t.dataset.nis) return openRoster(OPEN, t.dataset.nis);
+            if (t.dataset.cancel) return openRoster(OPEN);
+            if (t.dataset.save) {
+                var tg = $('tg').value, s = SANTRI.filter(function (x) { return x.nis === t.dataset.save; })[0];
+                if (!s || !tg) return;
+                pindahHalaqah(s.nis, tg, $('al').value);
+                toast(s.nama + ' dipindahkan ke ' + tg);
+                openRoster(OPEN);
+            }
+        };
         $('rows').onclick = function (e) {
+            var rb = e.target.closest('[data-roster]'); if (rb) return openRoster(+rb.dataset.roster);
             var b = e.target.closest('[data-id]'); if (!b) return; reset();
             var h = HALAQAH.filter(function (x) { return x.id === +b.dataset.id; })[0]; edit = h.id;
             $('ft').textContent = 'Ubah Halaqah'; $('nama').value = h.nama; opsi(h.niy); scrollTo(0, 0);
@@ -72,6 +132,7 @@
             else { if (h.nama !== n) h.alias.push(h.nama); h.nama = n; h.niy = y; }
             simpanHalaqah(); location.reload();
         };
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && OPEN) closeRoster(); });
         $('batal').onclick = reset; reset(); draw();
     </script>
 </body>

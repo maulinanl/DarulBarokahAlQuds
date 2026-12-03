@@ -18,7 +18,8 @@
         <div class="page-head">
             <div>
                 <h2>Kelola Kamar</h2>
-                <p>Kamar putra dan putri dipisah. Maksimal 12 santri aktif per kamar.</p>
+                <p>Kamar putra dan putri dipisah. Maksimal 12 santri aktif per kamar. Klik jumlah terisi untuk melihat
+                    rincian santri.</p>
             </div>
         </div>
         <form class="card" id="f" novalidate>
@@ -46,20 +47,71 @@
                 <tbody id="rows"></tbody>
             </table>
         </div>
+        <aside class="drawer" id="drawer" aria-label="Rincian penghuni kamar" aria-hidden="true"></aside>
     </main>
     <script src="dashboard.js"></script>
     <script src="santri-data.js"></script>
     <script>
-        var $ = function (i) { return document.getElementById(i); }, edit = 0;
-        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        var $ = function (i) { return document.getElementById(i); }, edit = 0, OPEN = 0;
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
         function gagal(m) { $('msg').innerHTML = '<div class="callout fail">' + m + '</div>'; }
         function terisi(id) { return SANTRI.some(function (s) { return s.kamarId === id; }); }
+        function penghuni(id) { return SANTRI.filter(function (s) { return s.kamarId === id && s.status === 'Aktif'; }).sort(function (a, b) { return a.nama.localeCompare(b.nama); }); }
         function reset() { edit = 0; $('f').reset(); $('jk').disabled = false; $('msg').innerHTML = ''; $('ft').textContent = 'Tambah Kamar'; }
         function draw() {
-            $('head').innerHTML = '<tr><th>Nama Kamar</th><th>Peruntukan</th><th>Terisi</th><th>Status</th><th>Aksi</th></tr>';
-            $('rows').innerHTML = KAMAR.map(function (k) { return '<tr><td>' + esc(k.nama) + '</td><td>' + (k.jk === 'L' ? 'Putra' : 'Putri') + '</td><td>' + isiKamar(k.id) + ' / ' + MAKS_KAMAR + '</td><td>' + (k.aktif ? 'Aktif' : 'Nonaktif') + '</td><td><button type="button" class="btn sm2 outline" data-id="' + k.id + '">Ubah</button></td></tr>'; }).join('');
+            $('head').innerHTML = '<tr><th>Nama Kamar</th><th>Peruntukan</th><th>Terisi (Rincian)</th><th>Status</th><th>Aksi</th></tr>';
+            $('rows').innerHTML = KAMAR.map(function (k) {
+                var n = isiKamar(k.id);
+                return '<tr' + (OPEN === k.id ? ' class="sel"' : '') + '><td>' + esc(k.nama) + '</td><td>' + (k.jk === 'L' ? 'Putra' : 'Putri') + '</td>' +
+                    '<td><button type="button" class="roster-btn" data-roster="' + k.id + '"><span data-i="users"></span>' + n + ' / ' + MAKS_KAMAR + ' santri</button></td>' +
+                    '<td>' + (k.aktif ? 'Aktif' : 'Nonaktif') + '</td>' +
+                    '<td><button type="button" class="btn sm2 outline" data-id="' + k.id + '">Ubah</button></td></tr>';
+            }).join('');
+            fillIcons();
         }
+        function openRoster(kamarId, movingNis) {
+            var k = KAMAR.filter(function (x) { return x.id === kamarId; })[0]; if (!k) return;
+            OPEN = kamarId;
+            var list = penghuni(k.id);
+            var targets = KAMAR.filter(function (x) { return x.aktif && x.jk === k.jk && x.id !== k.id && isiKamar(x.id) < MAKS_KAMAR; });
+            var h = '<div class="hd"><div class="av">' + (k.jk === 'L' ? 'PA' : 'PI') + '</div><div><h3>' + esc(k.nama) + '</h3><small>Kamar ' + (k.jk === 'L' ? 'Putra' : 'Putri') + ' \u2022 ' + (k.aktif ? 'Aktif' : 'Nonaktif') + '</small></div><button class="x" id="dx" aria-label="Tutup"><span data-i="close"></span></button></div>';
+            h += '<div class="box" style="margin-top:18px"><div class="kv"><span>Peruntukan</span><b>' + (k.jk === 'L' ? 'Putra' : 'Putri') + '</b></div><div class="kv"><span>Kapasitas terisi</span><b>' + list.length + ' / ' + MAKS_KAMAR + ' santri</b></div></div>';
+            h += '<h4>Daftar Santri di Kamar (' + list.length + ')</h4><div class="roster">';
+            if (!list.length) h += '<p class="rs-empty">Belum ada santri aktif di kamar ini.</p>';
+            list.forEach(function (s) {
+                h += '<div class="rs"><div class="rs-row"><span class="rs-av">' + inisial(s.nama) + '</span>' +
+                    '<div class="rs-nm"><b><a href="data-santri-detail.html?nis=' + s.nis + '">' + esc(s.nama) + '</a></b><small>NIS ' + s.nis + ' \u2022 Kelas ' + esc(s.kelas || '-') + ' \u2022 ' + esc(s.halaqah) + '</small></div>' +
+                    (targets.length ? '<button type="button" class="rs-mv" data-nis="' + s.nis + '" aria-label="Pindahkan ' + esc(s.nama) + '">' + icon('swap') + '</button>' : '') +
+                    '</div>';
+                if (movingNis === s.nis) {
+                    h += '<div class="rs-move"><label for="tg">Pindahkan ke kamar</label><select id="tg" class="input plain">' +
+                        targets.map(function (t) { return '<option value="' + t.id + '">' + esc(t.nama) + ' (' + isiKamar(t.id) + '/' + MAKS_KAMAR + ')</option>'; }).join('') +
+                        '</select><div class="rs-act"><button type="button" class="rs-ok" data-save="' + s.nis + '">Simpan</button><button type="button" class="rs-no" data-cancel="1">Batal</button></div></div>';
+                }
+                h += '</div>';
+            });
+            h += '</div><div class="acts"><button class="cl" id="dc" type="button" style="grid-column:1/-1">Tutup</button></div>';
+            var d = $('drawer'); d.innerHTML = h; d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); draw();
+        }
+        function closeRoster() { OPEN = 0; var d = $('drawer'); d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); draw(); }
+        $('drawer').onclick = function (e) {
+            var t = e.target.closest('button'); if (!t) return;
+            if (t.id === 'dx' || t.id === 'dc') return closeRoster();
+            if (t.dataset.nis) return openRoster(OPEN, t.dataset.nis);
+            if (t.dataset.cancel) return openRoster(OPEN);
+            if (t.dataset.save) {
+                var targetId = +$('tg').value, s = SANTRI.filter(function (x) { return x.nis === t.dataset.save; })[0];
+                if (!s || !targetId) return;
+                var tk = KAMAR.filter(function (x) { return x.id === targetId; })[0];
+                simpanSantriUbahan(s.nis, { kamarId: targetId });
+                s.kamarId = targetId;
+                if (tk) s.kamar = tk.nama;
+                toast(s.nama + ' dipindahkan ke ' + (tk ? tk.nama : 'kamar baru'));
+                openRoster(OPEN);
+            }
+        };
         $('rows').onclick = function (e) {
+            var rb = e.target.closest('[data-roster]'); if (rb) return openRoster(+rb.dataset.roster);
             var b = e.target.closest('[data-id]'); if (!b) return; reset();
             var k = KAMAR.filter(function (x) { return x.id === +b.dataset.id; })[0]; edit = k.id;
             $('ft').textContent = 'Ubah Kamar'; $('nama').value = k.nama; $('jk').value = k.jk; $('jk').disabled = terisi(k.id); $('st').value = k.aktif ? '1' : '0'; scrollTo(0, 0);
@@ -73,6 +125,7 @@
             else KAMAR.push({ id: KAMAR.reduce(function (m, k) { return Math.max(m, k.id); }, 0) + 1, nama: n, jk: j, aktif: a });
             simpanKamar(); reset(); draw(); toast('Kamar disimpan');
         };
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && OPEN) closeRoster(); });
         $('batal').onclick = reset; reset(); draw();
     </script>
 </body>
