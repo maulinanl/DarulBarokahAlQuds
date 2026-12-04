@@ -32,12 +32,7 @@
           </div>
         </div>
         <div class="form-grid">
-          <div><label class="label" for="peran">Peran Akun <i>*</i></label>
-            <div class="field"><span class="fi" data-i="users"></span><select id="peran" class="input">
-                <option value="asatidz">Asatidz (Ustadz/Ustadzah)</option>
-                <option value="wali">Wali Santri</option>
-              </select></div>
-          </div>
+          <input type="hidden" id="peran">
           <div><label class="label" for="nama">Nama Lengkap <i>*</i></label>
             <div class="field"><span class="fi" data-i="user"></span><input id="nama" class="input"
                 placeholder="Masukkan nama lengkap"></div>
@@ -45,7 +40,7 @@
           <div><label class="label" for="wa">Nomor WhatsApp <i>*</i></label>
             <div class="field"><span class="fi" data-i="chat"></span><input id="wa" class="input"
                 placeholder="Contoh: 0812-3456-7890" inputmode="tel"></div>
-            <p class="hint">Dipakai untuk notifikasi hasil verifikasi dan pengingat.</p>
+            <p class="hint">Dipakai untuk mengirim informasi akun dan pengingat.</p>
           </div>
           <div data-role="asatidz"><label class="label" for="email">Email <i>*</i></label>
             <div class="field"><span class="fi" data-i="mail"></span><input id="email" type="email" class="input"
@@ -103,13 +98,9 @@
           </div>
         </div>
         <div class="form-grid">
-          <div id="pwBox"><label class="label" for="pass">Kata Sandi Sementara <i>*</i></label>
-            <div class="pwrow">
-              <div class="field"><span class="fi" data-i="key"></span><input id="pass" class="input"
-                  placeholder="Minimal 8 karakter"></div><button class="btn outline" type="button" id="gen"
-                style="height:42px">Buat Otomatis</button>
-            </div><label class="chk"><input type="checkbox" id="ganti" checked> Wajib ganti kata sandi saat login
-              pertama</label>
+          <div id="pwBox"><label class="label">Kata Sandi</label>
+            <div class="callout">Dibuat otomatis (acak) saat akun disimpan, lalu bisa langsung dikirim lewat WhatsApp.
+              Pengguna wajib menggantinya saat login pertama.</div>
           </div>
           <div><label class="label" for="status">Status Akun <i>*</i></label>
             <div class="field"><span class="fi"><i class="dot"></i></span><select id="status" class="input">
@@ -122,7 +113,7 @@
       </div>
       <div class="form-foot">
         <div class="upd" id="updBox"><button class="btn outline sm2" type="button" id="reset" style="display:none"><span
-              data-i="key"></span> Reset Kata Sandi</button></div>
+              data-i="key"></span> Buat Sandi Baru &amp; Kirim WhatsApp</button></div>
         <div class="form-actions"><a class="btn outline" id="batal" href="pengelolaan-akun.html">Batal</a><button
             class="btn" type="submit"><span data-i="save"></span> Simpan Akun</button></div>
       </div>
@@ -138,7 +129,12 @@
     if (edit) rec = role === 'asatidz' ? asatidzByNiy(id) : waliByNis(id);
     var $ = function (i) { return document.getElementById(i); };
     $('santri').innerHTML = '<option value="">Pilih santri</option>' + SANTRI.filter(function (s) { return (rec && rec.nis === s.nis) || !WALI.some(function (w) { return w.nis === s.nis; }); }).map(function (s) { return '<option value="' + s.nis + '">' + s.nis + ' \u2014 ' + s.nama + '</option>'; }).join('');
-    $('halaqah').innerHTML = '<option value="">Belum ditetapkan / atur nanti</option>' + HALAQAH.filter(function (h) { return !h.niy || (rec && h.niy === rec.niy); }).map(function (h) { var n = h.nama.replace(/</g, '&lt;').replace(/"/g, '&quot;'); return '<option value="' + n + '">' + n + '</option>'; }).join('');
+    /* Semua halaqah ditampilkan; yang sudah diampu asatidz lain tidak bisa dipilih. */
+    function aman(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+    $('halaqah').innerHTML = '<option value="">Belum ditetapkan / atur nanti</option><option value="__baru__">+ Buat halaqah baru untuk asatidz ini</option>' + HALAQAH.map(function (h) {
+      var p = h.niy && !(rec && h.niy === rec.niy) ? asatidzByNiy(h.niy) : null;
+      return '<option value="' + aman(h.nama) + '"' + (p ? ' disabled' : '') + '>' + aman(h.nama) + (p ? ' (diampu ' + aman(p.nama) + ')' : '') + '</option>';
+    }).join('');
     function applyRole() {
       role = $('peran').value;
       document.querySelectorAll('[data-role]').forEach(function (e) { e.style.display = e.dataset.role === role ? '' : 'none'; });
@@ -149,18 +145,26 @@
       $('bSub').textContent = a ? 'Halaqah binaan (Pagi, Siang, Malam) dengan santri tetap' : 'Santri yang dipantau melalui akun wali ini';
       var t = a ? 'asatidz' : 'wali'; $('back').href = $('batal').href = 'pengelolaan-akun.html?tab=' + t;
     }
-    $('peran').value = role; $('peran').onchange = applyRole;
+    $('peran').value = role;
     if (edit && rec) {
-      $('peran').disabled = true; $('pwBox').style.display = 'none'; $('reset').style.display = '';
+      $('pwBox').style.display = 'none'; $('reset').style.display = '';
       $('nama').value = rec.nama; $('wa').value = rec.wa; $('status').value = rec.status === 'Aktif' ? 'Aktif' : 'Nonaktif';
       if (role === 'asatidz') { $('email').value = rec.email; $('niy').value = rec.niy; $('jk').value = rec.jk; $('halaqah').value = rec.halaqah || ''; $('niy').readOnly = true; }
       else { $('santri').value = rec.nis; $('santri').disabled = true; $('hub').value = rec.hub; $('emailw').value = rec.email || ''; }
       $('updBox').insertAdjacentHTML('afterbegin', '<span data-i="hist"></span><span>Terdaftar: ' + tglPendek(role === 'asatidz' ? rec.daftar : rec.aktivasi) + ' \u2022 Oleh: <b>' + (rec.updatedBy || rec.createdBy || 'Administrator') + '</b></span>');
-      $('reset').onclick = function () { toast('Tautan reset kata sandi dikirim lewat WhatsApp (contoh)'); };
+      $('reset').onclick = function () {
+        if (!confirm('Buat kata sandi baru? Kata sandi lama tidak bisa dipakai lagi.')) return;
+        var wali = role === 'wali', key = wali ? rec.nis : rec.niy;
+        tampilAkun({ role: role, nama: rec.nama, id: wali ? rec.nis : rec.email, sandi: buatSandi(role, key), wa: rec.wa, santri: rec.santri });
+      };
       $('updBox').appendChild($('reset'));
     }
     applyRole(); fillIcons();
-    $('gen').onclick = function () { var c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', s = ''; for (var i = 0; i < 10; i++) s += c[Math.floor(Math.random() * c.length)]; $('pass').value = s; $('pass').classList.remove('bad'); };
+    /* Datang dari detail santri: pilih santri dan isi awal dari data orang tua/wali (tetap bisa diubah). */
+    if (!edit && role === 'wali' && qs.get('nis')) {
+      var sp = santriByNis(qs.get('nis'));
+      if (sp && !waliByNis(sp.nis)) { $('santri').value = sp.nis; $('nama').value = sp.wali || ''; $('wa').value = sp.wa || ''; $('hub').value = sp.hub || ''; }
+    }
     function val() {
       var ok = true; document.querySelectorAll('.err').forEach(function (e) { e.remove(); }); document.querySelectorAll('.input.bad').forEach(function (e) { e.classList.remove('bad'); });
       function bad(i, m) { var el = $(i); el.classList.add('bad'); var p = document.createElement('p'); p.className = 'err'; p.textContent = m; var host = el.closest('.pwrow') || el.closest('.field') || el; host.after(p); ok = false; }
@@ -169,6 +173,7 @@
       if (!/^08[\d-]{8,13}$/.test($('wa').value.trim())) bad('wa', 'Nomor WhatsApp tidak valid (awali dengan 08).');
       if (a) {
         if (!/^\S+@\S+\.\S+$/.test($('email').value.trim())) bad('email', 'Email tidak valid.');
+        else if (ASATIDZ.some(function (x) { return x.email.toLowerCase() === $('email').value.trim().toLowerCase() && !(edit && x.niy === rec.niy); })) bad('email', 'Email sudah dipakai asatidz lain.');
         if (!/^\d{6,10}$/.test($('niy').value.trim())) bad('niy', 'NIY harus berupa angka 6\u201310 digit.');
         else if (!edit && ASATIDZ.some(function (x) { return x.niy === $('niy').value.trim(); })) bad('niy', 'NIY sudah terdaftar.');
         if (!$('jk').value) bad('jk', 'Pilih jenis kelamin.');
@@ -178,13 +183,17 @@
         var ew = $('emailw').value.trim();
         if (ew && !/^\S+@\S+\.\S+$/.test(ew)) bad('emailw', 'Format email tidak valid.');
       }
-      if (!edit && $('pass').value.length < 8) bad('pass', 'Kata sandi minimal 8 karakter.');
       return ok;
     }
     $('f').onsubmit = function (e) {
       e.preventDefault(); if (!val()) return;
       if ($('peran').value === 'asatidz') {
         var ny = $('niy').value.trim(), hq = $('halaqah').value;
+        if (hq === '__baru__') {
+          var dasar = 'Halaqah ' + $('nama').value.trim(), n = 2; hq = dasar;
+          while (HALAQAH.some(function (h) { return h.nama.toLowerCase() === hq.toLowerCase(); })) hq = dasar + ' ' + n++;
+          HALAQAH.push({ id: HALAQAH.reduce(function (m, h) { return Math.max(m, h.id); }, 0) + 1, nama: hq, niy: ny, alias: [] });
+        }
         simpanAsatidz({
           niy: ny,
           nama: $('nama').value.trim(),
@@ -206,8 +215,15 @@
           status: $('status').value
         }, !edit);
       }
+      var peran = $('peran').value, tujuan = 'pengelolaan-akun.html?tab=' + peran;
       toast(edit ? 'Perubahan akun disimpan' : 'Akun berhasil dibuat');
-      setTimeout(function () { location.href = 'pengelolaan-akun.html?tab=' + $('peran').value; }, 900);
+      if (edit) { setTimeout(function () { location.href = tujuan; }, 900); return; }
+      this.querySelector('[type=submit]').disabled = true;
+      var wali = peran === 'wali', key = wali ? $('santri').value : $('niy').value.trim();
+      tampilAkun({
+        role: peran, nama: $('nama').value.trim(), id: wali ? key : $('email').value.trim().toLowerCase(), sandi: buatSandi(peran, key),
+        wa: $('wa').value.trim(), santri: wali ? santriByNis(key).nama : '', selesai: function () { location.href = tujuan; }
+      });
     };
 
   </script>

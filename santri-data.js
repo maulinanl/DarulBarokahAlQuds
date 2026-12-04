@@ -30,6 +30,7 @@
     SANTRI.forEach(function (s) {
         var a = AWAL[s.nis];
         if (a) { s.tempatLahir = s.tempatLahir || a[0]; s.kelas = s.kelas || a[1]; s.kamarId = s.kamarId || a[2]; }
+        s.akunAwal = { nama: s.wali, hub: s.hub, wa: s.wa }; // data contoh akun, diambil sebelum kontak diubah
         Object.assign(s, ubahan[s.nis] || {}); delete s.kota;
         var k = KAMAR.filter(function (x) { return x.id === s.kamarId; })[0]; s.kamar = k ? k.nama : 'Belum ada kamar';
     });

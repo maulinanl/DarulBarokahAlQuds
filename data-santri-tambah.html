@@ -107,18 +107,17 @@
                 <div class="section-title">
                     <div class="letter">D</div>
                     <div>
-                        <h3>Kontak Orang Tua / Wali <small style="font-weight:500">(Referensi Pendaftaran &bull;
-                                Opsional)</small></h3>
-                        <p>Hanya sebagai catatan kontak darurat &amp; pembanding saat wali mengajukan aktivasi akun
-                            portal.</p>
+                        <h3>Data Orang Tua / Wali</h3>
+                        <p>Diisi dari data daftar ulang. Akun wali dibuat otomatis saat disimpan, lalu dikirim ke nomor
+                            WhatsApp ini.</p>
                     </div>
                 </div>
                 <div class="form-grid">
-                    <div><label class="label" for="wali">Nama Orang Tua / Wali</label>
+                    <div><label class="label" for="wali">Nama Orang Tua / Wali <i>*</i></label>
                         <div class="field"><span class="fi" data-i="user"></span><input id="wali" class="input"
                                 placeholder="Contoh: Ahmad Subagyo"></div>
                     </div>
-                    <div><label class="label" for="hub">Hubungan Keluarga</label>
+                    <div><label class="label" for="hub">Hubungan Keluarga <i>*</i></label>
                         <select id="hub" class="input plain">
                             <option value="">Pilih hubungan</option>
                             <option>Ayah Kandung</option>
@@ -126,7 +125,7 @@
                             <option>Wali / Kerabat</option>
                         </select>
                     </div>
-                    <div><label class="label" for="wa">Nomor WhatsApp</label>
+                    <div><label class="label" for="wa">Nomor WhatsApp <i>*</i></label>
                         <div class="field"><span class="fi" data-i="chat"></span><input id="wa" class="input"
                                 placeholder="Contoh: 0812-3456-7890" inputmode="tel"></div>
                     </div>
@@ -171,13 +170,15 @@
             if (!document.getElementById('alamat').value.trim()) bad('alamat', 'Alamat domisili wajib diisi.');
             if (!document.getElementById('halaqah').value) bad('halaqah', 'Pilih halaqah asatidz pengampu.');
             var waVal = document.getElementById('wa').value.trim();
-            if (waVal && !/^08[\d-]{8,13}$/.test(waVal)) bad('wa', 'Nomor WhatsApp tidak valid (awali dengan 08).');
+            if (!/^08[\d-]{8,13}$/.test(waVal)) bad('wa', 'Nomor WhatsApp wajib diisi (awali dengan 08).');
+            if (!document.getElementById('wali').value.trim()) bad('wali', 'Nama orang tua / wali wajib diisi.');
+            if (!document.getElementById('hub').value) bad('hub', 'Pilih hubungan keluarga.');
             return ok;
         }
 
         document.getElementById('f').onsubmit = function (e) {
             e.preventDefault(); if (!val()) return;
-            tambahSantriBaru({
+            var baru = {
                 nis: document.getElementById('nis').value.trim(),
                 nama: document.getElementById('nama').value.trim(),
                 jk: document.getElementById('jk').value,
@@ -191,8 +192,13 @@
                 wali: document.getElementById('wali').value.trim(),
                 hub: document.getElementById('hub').value,
                 wa: document.getElementById('wa').value.trim()
-            });
-            toast('Data santri berhasil disimpan'); setTimeout(function () { location.href = 'data-santri.html'; }, 900);
+            };
+            tambahSantriBaru(baru);
+            /* 1 santri = 1 akun wali: dibuat otomatis. Setelah itu profil akun diurus wali sendiri. */
+            this.querySelector('[type=submit]').disabled = true;
+            simpanWali({ nis: baru.nis, nama: baru.wali, hub: baru.hub, wa: baru.wa, email: '', status: 'Aktif' }, true);
+            toast('Data santri dan akun wali dibuat');
+            tampilAkun({ role: 'wali', nama: baru.wali, id: baru.nis, sandi: buatSandi('wali', baru.nis), wa: baru.wa, santri: baru.nama, selesai: function () { location.href = 'data-santri.html'; } });
         };
         fillIcons();
 

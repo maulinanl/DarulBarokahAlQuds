@@ -146,7 +146,7 @@
                     </div>
                     <div class="kv"><span>Kontak WhatsApp</span><b id="ww"></b></div>
                     <div class="kv"><span>Status Akses Aplikasi</span><span id="wst"></span></div>
-                    <div class="kv"><span>Tanggal Aktivasi Akun</span><b id="wakt">-</b></div>
+                    <div class="kv"><span>Tanggal Akun Dibuat</span><b id="wakt">-</b></div>
                     <div class="center" id="wact"></div>
                 </div>
             </div>
@@ -177,18 +177,18 @@
 
         /* ---- Akun Wali & Kontak (single source of truth) ---- */
         var w = waliByNis(S.nis);
-        var wNama = w ? w.nama : (S.wali || 'Belum diisi');
-        var wHub = w ? w.hub : (S.hub || 'Belum ada akun portal');
-        var wWa = w ? w.wa : (S.wa || '-');
-        document.getElementById('i8').textContent = w ? (w.nama + ' (' + w.hub + ')') : (S.wali ? S.wali + ' (' + (S.hub || 'Kontak Pendaftaran') + ')' : 'Belum tercatat');
+        var wNama = w ? w.nama : 'Belum ada akun';
+        var wHub = w ? w.hub : 'Akun belum dibuat';
+        var wWa = w ? w.wa : '-';
+        document.getElementById('i8').textContent = S.wali ? S.wali + ' (' + (S.hub || 'hubungan belum diisi') + ')' + (S.wa ? ' \u2022 ' + S.wa : '') : 'Belum tercatat';
         document.getElementById('wn').textContent = wNama;
         document.getElementById('wh').textContent = wHub;
         document.getElementById('ww').textContent = wWa;
-        document.getElementById('wst').innerHTML = w ? akunChip(w.status) : '<span class="chip st wait">Belum Aktivasi</span>';
+        document.getElementById('wst').innerHTML = w ? akunChip(w.status) : '<span class="chip st wait">Belum Ada Akun</span>';
         document.getElementById('wakt').textContent = w && w.aktivasi ? tglPanjang(w.aktivasi) : '-';
         document.getElementById('wact').innerHTML = w
             ? '<a class="btn sm2" href="pengelolaan-akun-form.html?role=wali&id=' + S.nis + '"><span data-i="edit"></span> Kelola Akun Wali</a>'
-            : '<a class="btn sm2" href="pengelolaan-akun-form.html?role=wali"><span data-i="plus"></span> Buat Akun Wali</a>';
+            : '<a class="btn sm2" href="pengelolaan-akun-form.html?role=wali&nis=' + S.nis + '"><span data-i="plus"></span> Buat Akun Wali</a>';
 
         (function () {
             var a = asatidzByHalaqah(S.halaqah); document.getElementById('rhNow').textContent = a ? a.nama : S.halaqah;

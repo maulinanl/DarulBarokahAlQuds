@@ -3,7 +3,7 @@
    [BACKEND] pembatasan "hanya santri binaan sendiri" WAJIB juga diterapkan di server, bukan hanya di tampilan. */
 window.PORTAL = {
     role: 'asatidz', sesKey: 'asatidzSesi', login: 'index.html?login=ustadz', title: 'Portal Asatidz', roleLabel: 'Asatidz', noProfile: true,
-    deps: [['SANTRI', 'santri-data.js'], ['PENGAJUAN', 'akun-data.js'], ['getKehadiran', 'monitoring-data.js'], ['getPengumuman', 'pengumuman-data.js']],
+    deps: [['SANTRI', 'santri-data.js'], ['ASATIDZ', 'akun-data.js'], ['getKehadiran', 'monitoring-data.js'], ['getPengumuman', 'pengumuman-data.js']],
     nav: [
         ['MENU UTAMA', [['dashboard', 'Dashboard', 'asatidz-dashboard.html', 'dashboard'], ['santri', 'Santri Binaan', 'asatidz-santri.html', 'santri']]],
         ['MONITORING HALAQAH', [['kehadiran', 'Kehadiran', 'asatidz-kehadiran.html', 'hadir'], ['setoran', 'Setoran Hafalan', 'asatidz-setoran.html', 'quran']]],

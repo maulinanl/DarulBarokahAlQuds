@@ -22,8 +22,6 @@
                 <p>Kelola informasi, kredensial, dan status hak akses akun pengguna portal (Ustadz/Ustadzah dan Wali
                     Santri).</p>
             </div>
-            <a class="btn" href="pengajuan-aktivasi.html"><span data-i="usercheck"></span> Verifikasi <span class="cnt"
-                    id="vcnt"></span></a>
         </div>
         <div class="stats">
             <div class="stat wide c4">
@@ -39,8 +37,8 @@
                 <div class="ico" data-i="shield"></div>
             </div>
             <div class="stat wide c4">
-                <div><small>MENUNGGU VERIFIKASI</small>
-                    <div class="num"><strong id="stWait">0</strong></div><em>Pengajuan verifikasi</em>
+                <div><small>SANTRI BELUM PUNYA AKUN WALI</small>
+                    <div class="num"><strong id="stWait">0</strong></div><em>Buat lewat tombol Tambah Wali</em>
                 </div>
                 <div class="ico" data-i="hourglass"></div>
             </div>
@@ -78,7 +76,6 @@
                         <option value="">Semua Status</option>
                         <option>Aktif</option>
                         <option>Nonaktif</option>
-                        <option>Menunggu</option>
                     </select></label>
                 <button class="pill" id="reset" type="button"><span data-i="reset"></span>Reset Filter</button>
                 <span class="pill" id="count"></span>
@@ -128,7 +125,7 @@
             },
             wali: {
                 unit: 'wali santri', ph: 'Cari nama wali, nama santri, atau NIS...', add: ['Tambah Wali', 'pengelolaan-akun-form.html?role=wali'],
-                head: [['No.', '', 60], ['Nama Wali Santri', 'l'], ['Santri Terkait', 'l'], ['No. WhatsApp', ''], ['Status Akses', ''], ['Tanggal Aktivasi', ''], ['Aksi', '', 70]],
+                head: [['No.', '', 60], ['Nama Wali Santri', 'l'], ['Santri Terkait', 'l'], ['No. WhatsApp', ''], ['Status Akses', ''], ['Tanggal Dibuat', ''], ['Aksi', '', 70]],
                 rows: function () {
                     return WALI.map(function (w) {
                         var e = 'pengelolaan-akun-form.html?role=wali&id=' + w.nis;
@@ -195,8 +192,7 @@
         document.getElementById('q').oninput = function () { page = 1; draw(); };
         document.getElementById('st').onchange = function () { page = 1; draw(); };
         document.getElementById('reset').onclick = function () { document.getElementById('q').value = ''; document.getElementById('st').value = ''; page = 1; draw(); };
-        var wait = getPengajuan().filter(function (p) { return p.status === 'Menunggu Verifikasi'; }).length;
-        document.getElementById('vcnt').textContent = wait; document.getElementById('stWait').textContent = wait;
+        document.getElementById('stWait').textContent = SANTRI.filter(function (s) { return s.status === 'Aktif' && !waliByNis(s.nis); }).length;
         draw();
 
     </script>

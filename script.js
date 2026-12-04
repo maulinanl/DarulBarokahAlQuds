@@ -14,7 +14,6 @@ document.addEventListener('DOMContentLoaded', function () {
   const passwordInput = document.getElementById('passwordInput');
   const loginForm = document.getElementById('loginForm');
   const backToTop = document.getElementById('backToTop');
-  const activationLink = document.getElementById('activationLink');
 
   /* -------------------------------------------------------------------
      1. CAROUSEL SLIDER HALUS (FASILITAS & CERITA ALUMNI)
@@ -286,8 +285,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function switchRole(role) {
     activeRole = role;
-    activationLink.href = 'aktivasi.html?role=wali';
-    activationLink.style.display = role === 'wali' ? '' : 'none'; // asatidz dibuatkan akun oleh admin
     redirectStatusBox.classList.add('hidden');
     identifierInput.value = '';
     passwordInput.value = '';
@@ -416,7 +413,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 
-  // Buka modal login jika datang dari halaman aktivasi (index.html?login=wali / ustadz)
+  // Buka modal login jika alamatnya memuat index.html?login=wali / ustadz
   const loginParam = new URLSearchParams(window.location.search).get('login');
   if (loginParam) {
     switchRole(loginParam === 'ustadz' ? 'ustadz' : 'wali');

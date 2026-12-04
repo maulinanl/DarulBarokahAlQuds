@@ -85,11 +85,10 @@
             </div>
         </div>
     </main>
-    
+
     <script src="santri-data.js"></script>
     <script src="akun-data.js"></script>
     <script src="dashboard.js"></script>
-    <script src="santri-db.js"></script>
     <script>
 
         var P = 5, page = 1;
@@ -122,9 +121,7 @@
         document.getElementById('q').oninput = function () { page = 1; draw(); };
         document.getElementById('st').onchange = function () { page = 1; draw(); };
         document.getElementById('reset').onclick = function () { document.getElementById('q').value = ''; document.getElementById('st').value = ''; page = 1; draw(); };
-        muatSantri().then(function () { ringkasan(); draw(); }).catch(function (e) {
-            console.error(e); document.getElementById('rows').innerHTML = '<tr><td colspan="8">Gagal memuat data: ' + esc(e.message) + '</td></tr>';
-        });
+        ringkasan(); draw();
 
     </script>
 </body>

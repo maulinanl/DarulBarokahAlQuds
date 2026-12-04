@@ -75,10 +75,10 @@ svg.i {
     z-index: 20;
     display: flex;
     flex-direction: column;
-    height: auto;
-    max-height: 783px;
-    min-height: 783px;
-    border-bottom-right-radius: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .main {
@@ -936,6 +936,7 @@ table.tbl {
     .sidebar {
         position: static;
         width: 100%;
+        height: auto;
         min-height: 0;
         max-height: none;
     }
@@ -4154,5 +4155,155 @@ button.edit-btn {
 @media (max-width: 520px) {
     .modal .info-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* Sidebar mengikuti tinggi layar; bila layar pendek, isinya bisa digulir (tidak gepeng) */
+.sidebar>* {
+    flex-shrink: 0;
+}
+
+/* Pop-up "Akun siap dikirim" */
+.akm {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    padding: 16px;
+    overflow-y: auto;
+    background: rgba(10, 35, 24, .55);
+    backdrop-filter: blur(3px);
+}
+
+.akm-box {
+    margin: auto;
+    width: 100%;
+    max-width: 400px;
+    background: #fff;
+    border-radius: 20px;
+    padding: 28px 24px 20px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .25);
+    animation: akm-in .25s ease;
+}
+
+.akm-ok {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #e3f1ea;
+    color: var(--c-primary);
+}
+
+.akm-ok svg {
+    width: 28px;
+    height: 28px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.akm h3 {
+    font-size: 18px;
+    color: var(--c-primary);
+}
+
+.akm-sub {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--c-muted);
+    overflow-wrap: anywhere;
+}
+
+.akm dl {
+    margin: 18px 0 0;
+    text-align: left;
+    border: 1px solid #dcebe3;
+    border-radius: 14px;
+    background: #f5faf7;
+}
+
+.akm dl div {
+    padding: 11px 16px;
+}
+
+.akm dl div+div {
+    border-top: 1px solid #dcebe3;
+}
+
+.akm dt {
+    font-size: 11.5px;
+    color: var(--c-muted);
+}
+
+.akm dd {
+    margin: 2px 0 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.akm dd.sandi {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 20px;
+    letter-spacing: .08em;
+    color: var(--c-primary);
+}
+
+.akm-note {
+    margin: 12px 0 16px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: #fff6dd;
+    color: #7a5a00;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.akm .btn {
+    width: 100%;
+    justify-content: center;
+}
+
+.akm .akm-wa {
+    background: #1faa53;
+    border-color: #1faa53;
+    color: #fff;
+    gap: 8px;
+}
+
+.akm .akm-wa:hover {
+    background: #188f45;
+}
+
+.akm-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.akm-link {
+    border: 0;
+    background: none;
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--c-muted);
+    border-radius: 10px;
+}
+
+.akm-link:hover {
+    background: #eef5f1;
+}
+
+@keyframes akm-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(.98);
     }
 }

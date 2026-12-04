@@ -31,7 +31,9 @@
                         <option value="">Pilih</option>
                         <option value="L">Putra</option>
                         <option value="P">Putri</option>
-                    </select></div>
+                    </select>
+                    <p class="hint" id="jkHint"></p>
+                </div>
                 <div><label class="label" for="st">Status</label><select id="st" class="input plain">
                         <option value="1">Aktif</option>
                         <option value="0">Nonaktif</option>
@@ -55,9 +57,9 @@
         var $ = function (i) { return document.getElementById(i); }, edit = 0, OPEN = 0;
         function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
         function gagal(m) { $('msg').innerHTML = '<div class="callout fail">' + m + '</div>'; }
-        function terisi(id) { return SANTRI.some(function (s) { return s.kamarId === id; }); }
+        /* Peruntukan hanya terkunci selama ada santri AKTIF di kamar. */
         function penghuni(id) { return SANTRI.filter(function (s) { return s.kamarId === id && s.status === 'Aktif'; }).sort(function (a, b) { return a.nama.localeCompare(b.nama); }); }
-        function reset() { edit = 0; $('f').reset(); $('jk').disabled = false; $('msg').innerHTML = ''; $('ft').textContent = 'Tambah Kamar'; }
+        function reset() { edit = 0; $('f').reset(); $('jk').disabled = false; $('jkHint').textContent = ''; $('msg').innerHTML = ''; $('ft').textContent = 'Tambah Kamar'; }
         function draw() {
             $('head').innerHTML = '<tr><th>Nama Kamar</th><th>Peruntukan</th><th>Terisi (Rincian)</th><th>Status</th><th>Aksi</th></tr>';
             $('rows').innerHTML = KAMAR.map(function (k) {
@@ -114,7 +116,7 @@
             var rb = e.target.closest('[data-roster]'); if (rb) return openRoster(+rb.dataset.roster);
             var b = e.target.closest('[data-id]'); if (!b) return; reset();
             var k = KAMAR.filter(function (x) { return x.id === +b.dataset.id; })[0]; edit = k.id;
-            $('ft').textContent = 'Ubah Kamar'; $('nama').value = k.nama; $('jk').value = k.jk; $('jk').disabled = terisi(k.id); $('st').value = k.aktif ? '1' : '0'; scrollTo(0, 0);
+            $('ft').textContent = 'Ubah Kamar'; $('nama').value = k.nama; $('jk').value = k.jk; $('jk').disabled = isiKamar(k.id) > 0; $('jkHint').textContent = isiKamar(k.id) ? 'Terkunci karena masih ada ' + isiKamar(k.id) + ' santri aktif. Pindahkan dulu lewat tombol jumlah santri di tabel.' : ''; $('st').value = k.aktif ? '1' : '0'; scrollTo(0, 0);
         };
         $('f').onsubmit = function (e) {
             e.preventDefault(); var n = $('nama').value.trim(), j = $('jk').value, a = $('st').value === '1';

@@ -81,6 +81,7 @@
         if (baru.length < 8) return { ok: false, pesan: 'Kata sandi baru minimal 8 karakter.' };
         if (!/[A-Za-z]/.test(baru) || !/\d/.test(baru)) return { ok: false, pesan: 'Kata sandi baru harus mengandung huruf dan angka.' };
         if (baru === lama) return { ok: false, pesan: 'Kata sandi baru tidak boleh sama dengan yang lama.' };
-        var o = read(PASS_OV) || {}; o[role + ':' + id] = baru; write(PASS_OV, o); return { ok: true };
+        var o = read(PASS_OV) || {}; o[role + ':' + id] = baru; write(PASS_OV, o);
+        var s = read('sandiSementara') || {}; delete s[role + ':' + id]; write('sandiSementara', s); return { ok: true };
     };
 })();

@@ -17,6 +17,12 @@ function myPb() { return getPembelajaran().filter(function (r) { return r.nis ==
 function setoranText(r) { return 'Surah ' + surahNama(r.surah) + ' \u2022 Ayat ' + r.a1 + '-' + r.a2; }
 function terbit() { return getPengumuman().filter(function (p) { return p.status === 'Terbit'; }).sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; }); }
 
+/* Kata sandi sementara dari admin WAJIB diganti dulu. [BACKEND] cek juga di server. */
+(function () {
+    var t = {}; try { t = JSON.parse(localStorage.getItem('sandiSementara') || '{}'); } catch (e) { }
+    if (t['wali:' + ME.nis] && !/-profil\.html/.test(location.pathname)) location.replace('wali-profil.html');
+})();
+
 /* Pengingat keamanan: selama kata sandi awal belum diganti, tampilkan ajakan di semua halaman (kecuali Profil). Bisa ditutup untuk sesi ini. */
 (function () {
     var o = {}; try { o = JSON.parse(localStorage.getItem('passOverride') || '{}'); } catch (e) { }

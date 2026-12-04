@@ -3,7 +3,7 @@
    [BACKEND] pembatasan "hanya santri sendiri" WAJIB juga diterapkan di server, bukan hanya di tampilan. */
 window.PORTAL = {
     role: 'wali', sesKey: 'waliSesi', login: 'index.html?login=wali', title: 'Portal Wali Santri', roleLabel: 'Wali Santri', noProfile: true,
-    deps: [['SANTRI', 'santri-data.js'], ['PENGAJUAN', 'akun-data.js'], ['getKehadiran', 'monitoring-data.js'], ['getPembayaran', 'pembayaran-data.js'], ['getPengumuman', 'pengumuman-data.js']],
+    deps: [['SANTRI', 'santri-data.js'], ['ASATIDZ', 'akun-data.js'], ['getKehadiran', 'monitoring-data.js'], ['getPembayaran', 'pembayaran-data.js'], ['getPengumuman', 'pengumuman-data.js']],
     nav: [
         ['MENU UTAMA', [['dashboard', 'Dashboard', 'wali-dashboard.html', 'dashboard']]],
         ['PERKEMBANGAN SANTRI', [['kehadiran', 'Kehadiran', 'wali-kehadiran.html', 'hadir'], ['hafalan', 'Hafalan Al-Qur\'an', 'wali-hafalan.html', 'quran']]],

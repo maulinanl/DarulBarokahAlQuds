@@ -33,26 +33,36 @@
                 <div class="info-row"><span>Halaqah / Asatidz</span><b id="i6"></b></div>
             </div>
         </div>
-        <div class="callout" style="margin-top:16px">Satu akun untuk satu santri. Jika Anda memiliki anak lain di
-            pondok, ajukan akun terpisah untuk anak tersebut melalui
-            <a href="aktivasi.html" style="font-weight:700;text-decoration:underline">halaman aktivasi</a> dengan data
-            anak tersebut, lalu masuk dengan NIS anak tersebut.
-        </div>
+        <div class="callout" style="margin-top:16px">Satu akun untuk satu santri. Anak lain di pondok punya akun
+            sendiri; hubungi administrator pondok.</div>
         <div class="card" style="margin-top:16px">
-            <h3 class="t">Nomor WhatsApp</h3>
-            <p style="font-size:12.5px;margin:4px 0 12px">Dipakai pondok untuk menghubungi Anda. Data lain diubah oleh
-                administrator.</p>
+            <h3 class="t">Profil Saya</h3>
+            <p style="font-size:12.5px;margin:4px 0 12px">Informasi akun Anda. Data santri diubah oleh administrator.
+            </p>
             <form id="waForm" novalidate>
+                <div style="display:grid;gap:12px;max-width:416px;margin-bottom:12px">
+                    <div><label class="label" for="pnama">Nama Wali <i>*</i></label><input id="pnama"
+                            class="input plain"></div>
+                    <div><label class="label" for="phub">Hubungan dengan Santri <i>*</i></label><select id="phub"
+                            class="input plain">
+                            <option>Ayah Kandung</option>
+                            <option>Ibu Kandung</option>
+                            <option>Wali / Kerabat</option>
+                        </select></div>
+                    <div><label class="label" for="pemail">Email</label><input id="pemail" type="email"
+                            class="input plain" placeholder="Opsional"></div>
+                </div>
                 <div style="max-width:416px"><label class="label" for="wa">No. WhatsApp <i>*</i></label>
                     <input id="wa" class="input plain" inputmode="tel" placeholder="Contoh: 081234567890">
                 </div>
                 <div id="waMsg" style="margin-top:12px"></div>
                 <div class="form-actions" style="justify-content:flex-start;margin-top:14px"><button class="btn"
-                        type="submit"><span data-i="save"></span> Simpan Nomor</button></div>
+                        type="submit"><span data-i="save"></span> Simpan Profil</button></div>
             </form>
         </div>
         <div class="card" style="margin-top:16px">
             <h3 class="t">Ganti Kata Sandi</h3>
+            <div id="wajib"></div>
             <p style="font-size:12.5px;margin:4px 0 12px">Minimal 8 karakter, memuat huruf dan angka, dan tidak dipakai
                 di tempat lain.</p>
             <form id="pwForm" novalidate>
@@ -84,7 +94,19 @@
     <script src="portal-profil.js"></script>
     <script>
         $('i1').textContent = ME.nama; $('i2').textContent = ME.hub; $('i3').textContent = S.nama; $('i4').textContent = S.nis; $('i5').textContent = S.kamar; $('i6').textContent = AS ? AS.nama : S.halaqah;
-        initProfil({ role: 'wali', id: ME.nis, wa: ME.wa }); fillIcons();
+        $('pnama').value = ME.nama; $('phub').value = ME.hub; $('pemail').value = ME.email || '';
+        initProfil({
+            role: 'wali', id: ME.nis, wa: ME.wa,
+            periksa: function () {
+                if (!$('pnama').value.trim()) return 'Nama wali wajib diisi.';
+                var e = $('pemail').value.trim(); if (e && !/^\S+@\S+\.\S+$/.test(e)) return 'Format email tidak valid.';
+            },
+            simpan: function (wa) {
+                simpanWali({ nis: ME.nis, nama: $('pnama').value.trim(), hub: $('phub').value, email: $('pemail').value.trim().toLowerCase(), wa: wa }, false);
+                $('i1').textContent = $('pnama').value.trim(); $('i2').textContent = $('phub').value;
+            }
+        });
+        fillIcons();
     </script>
 </body>
 

@@ -177,7 +177,7 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDD(); });
 
     /* notifikasi dihitung dari data contoh; skrip data dimuat otomatis bila halaman belum memuatnya */
-    var DEPS = P0 && P0.deps ? P0.deps : [['SANTRI', 'santri-data.js'], ['PENGAJUAN', 'akun-data.js'], ['getKehadiran', 'monitoring-data.js'], ['getPembayaran', 'pembayaran-data.js'], ['getPengumuman', 'pengumuman-data.js']];
+    var DEPS = P0 && P0.deps ? P0.deps : [['SANTRI', 'santri-data.js'], ['ASATIDZ', 'akun-data.js'], ['getKehadiran', 'monitoring-data.js'], ['getPembayaran', 'pembayaran-data.js'], ['getPengumuman', 'pengumuman-data.js']];
     function loadDeps(cb) {
         var i = 0;
         (function next() {
@@ -191,7 +191,6 @@
     function notifs() {
         if (P0 && P0.notifs) { try { return P0.notifs(); } catch (e) { return []; } }
         var out = [];
-        try { var pj = getPengajuan().filter(function (p) { return p.status === 'Menunggu Verifikasi'; }).length; if (pj) out.push({ k: 'pj' + pj, ic: 'hourglass', t: pj + ' pengajuan aktivasi menunggu verifikasi', s: 'Tinjau dan setujui atau tolak pengajuan', h: 'pengajuan-aktivasi.html' }); } catch (e) { }
         try { var tg = getPembayaran().filter(function (r) { return statusBayar(r) === 'Menunggak'; }).length; if (tg) out.push({ k: 'tg' + tg, ic: 'bayar', t: tg + ' tagihan SPP menunggak', s: 'Tagihan bulan lalu belum lunas', h: 'pembayaran.html' }); } catch (e) { }
         try { var af = getKehadiran().filter(function (r) { return r.tgl === todayIso() && r.status === 'Alfa'; }).length; if (af) out.push({ k: 'af' + af + todayIso(), ic: 'warn', t: af + ' santri alfa hari ini', s: 'Lihat rekap kehadiran hari ini', h: 'kehadiran.html' }); } catch (e) { }
         try { var dr = getPengumuman().filter(function (r) { return r.status === 'Draft'; }).length; if (dr) out.push({ k: 'dr' + dr, ic: 'umum', t: dr + ' pengumuman masih draft', s: 'Terbitkan agar dibaca penerima', h: 'pengumuman.html' }); } catch (e) { }
