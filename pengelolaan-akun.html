@@ -68,7 +68,6 @@
                     <button data-t="wali" role="tab"><span data-i="users"></span>Wali Santri<b class="n"
                             id="n-wali"></b></button>
                 </div>
-                <p class="tab-note" id="tabNote"></p>
             </div>
             <div class="toolbar2">
                 <div class="search"><span class="fi" data-i="search"></span><input id="q" class="input"></div>
@@ -100,10 +99,6 @@
         function $(i) { return document.getElementById(i); }
         function st(r) { return r.akun.ref_status_akun.kode === 'aktif' ? 'Aktif' : 'Nonaktif'; }
         function chip(s) { return '<span class="chip st' + (s === 'Nonaktif' ? ' off' : '') + '">' + s + '</span>'; }
-        var NOTE = {
-            asatidz: 'Akun Ustadz/Ustadzah untuk mengakses Portal Asatidz. Penempatan santri per halaqah dikelola di menu Kelola Halaqah.',
-            wali: 'Satu akun wali terhubung ke satu santri (login memakai NIS santri).'
-        };
         var CFG = {
             asatidz: {
                 unit: 'asatidz', ph: 'Cari nama, NIY, atau email asatidz...', add: ['Tambah Asatidz', 'pengelolaan-akun-form.html?role=asatidz'],
@@ -165,7 +160,6 @@
             $('pages').innerHTML = b;
             document.querySelectorAll('#tabs button').forEach(function (t) { t.classList.toggle('on', t.dataset.t === TAB); t.setAttribute('aria-selected', t.dataset.t === TAB); });
             $('n-asatidz').textContent = AS.length; $('n-wali').textContent = WL.length;
-            $('tabNote').textContent = NOTE[TAB];
             var semua = AS.concat(WL).map(st);
             $('stTot').textContent = semua.length;
             $('stAkt').textContent = semua.filter(function (x) { return x === 'Aktif'; }).length;

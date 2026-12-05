@@ -74,7 +74,7 @@
         <div class="form-grid">
           <div data-role="asatidz"><label class="label" for="halaqah">Halaqah Binaan <small>(opsional, bisa diatur di
                 Kelola Halaqah)</small></label><select id="halaqah" class="input plain">
-              <option value="">Belum ditetapkan / atur nanti</option>
+              <option value="">Terapkan Nanti</option>
             </select></div>
           <div data-role="wali"><label class="label" for="santri">Santri Terkait <i>*</i></label><select id="santri"
               class="input plain"></select>
@@ -157,7 +157,7 @@
       }
       $('santri').innerHTML = '<option value="">Pilih santri</option>' + SANTRIS.filter(function (s) { return (rec && rec.santri_id === s.id) || punya.indexOf(s.id) < 0; }).map(function (s) { return '<option value="' + s.id + '">' + esc(s.nis) + ' — ' + esc(s.nama) + '</option>'; }).join('');
       /* Semua halaqah ditampilkan; yang sudah diampu asatidz lain tidak bisa dipilih. */
-      $('halaqah').innerHTML = '<option value="">Belum ditetapkan / atur nanti</option>' + (edit ? '' : '<option value="baru">+ Buat halaqah baru untuk asatidz ini</option>') + HQ.map(function (h) {
+      $('halaqah').innerHTML = '<option value="">Terapkan Nanti</option>' + (edit ? '' : '<option value="baru">Buat Halaqah Baru untuk Asatidz Ini</option>') + HQ.map(function (h) {
         var lain = h.asatidz_id && !(rec && h.asatidz_id === rec.id);
         return '<option value="' + h.id + '"' + (lain ? ' disabled' : '') + '>' + esc(h.nama) + (lain ? ' (diampu ' + esc(h.asatidz.nama) + ')' : '') + '</option>';
       }).join('');
