@@ -107,10 +107,38 @@
             </div>
         </form>
 
-        <div class="card" style="margin-top:16px">
+        <form class="card" id="fr" novalidate style="margin-top:16px">
             <div class="section">
                 <div class="section-title">
                     <div class="letter">C</div>
+                    <div>
+                        <h3>Rekening Pembayaran</h3>
+                        <p>Ditampilkan kepada wali dan di cetakan tagihan</p>
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div><label class="label" for="bank">Nama Bank</label>
+                        <div class="field"><input id="bank" class="input" maxlength="60"></div>
+                    </div>
+                    <div><label class="label" for="norek">Nomor Rekening</label>
+                        <div class="field"><input id="norek" class="input" maxlength="40" inputmode="numeric"></div>
+                    </div>
+                    <div class="full" style="max-width:416px"><label class="label" for="an">Atas Nama</label>
+                        <div class="field"><input id="an" class="input" maxlength="100"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="form-foot">
+                <div class="upd"></div>
+                <div class="form-actions"><button class="btn" type="submit" disabled><span data-i="save"></span> Simpan
+                        Rekening</button></div>
+            </div>
+        </form>
+
+        <div class="card" style="margin-top:16px">
+            <div class="section">
+                <div class="section-title">
+                    <div class="letter">D</div>
                     <div>
                         <h3>Tampilan &amp; Notifikasi</h3>
                         <p>Atur ulang preferensi yang tersimpan di browser ini</p>
@@ -146,6 +174,22 @@
             var a = await DB.q(sb.from('admin').select('nama,jabatan,email,no_wa').eq('akun_id', UID).single());
             saveProfil({ nama: a.nama, jabatan: a.jabatan, email: a.email, hp: a.no_wa }); paint();
         }).catch(function (er) { alert('Gagal memuat profil: ' + er.message); });
+        DB.siap().then(async function () {
+            var r = await DB.q(sb.from('pengaturan').select('nama_bank,no_rekening,atas_nama').eq('id', 1).single());
+            $('bank').value = r.nama_bank || ''; $('norek').value = r.no_rekening || ''; $('an').value = r.atas_nama || '';
+            $('fr').querySelector('[type=submit]').disabled = false;
+        }).catch(function (er) { alert('Gagal memuat rekening: ' + er.message); });
+        $('fr').onsubmit = function (e) {
+            e.preventDefault(); clearErr($('fr'));
+            var b = $('bank').value.trim(), no = $('norek').value.trim(), an = $('an').value.trim();
+            if (no && !/^[0-9][0-9 \-]{4,}$/.test(no)) return bad('norek', 'Nomor rekening hanya angka, minimal 5 digit.');
+            if (!b !== !no) return bad(b ? 'norek' : 'bank', 'Nama bank dan nomor rekening diisi bersamaan.');
+            var tombol = this.querySelector('[type=submit]'); tombol.disabled = true;
+            DB.q(sb.from('pengaturan').update({ nama_bank: b || null, no_rekening: no || null, atas_nama: an || null }).eq('id', 1).select('id'))
+                .then(function (h) { if (!h.length) throw new Error('Pengaturan tidak bisa diubah.'); toast('Rekening berhasil disimpan'); })
+                .catch(function (er) { alert('Gagal menyimpan: ' + er.message); })
+                .then(function () { tombol.disabled = false; });
+        };
         $('batalP').onclick = function () { clearErr($('fp')); paint(); toast('Perubahan dibatalkan'); };
         $('fp').onsubmit = function (e) {
             e.preventDefault(); clearErr($('fp')); var ok = true, n = $('nama').value.trim(), j = $('jab').value.trim(), hp = $('hp').value.trim();

@@ -6,6 +6,39 @@
         location.replace(P.login);
         return new Promise(function () { });
     }
+    /* Isi lonceng, dihitung dari data yang ada (RLS membatasi ke santri yang berhak). */
+    async function notifikasi() {
+        var kini = new Date(), hari = kini.toLocaleDateString('en-CA'), list = [];
+        var batas = new Date(kini - 6 * 864e5).toLocaleDateString('en-CA');
+        if (P.role === 'asatidz') {
+            var d = await Promise.all([
+                DB.q(sb.from('santri').select('id,ref_status_santri!inner(kode)').eq('ref_status_santri.kode', 'aktif')),
+                DB.q(sb.from('ref_sesi').select('id,kode,jam_mulai')),
+                DB.q(sb.from('kehadiran').select('santri_id,sesi_id').eq('tanggal', hari))
+            ]);
+            var jam = kini.toTimeString().slice(0, 5), aktif = {};
+            d[0].forEach(function (x) { aktif[x.id] = 1; });
+            d[1].forEach(function (sesi) {
+                if (String(sesi.jam_mulai).slice(0, 5) > jam) return;
+                var isi = d[2].filter(function (k) { return k.sesi_id === sesi.id && aktif[k.santri_id]; }).length, kurang = d[0].length - isi;
+                if (kurang > 0) list.push({ k: 'kh:' + hari + ':' + sesi.kode, t: 'Kehadiran halaqah ' + sesi.kode + ' belum lengkap', s: kurang + ' santri belum dicatat hari ini', h: 'asatidz-kehadiran.html', ic: 'hadir' });
+            });
+        } else {
+            var tg = await DB.q(sb.from('tagihan').select('id,periode,nominal').is('tanggal_bayar', null).order('periode'));
+            tg.forEach(function (r) {
+                var bln = new Date(r.periode + 'T00:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+                list.push({ k: 'tg:' + r.id, t: 'SPP ' + bln + ' belum dibayar', s: 'Rp ' + Number(r.nominal).toLocaleString('id-ID'), h: 'wali-pembayaran.html', ic: 'bayar' });
+            });
+        }
+        var pg = await DB.q(sb.from('pengumuman').select('id,judul,tanggal,ref_status_pengumuman!inner(kode)').eq('ref_status_pengumuman.kode', 'terbit').gte('tanggal', batas).order('tanggal', { ascending: false }));
+        pg.forEach(function (r) { list.push({ k: 'pg:' + r.id, t: 'Pengumuman baru', s: r.judul, h: P.role + '-pengumuman.html', ic: 'umum' }); });
+        /* Kalau tabel notif_dibaca belum dibuat, lonceng tetap tampil (semua dianggap belum dibaca). */
+        var sudah = list.length ? await sb.from('notif_dibaca').select('kunci').in('kunci', list.map(function (n) { return n.k; })) : { data: [] };
+        window.setNotif(list, (sudah.data || []).map(function (x) { return x.kunci; }), function (keys) {
+            return sb.from('notif_dibaca').upsert(keys.map(function (k) { return { kunci: k }; }), { onConflict: 'akun_id,kunci' })
+                .then(function (h) { if (h.error) console.warn('Tanda dibaca gagal disimpan:', h.error.message); });
+        });
+    }
     window.Portal = {
         /* Periksa sesi, status akun, dan kewajiban ganti sandi. Mengembalikan { akunId, saya, sesi }. */
         mulai: async function () {
@@ -17,6 +50,7 @@
             if (!a || a.ref_peran.kode !== P.role || a.ref_status_akun.kode !== 'aktif') { await sb.auth.signOut(); return keluar(); }
             if (a.wajib_ganti_sandi) { location.replace('ganti-sandi.html?peran=' + P.role); return new Promise(function () { }); }
             var saya = await DB.q(sb.from(P.role).select('*').eq('akun_id', id).single());
+            notifikasi().catch(function (er) { console.warn('Notifikasi gagal dimuat:', er.message); });
             return { akunId: id, saya: saya, email: r.data.session.user.email };
         },
         /* Untuk halaman yang datanya belum tersambung. */

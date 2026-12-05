@@ -1,19 +1,11 @@
 /* Autentikasi. Admin, asatidz, dan wali memakai Supabase (butuh supabase-config.js).
    Kunci sesi 'adminSesi' juga dibaca oleh pengecekan di dashboard.js. */
 (function () {
-    var KEY = 'adminSesi', FAIL = 'loginGagal', TTL = 8 * 60 * 60 * 1000, MAX = 5, LOCK = 60 * 1000;
+    var KEY = 'adminSesi', TTL = 8 * 60 * 60 * 1000;
     function read(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
     function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
 
-    /* Akun asatidz CONTOH: dibuat dari data ASATIDZ (akun-data.js) dengan kata sandi demo yang sama.
-       [BACKEND] HAPUS; kata sandi tidak boleh ada di kode. */
-    var KEYA = 'asatidzSesi', FAILA = 'loginGagalAsatidz', PASS_DEMO = 'Asatidz12345';
-    var KEYW = 'waliSesi', FAILW = 'loginGagalWali', PASS_WALI = 'Wali12345', PASS_OV = 'passOverride';
-    /* Kata sandi yang diganti pengguna disimpan sementara di sini. [BACKEND] HAPUS; ganti dengan POST /auth/password */
-    function passNow(role, id, demo) { var o = read(PASS_OV) || {}; return o[role + ':' + id] || demo; }
-
     window.Auth = {
-        /* [BACKEND] ganti dengan GET /auth/me (cookie sesi HttpOnly); kembalikan user atau null */
         getUser: function () { var s = read(KEY); return s && s.exp > Date.now() && s.user && s.user.role === 'admin' ? s.user : null; },
         cekSesi: function () { return !!this.getUser(); },
         /* Login admin lewat Supabase. Peran dan status akun dibaca dari tabel akun (dijaga RLS).

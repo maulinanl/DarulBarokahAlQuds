@@ -117,6 +117,11 @@
             $('hs').textContent = 'Memantau perkembangan ' + s.nama + ' (NIS ' + s.nis + ').';
             await Portal.pengumuman();
             await Portal.ringkas();
+            var sejak = new Date(Date.now() - 29 * 864e5).toLocaleDateString('en-CA');
+            var kh = await DB.q(sb.from('kehadiran').select('ref_status_kehadiran(kode)').eq('santri_id', p.saya.santri_id).gte('tanggal', sejak));
+            var hadir = kh.filter(function (r) { return r.ref_status_kehadiran.kode === 'hadir'; }).length;
+            $('sKh').textContent = kh.length ? Math.round(hadir * 100 / kh.length) + '%' : '-';
+            $('sKhEm').textContent = kh.length ? hadir + ' dari ' + kh.length + ' sesi hadir' : 'Belum ada data';
             Portal.kosong('prog', 'Belum ada data hafalan.'); var tg = await DB.q(sb.from('tagihan').select('periode,nominal,tanggal_bayar').order('periode'));
             var rp = function (n) { return 'Rp ' + Number(n).toLocaleString('id-ID'); }, kini = new Date().toLocaleDateString('en-CA').slice(0, 7);
             var blm = tg.filter(function (r) { return !r.tanggal_bayar; }), tot = blm.reduce(function (t, r) { return t + r.nominal; }, 0);

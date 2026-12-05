@@ -1,12 +1,10 @@
-/* Data & fungsi bersama modul Monitoring (Kehadiran + Pembelajaran Al-Qur'an).
-   Tersimpan di localStorage browser (contoh). Ganti dengan pemanggilan API backend nanti. */
+/* Daftar surah dan fungsi tampilan Kehadiran + Pembelajaran Al-Qur'an.
+   Baca/simpan data ada di monitoring-supabase.js. */
 (function () {
     var pad = function (n) { return String(n).padStart(2, '0'); };
     window.isoOf = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
     window.todayIso = function () { return isoOf(new Date()); };
     window.addDays = function (iso, n) { var d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return isoOf(d); };
-    function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
-
     /* ---------- Kegiatan ---------- */
     window.KEGIATAN = [
         { id: 'pagi', nama: 'Halaqah Pagi' },
@@ -56,53 +54,6 @@
     window.SURAH = N.map(function (n, i) { return [n, A[i], J[i]]; });
     window.surahNama = function (no) { return SURAH[no - 1] ? SURAH[no - 1][0] : '-'; };
 
-    /* ---------- Penyimpanan ---------- */
-    function load(key, seed) { try { var v = localStorage.getItem(key); if (v) return JSON.parse(v); } catch (e) { } return seed(); }
-    function store(key, arr) { try { localStorage.setItem(key, JSON.stringify(arr)); } catch (e) { } }
-
-    function seedKh() {
-        var out = [], t = todayIso();
-        var aktif = SANTRI.filter(function (s) { return s.status === 'Aktif'; });
-        for (var d = 0; d < 7; d++) {
-            var tgl = addDays(t, -d);
-            ['pagi', 'siang', 'malam'].forEach(function (k) {
-                if (d === 0 && k !== 'pagi') return;           // hari ini baru halaqah pagi yang tercatat
-                if (k === 'malam' && d % 2 === 1) return;
-                aktif.forEach(function (s) {
-                    var h = hash(s.nis + tgl + k) % 100, st = h < 82 ? 'Hadir' : h < 90 ? 'Izin' : h < 96 ? 'Sakit' : 'Alfa';
-                    var as = window.asatidzByHalaqah ? asatidzByHalaqah(s.halaqah) : null;
-                    out.push({
-                        id: tgl + '|' + k + '|' + s.nis, tgl: tgl, keg: k, nis: s.nis, status: st, niy: as ? as.niy : '',
-                        ket: st === 'Izin' ? 'Izin keperluan keluarga' : st === 'Sakit' ? 'Sakit, istirahat di asrama' : st === 'Alfa' ? 'Tanpa keterangan' : ''
-                    });
-                });
-            });
-        }
-        return out;
-    }
-    function seedPb() {
-        var t = todayIso();
-        var R = [[0, '2024001', 'Membaca', 2, 52, 75, 1, 'Mengulang', 'Perlu memperbaiki tajwid pada hukum mad.', '19010014'], [0, '2024003', 'Hafalan', 78, 1, 40, 30, 'Lancar', '', '19010014'],
-        [0, '2024002', 'Hafalan', 55, 1, 78, 27, 'Mengulang', 'Ayat 60-78 masih tersendat.', '19020021'], [1, '2024004', 'Membaca', 3, 40, 56, 3, 'Lancar', '', '19030007'],
-        [1, '2024005', 'Hafalan', 67, 1, 30, 29, 'Lancar', '', '19020021'], [1, '2024001', 'Hafalan', 36, 1, 83, 23, 'Lancar', '', '19010014'],
-        [2, '2024002', 'Membaca', 18, 1, 30, 15, 'Lancar', '', '19020021'], [2, '2024003', 'Membaca', 36, 1, 40, 22, 'Lancar', '', '19010014'],
-        [3, '2024005', 'Membaca', 2, 1, 40, 1, 'Lancar', '', '19020021'], [3, '2024004', 'Hafalan', 78, 1, 30, 30, 'Mengulang', 'Perlu diulang dari ayat 20.', '19030007'],
-        [4, '2024001', 'Membaca', 2, 26, 51, 1, 'Lancar', '', '19010014'], [5, '2024002', 'Hafalan', 67, 1, 15, 29, 'Lancar', '', '19020021'],
-        [6, '2024003', 'Hafalan', 78, 1, 20, 30, 'Lancar', '', '19010014'], [8, '2024005', 'Hafalan', 112, 1, 4, 30, 'Lancar', '', '19020021']];
-        return R.map(function (r, i) { return { id: i + 1, tgl: addDays(t, -r[0]), nis: r[1], jenis: r[2], surah: r[3], a1: r[4], a2: r[5], juz: r[6], status: r[7], catatan: r[8], niy: r[9] }; });
-    }
-    var _kh = null, _pb = null;
-    window.getKehadiran = function () { if (!_kh) _kh = load('kehadiranData2', seedKh); return _kh; };
-    window.upsertKehadiran = function (list) { var a = getKehadiran(); list.forEach(function (r) { var i = a.map(function (x) { return x.id; }).indexOf(r.id); if (i > -1) a[i] = r; else a.push(r); }); store('kehadiranData2', a); };
-    window.getPembelajaran = function () { if (!_pb) _pb = load('pembelajaranData', seedPb); return _pb; };
-    window.savePembelajaran = function (rec) {
-        var a = getPembelajaran();
-        if (rec.id) { var i = a.map(function (x) { return x.id; }).indexOf(rec.id); if (i > -1) a[i] = rec; else a.push(rec); }
-        else { rec.id = a.reduce(function (m, x) { return Math.max(m, x.id); }, 0) + 1; a.push(rec); }
-        store('pembelajaranData', a); return rec;
-    };
-    window.deletePembelajaran = function (id) { var a = getPembelajaran().filter(function (x) { return x.id !== id; }); _pb = a; store('pembelajaranData', a); };
-    window.santriByNis = function (n) { return SANTRI.filter(function (s) { return s.nis === n; })[0]; };
     window.capaianText = function (r) { return 'Ayat ' + r.a1 + ' - ' + r.a2 + ' • Juz ' + r.juz; };
     window.pencatat = function (niy) { var a = (window.ASATIDZ || []).filter(function (x) { return x.niy === niy; })[0]; return a ? a.nama : '-'; };
 })();

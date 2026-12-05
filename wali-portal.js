@@ -9,6 +9,5 @@ window.PORTAL = {
         ['PERKEMBANGAN SANTRI', [['kehadiran', 'Kehadiran', 'wali-kehadiran.html', 'hadir'], ['hafalan', 'Hafalan Al-Qur\'an', 'wali-hafalan.html', 'quran']]],
         ['ADMINISTRASI', [['pembayaran', 'Pembayaran SPP', 'wali-pembayaran.html', 'bayar']]],
         ['INFORMASI', [['pengumuman', 'Pengumuman', 'wali-pengumuman.html', 'umum'], ['profil', 'Profil Saya', 'wali-profil.html', 'setting']]]
-    ],
-    notifs: function () { return []; } // notifikasi menyusul setelah kehadiran, pembayaran, pengumuman tersambung
+    ]
 };

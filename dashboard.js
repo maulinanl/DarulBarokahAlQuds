@@ -119,8 +119,8 @@
 
     var top = '<header class="topbar"><div class="top-left"><button type="button" class="side-toggle" aria-label="Buka/tutup menu samping" title="Buka/tutup menu">' + icon('menu') + '</button><div><h1>' + (P0 ? P0.title : 'Dashboard Administrator') + '</h1><div class="crumb">' + crumbHtml + '</div></div></div>' +
         '<div class="topbar-right"><span class="date-pill">' + icon('cal') + tgl + '</span>' +
-        '<div class="dd-wrap"><button type="button" class="bell" aria-label="Notifikasi" aria-haspopup="true" aria-expanded="false">' + icon('bell') + '</button>' +
-        '<div class="dd notif" id="ddNotif" hidden></div></div>' +
+        (P0 ? '<div class="dd-wrap"><button type="button" class="bell" aria-label="Notifikasi" aria-haspopup="true" aria-expanded="false">' + icon('bell') + '</button>' +
+            '<div class="dd notif" id="ddNotif" hidden></div></div>' : '') +
         '<div class="dd-wrap"><button type="button" class="user" aria-haspopup="true" aria-expanded="false"><div class="avatar" id="tbAv">' + esc(ini(pf.nama)) + '</div><div><b id="tbNm">' + esc(pf.nama) + '</b><span id="tbRole">' + esc(pf.jabatan) + '</span></div>' + icon('chev') + '</button>' +
         '<div class="dd menu" id="ddUser" hidden><div class="dd-head"><div class="avatar" id="ddAv">' + esc(ini(pf.nama)) + '</div><div><b id="ddNm">' + esc(pf.nama) + '</b><span id="ddEm">' + esc(pf.email) + '</span></div></div>' +
         (P0 && P0.noProfile ? '' : '<a class="dd-item" href="pengaturan-profil.html">' + icon('setting') + 'Pengaturan Profil</a>') +
@@ -172,28 +172,44 @@
 
     /* dropdown notifikasi + profil */
     var bell = mainEl.querySelector('.bell'), usr = mainEl.querySelector('.user'), ddN = document.getElementById('ddNotif'), ddU = document.getElementById('ddUser');
-    function closeDD() { [[bell, ddN], [usr, ddU]].forEach(function (x) { x[1].hidden = true; x[0].setAttribute('aria-expanded', 'false'); }); }
+    function closeDD() { [[bell, ddN], [usr, ddU]].forEach(function (x) { if (!x[0]) return; x[1].hidden = true; x[0].setAttribute('aria-expanded', 'false'); }); }
     function toggleDD(btn, dd) { var open = dd.hidden; closeDD(); if (open) { dd.hidden = false; btn.setAttribute('aria-expanded', 'true'); } }
     usr.addEventListener('click', function (e) { e.stopPropagation(); toggleDD(usr, ddU); });
-    bell.addEventListener('click', function (e) { e.stopPropagation(); toggleDD(bell, ddN); renderNotif(); });
+    if (bell) bell.addEventListener('click', function (e) { e.stopPropagation(); toggleDD(bell, ddN); renderNotif(); });
     document.addEventListener('click', function (e) { if (!e.target.closest('.dd-wrap')) closeDD(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDD(); });
 
-    var NR = 'notifRead' + (P0 ? ':' + ROLE + ':' + (sesi.user.niy || sesi.user.nis || '') : '');
-    function readSet() { try { return JSON.parse(localStorage.getItem(NR) || '[]'); } catch (e) { return []; } }
-    /* Notifikasi menyusul setelah pembayaran dan pengumuman tersambung. */
-    function notifs() { return []; }
-    function badge() { var r = readSet(); bell.classList.toggle('has-new', notifs().some(function (n) { return r.indexOf(n.k) < 0; })); }
+    /* Lonceng hanya di portal asatidz & wali. Isinya dan tanda "sudah dibaca" dikirim portal-supabase.js. */
+    var daftar = [], dibaca = {}, simpanBaca = function () { };
+    function tandai(keys) {
+        keys = keys.filter(function (k) { return !dibaca[k]; });
+        keys.forEach(function (k) { dibaca[k] = 1; });
+        badge();
+        return keys.length ? simpanBaca(keys) : Promise.resolve();
+    }
+    function badge() { if (bell) bell.classList.toggle('has-new', daftar.some(function (n) { return !dibaca[n.k]; })); }
     function renderNotif() {
-        var l = notifs(), r = readSet(), h = '<div class="dd-title"><b>Notifikasi</b>' + (l.length ? '<button type="button" class="dd-link" id="readAll">Tandai semua dibaca</button>' : '') + '</div>';
-        if (!l.length) h += '<div class="dd-empty">Tidak ada notifikasi baru.</div>';
-        l.forEach(function (n) { h += '<a class="dd-note' + (r.indexOf(n.k) < 0 ? ' unread' : '') + '" href="' + n.h + '" data-k="' + n.k + '"><span class="ni">' + icon(n.ic) + '</span><span><b>' + n.t + '</b><small>' + n.s + '</small></span></a>'; });
+        var baru = daftar.some(function (n) { return !dibaca[n.k]; });
+        var h = '<div class="dd-title"><b>Notifikasi</b>' + (baru ? '<button type="button" class="dd-link" id="readAll">Tandai semua dibaca</button>' : '') + '</div>';
+        if (!daftar.length) h += '<div class="dd-empty">Tidak ada notifikasi baru.</div>';
+        daftar.forEach(function (n) { h += '<a class="dd-note' + (dibaca[n.k] ? '' : ' unread') + '" href="' + n.h + '" data-k="' + esc(n.k) + '"><span class="ni">' + icon(n.ic) + '</span><span><b>' + esc(n.t) + '</b><small>' + esc(n.s) + '</small></span></a>'; });
         ddN.innerHTML = h;
         var ra = document.getElementById('readAll');
-        if (ra) ra.addEventListener('click', function (e) { e.stopPropagation(); try { localStorage.setItem(NR, JSON.stringify(l.map(function (n) { return n.k; }))); } catch (x) { } badge(); renderNotif(); });
-        ddN.querySelectorAll('.dd-note').forEach(function (a) { a.addEventListener('click', function () { var s = readSet(); if (s.indexOf(a.dataset.k) < 0) s.push(a.dataset.k); try { localStorage.setItem(NR, JSON.stringify(s)); } catch (x) { } }); });
+        if (ra) ra.addEventListener('click', function (e) { e.stopPropagation(); tandai(daftar.map(function (n) { return n.k; })); renderNotif(); });
+        ddN.querySelectorAll('.dd-note').forEach(function (a) {
+            a.addEventListener('click', function (e) {
+                /* simpan dulu, baru pindah halaman (paling lama 1,5 detik) */
+                e.preventDefault();
+                var pergi = function () { location.href = a.getAttribute('href'); };
+                setTimeout(pergi, 1500);
+                tandai([a.dataset.k]).then(pergi, pergi);
+            });
+        });
     }
-    badge();
+    window.setNotif = function (list, sudah, simpan) {
+        daftar = list; dibaca = {}; sudah.forEach(function (k) { dibaca[k] = 1; }); simpanBaca = simpan; badge();
+        if (ddN && !ddN.hidden) renderNotif();
+    };
 
     window.fillIcons = function (root) { (root || document).querySelectorAll('[data-i]').forEach(function (e) { e.innerHTML = icon(e.dataset.i); }); };
     window.fillIcons();
