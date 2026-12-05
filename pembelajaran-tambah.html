@@ -119,7 +119,7 @@
     <script>
         M.mulai('admin', function () {
 
-            var qs = new URLSearchParams(location.search), EDIT = false, rec = null, juzManual = false, niyOk = false;
+            var qs = new URLSearchParams(location.search), EDIT = false, rec = null, niyOk = false;
             if (EDIT) rec = getPembelajaran().filter(function (r) { return String(r.id) === qs.get('id'); })[0];
             if (EDIT && !rec) { toast('Catatan tidak ditemukan'); setTimeout(function () { location.href = 'pembelajaran.html'; }, 900); }
             $('surah').innerHTML = '<option value="">Pilih Surah</option>' + SURAH.map(function (s, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + '. ' + s[0] + '</option>'; }).join('');
@@ -132,15 +132,20 @@
                 if (s.status !== 'Aktif') { el.innerHTML = '<div class="nisinfo bad"><span data-i="xcircle"></span>' + s.nama + ' berstatus ' + s.status + ' dan tidak dapat dicatat.</div>'; fillIcons(); return null; }
                 el.innerHTML = '<div class="nisinfo ok"><span data-i="check"></span>' + s.nama + ' \u2022 ' + s.kamar + '</div>'; fillIcons(); return s;
             }
+            function juzSync() {
+                var r = juzSetoran(+$('surah').value, +$('a1').value, +$('a2').value);
+                $('juz').value = r.juz; $('juzKet').textContent = r.ket;
+            }
             function surahSync() {
                 var n = +$('surah').value; if (!n) { $('surahHint').textContent = 'Pilih surah untuk melihat jumlah ayatnya.'; return; }
                 $('surahHint').textContent = 'Surah ' + SURAH[n - 1][0] + ' memiliki ' + SURAH[n - 1][1] + ' ayat.'; $('a2').max = SURAH[n - 1][1];
-                if (!juzManual) $('juz').value = SURAH[n - 1][2];
+                juzSync();
             }
-            $('nis').oninput = nisCheck; $('surah').onchange = surahSync; $('juz').oninput = function () { juzManual = true; };
+            $('nis').oninput = nisCheck; $('surah').onchange = surahSync; $('a1').oninput = $('a2').oninput = juzSync; $('juz').readOnly = true; $('juz').placeholder = 'Otomatis';
+            var ket = document.createElement('p'); ket.className = 'hint'; ket.id = 'juzKet'; ($('juz').closest('.field') || $('juz')).after(ket); juzSync();
             if (rec) {
                 $('nis').value = rec.nis; $('tgl').value = rec.tgl; $('jenis').value = rec.jenis; $('niy').value = rec.niy; $('surah').value = rec.surah;
-                $('a1').value = rec.a1; $('a2').value = rec.a2; $('cat').value = rec.catatan || ''; $('status').value = rec.status; juzManual = true; surahSync(); $('juz').value = rec.juz;
+                $('a1').value = rec.a1; $('a2').value = rec.a2; $('cat').value = rec.catatan || ''; $('status').value = rec.status; surahSync();
                 $('nis').readOnly = true; nisCheck();
             }
             fillIcons();
@@ -151,9 +156,8 @@
                 if (!$('tgl').value) bad('tgl', 'Tanggal wajib diisi.'); else if ($('tgl').value > todayIso()) bad('tgl', 'Tanggal tidak boleh di masa depan.');
                 if (!$('jenis').value) bad('jenis', 'Pilih jenis kegiatan.');
                 if (!$('niy').value) bad('niy', 'Pilih ustadz/ustadzah pencatat.');
-                var n = +$('surah').value, a1 = +$('a1').value, a2 = +$('a2').value, j = +$('juz').value;
+                var n = +$('surah').value, a1 = +$('a1').value, a2 = +$('a2').value;
                 if (!n) bad('surah', 'Pilih surah.');
-                if (!(j >= 1 && j <= 30)) bad('juz', 'Juz harus antara 1 dan 30.');
                 if (!(a1 >= 1)) bad('a1', 'Ayat awal wajib diisi.');
                 if (!(a2 >= 1)) bad('a2', 'Ayat akhir wajib diisi.');
                 else if (a1 >= 1 && a2 < a1) bad('a2', 'Ayat akhir tidak boleh lebih kecil dari ayat awal.');

@@ -15,8 +15,17 @@
     window.SESI_MULAI = { pagi: 5, siang: 12, malam: 18 };
     /* Progres hafalan = ayat berstatus LANCAR pada jenis HAFALAN (rentang yang tumpang tindih dihitung sekali).
        Surah dikelompokkan menurut juz tempat surah dimulai, jadi per-juz bersifat perkiraan. */
-    /* Awal tiap juz: [surah, ayat] (pembagian mushaf standar). */
-    var AWAL_JUZ = [[1, 1], [2, 142], [2, 253], [3, 93], [4, 24], [4, 148], [5, 82], [6, 111], [7, 88], [8, 41], [9, 93], [11, 6], [12, 53], [15, 1], [17, 1], [18, 75], [21, 1], [23, 1], [25, 21], [27, 56], [29, 46], [33, 31], [36, 28], [39, 32], [41, 47], [46, 1], [51, 31], [58, 1], [67, 1], [78, 1]];
+    /* Awal tiap juz: [surah, ayat] menurut Mushaf Pojok Menara Kudus.
+       Bila diubah, samakan juga dengan juz_dari() di database/10_juz_dan_validasi.sql. */
+    var AWAL_JUZ = [[1, 1], [2, 142], [2, 253], [3, 92], [4, 24], [4, 148], [5, 83], [6, 111], [7, 88], [8, 41], [9, 94], [11, 6], [12, 53], [15, 1], [17, 1], [18, 75], [21, 1], [23, 1], [25, 21], [27, 56], [29, 46], [33, 31], [36, 28], [39, 32], [41, 47], [45, 33], [51, 31], [58, 1], [67, 1], [78, 1]];
+    window.juzDari = function (surah, ayat) {
+        return AWAL_JUZ.filter(function (a) { return a[0] < surah || (a[0] === surah && a[1] <= ayat); }).length;
+    };
+    /* Juz setoran = juz tempat AYAT TERAKHIR berada. */
+    window.juzSetoran = function (surah, a1, a2) {
+        if (!surah || !(a2 >= 1) || a2 > SURAH[surah - 1][1]) return { juz: '', ket: 'Terisi otomatis dari surah dan ayat terakhir.' };
+        return { juz: juzDari(surah, a2), ket: 'Otomatis dari ayat terakhir (Mushaf Pojok Menara Kudus).' };
+    };
     /* Isi satu juz sebagai daftar [surah, dariAyat, sampaiAyat]. */
     window.bagianJuz = function (j) {
         var a = AWAL_JUZ[j - 1], b = AWAL_JUZ[j] || [115, 1], out = [];
@@ -85,7 +94,7 @@
     var J = []; RUNS.forEach(function (r) { for (var i = r[0]; i <= r[1]; i++) J[i - 1] = r[2]; });
     window.SURAH = N.map(function (n, i) { return [n, A[i], J[i]]; });
     window.surahNama = function (no) { return SURAH[no - 1] ? SURAH[no - 1][0] : '-'; };
-
+    
     window.capaianText = function (r) { return 'Ayat ' + r.a1 + ' - ' + r.a2 + ' • Juz ' + r.juz; };
     window.pencatat = function (niy) { var a = (window.ASATIDZ || []).filter(function (x) { return x.niy === niy; })[0]; return a ? a.nama : '-'; };
 })();

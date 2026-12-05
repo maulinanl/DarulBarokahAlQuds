@@ -93,7 +93,7 @@
     <script src="monitoring-supabase.js"></script>
     <script>
         M.mulai('asatidz', function () {
-            var P = 8, page = 1, EDIT = null, juzManual = false, qs = new URLSearchParams(location.search);
+            var P = 8, page = 1, EDIT = null, qs = new URLSearchParams(location.search);
             /* Catatan hanya boleh diubah/dihapus oleh asatidz yang mencatatnya (data lama tanpa pencatat dianggap milik asatidz pengampu saat ini). */
             function own(r) { return r.niy === ME.niy; }
             function stats() {
@@ -120,7 +120,7 @@
             $('reset').onclick = function () { $('q').value = ''; $('fj').value = ''; $('fs').value = ''; page = 1; draw(); };
             /* Form catat / ubah setoran (hanya untuk santri binaan sendiri) */
             function buka(rec, nis) {
-                EDIT = rec || null; juzManual = !!rec;
+                EDIT = rec || null;
                 var h = '<h3>' + (rec ? 'Ubah Catatan Setoran' : 'Catat Setoran') + '</h3><p class="sub">Santri binaan Anda saja yang dapat dipilih.</p><div class="fg">' +
                     '<div class="full"><label class="label" for="fn">Santri <i>*</i></label><select id="fn" class="input plain"' + (rec ? ' disabled' : '') + '><option value="">Pilih santri...</option>' + MY.map(function (s) { return '<option value="' + s.nis + '">' + esc(s.nama) + ' (' + s.nis + ')</option>'; }).join('') + '</select></div>' +
                     '<div><label class="label" for="ft">Tanggal <i>*</i></label><input id="ft" type="date" class="input plain" max="' + todayIso() + '"></div>' +
@@ -128,15 +128,16 @@
                     '<div class="full"><label class="label" for="fr">Surah <i>*</i></label><select id="fr" class="input plain"><option value="">Pilih surah</option>' + SURAH.map(function (s, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + '. ' + s[0] + '</option>'; }).join('') + '</select><p class="hint" id="fh">Pilih surah untuk melihat jumlah ayatnya.</p></div>' +
                     '<div><label class="label" for="fa">Ayat Awal <i>*</i></label><input id="fa" type="number" min="1" class="input plain" placeholder="Contoh: 52"></div>' +
                     '<div><label class="label" for="fb">Ayat Akhir <i>*</i></label><input id="fb" type="number" min="1" class="input plain" placeholder="Contoh: 75"></div>' +
-                    '<div><label class="label" for="fj2">Juz <i>*</i></label><input id="fj2" type="number" min="1" max="30" class="input plain" placeholder="1 - 30"></div>' +
+                    '<div><label class="label" for="fj2">Juz <i>*</i></label><input id="fj2" class="input plain" readonly placeholder="Otomatis"><p class="hint" id="fjk"></p></div>' +
                     '<div><label class="label" for="ftu">Status <i>*</i></label><select id="ftu" class="input plain"><option>Lancar</option><option>Mengulang</option></select></div>' +
                     '<div class="full"><label class="label" for="fc">Catatan Anda</label><textarea id="fc" class="input" placeholder="Contoh: Perlu memperbaiki tajwid pada hukum mad."></textarea></div></div><div id="fe"></div>' +
                     '<div class="form-actions">' + '<button class="btn outline" type="button" id="fx">Batal</button><button class="btn" type="button" id="fo">Simpan</button></div>';
                 $('dlg').innerHTML = h; $('mdl').classList.add('open'); $('ft').value = todayIso();
                 if (nis) $('fn').value = nis;
-                if (rec) { $('fn').value = rec.nis; $('ft').value = rec.tgl; $('fk').value = rec.jenis; $('fr').value = rec.surah; $('fa').value = rec.a1; $('fb').value = rec.a2; $('fj2').value = rec.juz; $('ftu').value = rec.status; $('fc').value = rec.catatan || ''; }
-                function sync() { var n = +$('fr').value; if (!n) { $('fh').textContent = 'Pilih surah untuk melihat jumlah ayatnya.'; return; } $('fh').textContent = 'Surah ' + SURAH[n - 1][0] + ' memiliki ' + SURAH[n - 1][1] + ' ayat.'; $('fb').max = SURAH[n - 1][1]; if (!juzManual) $('fj2').value = SURAH[n - 1][2]; }
-                $('fr').onchange = sync; $('fj2').oninput = function () { juzManual = true; }; sync();
+                if (rec) { $('fn').value = rec.nis; $('ft').value = rec.tgl; $('fk').value = rec.jenis; $('fr').value = rec.surah; $('fa').value = rec.a1; $('fb').value = rec.a2; $('ftu').value = rec.status; $('fc').value = rec.catatan || ''; }
+                function juzSync() { var r = juzSetoran(+$('fr').value, +$('fa').value, +$('fb').value); $('fj2').value = r.juz; $('fjk').textContent = r.ket; }
+                function sync() { var n = +$('fr').value; if (!n) { $('fh').textContent = 'Pilih surah untuk melihat jumlah ayatnya.'; return; } $('fh').textContent = 'Surah ' + SURAH[n - 1][0] + ' memiliki ' + SURAH[n - 1][1] + ' ayat.'; $('fb').max = SURAH[n - 1][1]; juzSync(); }
+                $('fr').onchange = sync; $('fa').oninput = $('fb').oninput = juzSync; sync(); juzSync();
                 $('fx').onclick = tutup; $('fo').onclick = simpan; if ($('fd')) $('fd').onclick = hapus;
             }
             function tutup() { $('mdl').classList.remove('open'); }

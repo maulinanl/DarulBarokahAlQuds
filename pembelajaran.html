@@ -11,6 +11,19 @@
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet" />
     <link rel="stylesheet" href="dashboard.css" />
+    <style>
+        @media (min-width:1100px) {
+            .stats {
+                grid-template-columns: repeat(5, minmax(0, 1fr))
+            }
+        }
+
+        @media (min-width:1100px) and (max-width:1499px) {
+            .stats .stat .ico {
+                display: none
+            }
+        }
+    </style>
 </head>
 
 <body data-page="pembelajaran" data-crumb="Monitoring Santri / Pembelajaran Al-Qur'an">
@@ -39,6 +52,12 @@
             <div class="stat wide c4">
                 <div><small>HALAQAH MEMBACA</small>
                     <div class="num"><strong id="s3"></strong></div><em>Sesi membaca bulan ini</em>
+                </div>
+                <div class="ico" data-i="users"></div>
+            </div>
+            <div class="stat wide c4">
+                <div><small>SETORAN MUROJAAH</small>
+                    <div class="num"><strong id="sMu"></strong></div><em>Pengulangan bulan ini</em>
                 </div>
                 <div class="ico" data-i="users"></div>
             </div>
@@ -137,7 +156,7 @@
             function stats() {
                 var all = getPembelajaran(), b = todayIso().slice(0, 7), m = all.filter(function (r) { return r.tgl.slice(0, 7) === b; }), last = {};
                 sorted().forEach(function (r) { if (!last[r.nis]) last[r.nis] = r; });
-                $('s1').textContent = m.length; $('s2').textContent = m.filter(function (r) { return r.jenis === 'Hafalan'; }).length; $('s3').textContent = m.filter(function (r) { return r.jenis === 'Membaca'; }).length;
+                $('s1').textContent = m.length; $('s2').textContent = m.filter(function (r) { return r.jenis === 'Hafalan'; }).length; $('s3').textContent = m.filter(function (r) { return r.jenis === 'Membaca'; }).length; $('sMu').textContent = m.filter(function (r) { return r.jenis === 'Murojaah'; }).length;
                 $('s4').textContent = Object.keys(last).filter(function (n) { return last[n].status === 'Mengulang'; }).length;
                 var seen = {}, c = '', n = 0, LIM = 6, hs = sorted().filter(function (r) { return r.jenis === 'Hafalan'; });
                 hs.forEach(function (r) {
