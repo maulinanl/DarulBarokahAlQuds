@@ -106,6 +106,37 @@
     <script src="auth.js"></script>
     <script src="portal-supabase.js"></script>
     <script>
+        /* Santri binaan masuk "Perlu Perhatian" bila: alfa minimal BATAS_ALFA kali dalam 7 hari,
+           setoran terakhirnya Mengulang, atau tidak ada setoran selama HARI_TANPA_SETORAN hari. */
+        var BATAS_ALFA = 2, HARI_TANPA_SETORAN = 14;
+        async function perluPerhatian() {
+            var lalu = function (n) { return new Date(Date.now() - n * 864e5).toLocaleDateString('en-CA'); };
+            var d = await Promise.all([
+                DB.q(sb.from('santri').select('id,nama,ref_status_santri!inner(kode)').eq('ref_status_santri.kode', 'aktif').order('nama')),
+                DB.q(sb.from('kehadiran').select('santri_id,ref_status_kehadiran!inner(kode)').eq('ref_status_kehadiran.kode', 'alfa').gte('tanggal', lalu(6))),
+                /* setoran terakhir tiap santri */
+                DB.q(sb.from('santri').select('id,setoran(tanggal,ref_status_setoran(kode),ref_jenis_setoran(nama))')
+                    .order('tanggal', { referencedTable: 'setoran', ascending: false }).order('id', { referencedTable: 'setoran', ascending: false }).limit(1, { referencedTable: 'setoran' }))
+            ]);
+            var alfa = {}, akhir = {};
+            d[1].forEach(function (k) { alfa[k.santri_id] = (alfa[k.santri_id] || 0) + 1; });
+            d[2].forEach(function (x) { akhir[x.id] = (x.setoran || [])[0]; });
+            var daftar = [];
+            d[0].forEach(function (s) {
+                var alasan = [], t = akhir[s.id];
+                if (alfa[s.id] >= BATAS_ALFA) alasan.push('Alfa ' + alfa[s.id] + ' kali dalam 7 hari');
+                if (t && t.ref_status_setoran.kode === 'mengulang') alasan.push(t.ref_jenis_setoran.nama + ' terakhir perlu mengulang');
+                if (!t) alasan.push('Belum ada setoran');
+                else if (t.tanggal <= lalu(HARI_TANPA_SETORAN)) alasan.push('Tidak setoran sejak ' + DB.tgl(t.tanggal));
+                if (alasan.length) daftar.push({ nama: s.nama, alasan: alasan });
+            });
+            daftar.sort(function (a, b) { return b.alasan.length - a.alasan.length; });
+            var el = document.getElementById('watch');
+            if (!daftar.length) { el.innerHTML = '<li class="ok-note">' + (d[0].length ? 'Tidak ada santri yang perlu ditindaklanjuti.' : 'Belum ada santri binaan.') + '</li>'; return; }
+            el.innerHTML = daftar.slice(0, 8).map(function (x) {
+                return '<li><div class="rs-nm"><b>' + DB.esc(x.nama) + '</b><br><small>' + DB.esc(x.alasan.join(' \u2022 ')) + '</small></div></li>';
+            }).join('') + (daftar.length > 8 ? '<li class="ok-note"><a href="asatidz-santri.html">+' + (daftar.length - 8) + ' santri lainnya</a></li>' : '');
+        }
         fillIcons();
         Portal.mulai().then(async function (p) {
             var $ = function (i) { return document.getElementById(i); };
@@ -114,7 +145,8 @@
             $('hs').textContent = d[0][0] ? 'Anda mengampu ' + d[0][0].nama + '.' : 'Anda belum ditetapkan mengampu halaqah.';
             $('sSan').textContent = d[1].filter(function (s) { return s.ref_status_santri.kode === 'aktif'; }).length;
             await Portal.ringkas('nama');
-            Portal.kosong('watch', 'Belum ada data.'); await Portal.pengumuman();
+            await perluPerhatian();
+            await Portal.pengumuman();
         }).catch(Portal.galat);
     </script>
 </body>

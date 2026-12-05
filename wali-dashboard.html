@@ -108,6 +108,7 @@
     <script src="db.js"></script>
     <script src="auth.js"></script>
     <script src="portal-supabase.js"></script>
+    <script src="monitoring-data.js"></script>
     <script>
         fillIcons();
         Portal.mulai().then(async function (p) {
@@ -122,7 +123,12 @@
             var hadir = kh.filter(function (r) { return r.ref_status_kehadiran.kode === 'hadir'; }).length;
             $('sKh').textContent = kh.length ? Math.round(hadir * 100 / kh.length) + '%' : '-';
             $('sKhEm').textContent = kh.length ? hadir + ' dari ' + kh.length + ' sesi hadir' : 'Belum ada data';
-            Portal.kosong('prog', 'Belum ada data hafalan.'); var tg = await DB.q(sb.from('tagihan').select('periode,nominal,tanggal_bayar').order('periode'));
+            var hf = await Promise.all([
+                DB.q(sb.from('setoran').select('surah_id,ayat_awal,ayat_akhir,ref_jenis_setoran!inner(nama),ref_status_setoran!inner(nama)').eq('santri_id', p.saya.santri_id).eq('ref_jenis_setoran.nama', 'Hafalan').eq('ref_status_setoran.nama', 'Lancar').limit(1000)),
+                sb.from('hafalan_awal').select('surah_id,ayat_awal,ayat_akhir').eq('santri_id', p.saya.santri_id).then(function (r) { return r.data || []; })
+            ]);
+            $('prog').innerHTML = progresHtml(hitungHafalan(hf[0].concat(hf[1]).map(function (r) { return [r.surah_id, r.ayat_awal, r.ayat_akhir]; })), 3);
+            var tg = await DB.q(sb.from('tagihan').select('periode,nominal,tanggal_bayar').order('periode'));
             var rp = function (n) { return 'Rp ' + Number(n).toLocaleString('id-ID'); }, kini = new Date().toLocaleDateString('en-CA').slice(0, 7);
             var blm = tg.filter(function (r) { return !r.tanggal_bayar; }), tot = blm.reduce(function (t, r) { return t + r.nominal; }, 0);
             var st = !tg.length ? '-' : !blm.length ? 'Lunas' : blm[0].periode.slice(0, 7) < kini ? 'Menunggak' : 'Belum Bayar';

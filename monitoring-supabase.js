@@ -25,6 +25,14 @@
             semua(function () { return sb.from('kehadiran').select('*'); }),
             semua(function () { return sb.from('setoran').select('*'); })
         ]);
+        /* Bila tabel hafalan_awal belum dibuat, halaman tetap jalan tanpa hafalan awal. */
+        var awal = [];
+        try {
+            for (var dari = 0; ; dari += 1000) {
+                var bag = await DB.q(sb.from('hafalan_awal').select('santri_id,surah_id,ayat_awal,ayat_akhir').order('santri_id').order('surah_id').order('ayat_awal').range(dari, dari + 999));
+                awal = awal.concat(bag); if (bag.length < 1000) break;
+            }
+        } catch (er) { console.warn('Hafalan awal tidak dimuat:', er.message); }
         function peta(ls, k) { var a = {}, b = {}; ls.forEach(function (r) { a[r.id] = r[k]; b[r[k]] = r.id; }); return { nama: a, id: b }; }
         var sesi = peta(d[3], 'kode'), stk = peta(d[4], 'nama'), jns = peta(d[5], 'nama'), sts = peta(d[6], 'nama');
         d[3].forEach(function (r) { SESI_MULAI[r.kode] = +r.jam_mulai.slice(0, 2); });
@@ -37,6 +45,8 @@
         SANTRI.forEach(function (s) { ID.santri[s.nis] = s.id; ID.nis[s.id] = s.nis; });
         ASATIDZ.forEach(function (a) { if (a.id) { ID.niy[a.id] = a.niy; ID.as[a.niy] = a.id; } });
         /* Pencatat yang datanya tidak boleh dibaca (asatidz lain) diberi penanda agar dianggap bukan milik sendiri. */
+        window.HAFALAN_AWAL = {};
+        awal.forEach(function (r) { var n = ID.nis[r.santri_id]; if (n) (HAFALAN_AWAL[n] = HAFALAN_AWAL[n] || []).push([r.surah_id, r.ayat_awal, r.ayat_akhir]); });
         function niy(id) { return !id || role === 'wali' ? '' : ID.niy[id] || '#' + id; }
         KH = d[7].filter(function (r) { return ID.nis[r.santri_id]; }).map(function (r) {
             var keg = sesi.nama[r.sesi_id], nis = ID.nis[r.santri_id];

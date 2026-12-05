@@ -140,6 +140,12 @@
                 </div>
             </div>
             <div>
+                <div class="card" style="margin-bottom:16px">
+                    <h3 class="t" style="margin-bottom:8px">Progres Hafalan</h3>
+                    <div id="hfProg">Memuat...</div>
+                    <button type="button" class="btn sm2" id="hfa" style="margin-top:10px" disabled>Isi Hafalan
+                        Awal</button>
+                </div>
                 <div class="card">
                     <h3 class="t" style="margin-bottom:2px">Informasi Pembayaran</h3>
                     <p id="payPer" style="font-size:12px;margin-bottom:12px">Periode: -</p>
@@ -167,6 +173,8 @@
     <script src="supabase-config.js"></script>
     <script src="db.js"></script>
     <script src="santri-supabase.js"></script>
+    <script src="monitoring-data.js"></script>
+    <script src="hafalan-awal.js"></script>
     <script>
         (function () {
             var $ = function (i) { return document.getElementById(i); }, esc = DB.esc;
@@ -213,6 +221,15 @@
                     $('pbLast').textContent = 'Terakhir: Surah ' + m[1][0].ref_surah.nama + ' ayat ' + m[1][0].ayat_awal + '-' + m[1][0].ayat_akhir;
                     $('pbRows').innerHTML = m[1].slice(0, 5).map(function (r) { return '<tr><td>' + DB.tgl(r.tanggal) + '</td><td><span class="chip">' + r.ref_jenis_setoran.nama + '</span></td><td><b>Surah ' + esc(r.ref_surah.nama) + '</b><br><small>Ayat ' + r.ayat_awal + '-' + r.ayat_akhir + ' \u2022 Juz ' + r.juz + '</small></td><td><span class="chip sm">' + r.ref_status_setoran.nama + '</span></td></tr>'; }).join('');
                 }
+                var hf = await Promise.all([
+                    DB.q(sb.from('setoran').select('surah_id,ayat_awal,ayat_akhir,ref_jenis_setoran!inner(nama),ref_status_setoran!inner(nama)').eq('santri_id', s.id).eq('ref_jenis_setoran.nama', 'Hafalan').eq('ref_status_setoran.nama', 'Lancar').limit(1000)),
+                    DB.q(sb.from('hafalan_awal').select('surah_id,ayat_awal,ayat_akhir').eq('santri_id', s.id))
+                ]).catch(function (er) { console.warn('Progres hafalan tidak dimuat:', er.message); return null; });
+                if (hf) {
+                    $('hfProg').innerHTML = progresHtml(hitungHafalan(hf[0].concat(hf[1]).map(function (r) { return [r.surah_id, r.ayat_awal, r.ayat_akhir]; })), 3);
+                    $('hfa').disabled = false;
+                    $('hfa').onclick = function () { editorHafalanAwal(s.id, s.nama); };
+                } else $('hfProg').textContent = 'Belum bisa dimuat. Pastikan 08_hafalan_awal.sql sudah dijalankan.';
                 var tg = await DB.q(sb.from('tagihan').select('periode,nominal,tanggal_bayar,ref_metode_bayar(nama)').eq('santri_id', s.id).order('periode'));
                 var rp = function (n) { return 'Rp ' + Number(n).toLocaleString('id-ID'); }, kini = new Date().toLocaleDateString('en-CA').slice(0, 7);
                 if (tg.length) {

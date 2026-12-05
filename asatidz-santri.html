@@ -60,6 +60,7 @@
     <script src="portal-supabase.js"></script>
     <script src="monitoring-data.js"></script>
     <script src="monitoring-supabase.js"></script>
+    <script src="hafalan-awal.js"></script>
     <script>
         M.mulai('asatidz', function () {
             var t = todayIso(), OPEN = null, allKh = getKehadiran(), pb = mySetoran();
@@ -88,7 +89,7 @@
                 var k = pct(nis), mine = pb.filter(function (r) { return r.nis === nis; }), days = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return addDays(t, -n); });
                 var h = '<div class="hd"><div class="av">' + inisial(s.nama) + '</div><div><h3>' + esc(s.nama) + '</h3><small>NIS ' + s.nis + ' \u2022 ' + esc(s.kamar) + '</small></div><button class="x" id="dx" aria-label="Tutup"><span data-i="close"></span></button></div>';
                 h += '<div class="box" style="margin-top:18px"><div class="kv"><span>Kehadiran 30 hari</span><b>' + (k.p === null ? '-' : k.p + '% (' + k.h + ' dari ' + k.n + ' sesi)') + '</b></div><div class="kv"><span>Setoran tercatat</span><b>' + mine.length + '</b></div><div class="kv"><span>Perlu mengulang</span><b>' + mine.filter(function (r) { return r.status === 'Mengulang'; }).length + '</b></div></div>';
-                h += '<h4>Progres Hafalan</h4>' + progresHtml(progresHafalan(nis), 3);
+                h += '<h4>Progres Hafalan</h4>' + progresHtml(progresHafalan(nis), 3) + '<button type="button" class="btn sm2 outline" id="hfa" style="margin-top:8px">Isi Hafalan Awal</button>';
                 h += '<h4>Kehadiran 7 Hari Terakhir</h4><div class="kh-days"><div class="kd head"><span></span><b>Pagi</b><b>Siang</b><b>Malam</b></div>' + days.map(function (d) { return '<div class="kd"><span>' + tglPendek(d) + '</span><div>' + boxes(nis, d) + '</div></div>'; }).join('') + '</div>';
                 h += '<h4>Setoran Terbaru</h4><div class="roster">' + (mine.slice(0, 4).map(function (r) { return '<div class="rs"><div class="rs-row"><div class="rs-nm"><b>' + setoranText(r) + '</b><small>' + tglPendek(r.tgl) + ' \u2022 ' + r.jenis + '</small></div><span class="chip">' + r.status + '</span></div></div>'; }).join('') || '<p class="rs-empty">Belum ada setoran.</p>') + '</div>';
                 h += '<div class="acts"><a class="go" href="asatidz-setoran.html?tambah=1&nis=' + s.nis + '">' + icon('plus') + 'Catat Setoran</a><a class="cl" href="asatidz-kehadiran.html" style="display:grid;place-items:center;text-decoration:none">Catat Kehadiran</a></div>';
@@ -96,7 +97,7 @@
             }
             function close() { OPEN = null; var dr = $('drawer'); dr.classList.remove('open'); dr.setAttribute('aria-hidden', 'true'); draw(); }
             $('rows').onclick = function (e) { var a = e.target.closest('[data-d]'); if (a) { e.preventDefault(); open(a.dataset.d); } };
-            $('drawer').onclick = function (e) { if (e.target.closest('#dx')) close(); };
+            $('drawer').onclick = function (e) { if (e.target.closest('#dx')) close(); else if (e.target.closest('#hfa')) { var s = santriByNis(OPEN); editorHafalanAwal(s.id, s.nama); } };
             document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && OPEN) close(); });
             $('q').oninput = draw; draw();
         });

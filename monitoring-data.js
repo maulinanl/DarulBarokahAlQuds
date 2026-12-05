@@ -15,31 +15,63 @@
     window.SESI_MULAI = { pagi: 5, siang: 12, malam: 18 };
     /* Progres hafalan = ayat berstatus LANCAR pada jenis HAFALAN (rentang yang tumpang tindih dihitung sekali).
        Surah dikelompokkan menurut juz tempat surah dimulai, jadi per-juz bersifat perkiraan. */
-    window.progresHafalan = function (nis) {
-        var cov = {};
-        getPembelajaran().forEach(function (r) { if (r.nis === nis && r.jenis === 'Hafalan' && r.status === 'Lancar') (cov[r.surah] = cov[r.surah] || []).push([r.a1, r.a2]); });
-        function gabung(rs) { rs.sort(function (a, b) { return a[0] - b[0]; }); var n = 0, cur = null; rs.forEach(function (x) { if (!cur || x[0] > cur[1] + 1) { if (cur) n += cur[1] - cur[0] + 1; cur = [x[0], x[1]]; } else cur[1] = Math.max(cur[1], x[1]); }); if (cur) n += cur[1] - cur[0] + 1; return n; }
-        var juz = {}, total = 0, hafal = 0, penuh = 0;
-        SURAH.forEach(function (s, i) {
-            var c = cov[i + 1] ? Math.min(gabung(cov[i + 1]), s[1]) : 0, j = juz[s[2]] || (juz[s[2]] = { juz: s[2], total: 0, hafal: 0, surah: [] });
-            j.total += s[1]; j.hafal += c; total += s[1]; hafal += c; if (c >= s[1]) penuh++;
-            if (c > 0) j.surah.push({ nama: s[0], hafal: c, total: s[1], penuh: c >= s[1] });
+    /* Awal tiap juz: [surah, ayat] (pembagian mushaf standar). */
+    var AWAL_JUZ = [[1, 1], [2, 142], [2, 253], [3, 93], [4, 24], [4, 148], [5, 82], [6, 111], [7, 88], [8, 41], [9, 93], [11, 6], [12, 53], [15, 1], [17, 1], [18, 75], [21, 1], [23, 1], [25, 21], [27, 56], [29, 46], [33, 31], [36, 28], [39, 32], [41, 47], [46, 1], [51, 31], [58, 1], [67, 1], [78, 1]];
+    /* Isi satu juz sebagai daftar [surah, dariAyat, sampaiAyat]. */
+    window.bagianJuz = function (j) {
+        var a = AWAL_JUZ[j - 1], b = AWAL_JUZ[j] || [115, 1], out = [];
+        for (var s = a[0]; s <= 114 && s <= b[0]; s++) {
+            var dari = s === a[0] ? a[1] : 1, sampai = s === b[0] ? b[1] - 1 : SURAH[s - 1][1];
+            if (sampai >= dari) out.push([s, dari, sampai]);
+        }
+        return out;
+    };
+    /* Gabungkan rentang yang tumpang tindih atau bersambung, per surah. */
+    window.gabungRentang = function (list) {
+        var out = [];
+        list.slice().sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).forEach(function (r) {
+            var t = out[out.length - 1];
+            if (t && t[0] === r[0] && r[1] <= t[2] + 1) t[2] = Math.max(t[2], r[2]); else out.push(r.slice());
         });
-        var list = Object.keys(juz).map(function (k) { return juz[k]; }).filter(function (j) { return j.hafal > 0; }).sort(function (a, b) { return b.juz - a.juz; });
-        list.forEach(function (j) { j.persen = Math.round(j.hafal * 1000 / j.total) / 10; });
-        return { totalAyat: total, hafal: hafal, persen: Math.round(hafal * 1000 / total) / 10, surahPenuh: penuh, juz: list };
+        return out;
+    };
+    window.HAFALAN_AWAL = {}; // { nis: [[surah, a1, a2]] }
+    window.hitungHafalan = function (list) {
+        var cov = gabungRentang(list), perSurah = {}, total = 0, hafal = 0, penuh = 0, juzList = [], selesai = 0;
+        cov.forEach(function (r) { perSurah[r[0]] = (perSurah[r[0]] || 0) + Math.max(0, Math.min(r[2], SURAH[r[0] - 1][1]) - r[1] + 1); });
+        SURAH.forEach(function (s, i) { total += s[1]; var c = perSurah[i + 1] || 0; hafal += c; if (c >= s[1]) penuh++; });
+        for (var n = 1; n <= 30; n++) {
+            var j = { juz: n, total: 0, hafal: 0, surah: [] };
+            bagianJuz(n).forEach(function (p) {
+                var c = 0, t = p[2] - p[1] + 1;
+                cov.forEach(function (r) { if (r[0] === p[0]) c += Math.max(0, Math.min(r[2], p[2]) - Math.max(r[1], p[1]) + 1); });
+                j.total += t; j.hafal += c;
+                if (c > 0) j.surah.push({ nama: SURAH[p[0] - 1][0], hafal: c, total: t, penuh: c >= t });
+            });
+            if (!j.hafal) continue;
+            if (j.hafal >= j.total) selesai++;
+            j.persen = Math.round(j.hafal * 1000 / j.total) / 10; juzList.push(j);
+        }
+        /* Juz yang masih berjalan ditampilkan lebih dulu. */
+        juzList.sort(function (a, b) { return (a.persen >= 100) - (b.persen >= 100) || b.juz - a.juz; });
+        return { totalAyat: total, hafal: hafal, persen: Math.round(hafal * 1000 / total) / 10, surahPenuh: penuh, juzSelesai: selesai, juz: juzList };
+    };
+    window.progresHafalan = function (nis) {
+        var list = (HAFALAN_AWAL[nis] || []).slice();
+        getPembelajaran().forEach(function (r) { if (r.nis === nis && r.jenis === 'Hafalan' && r.status === 'Lancar') list.push([r.surah, r.a1, r.a2]); });
+        return hitungHafalan(list);
     };
     /* Tampilan progres. maks = jumlah juz yang ditampilkan (kosong = semua). */
     window.progresHtml = function (p, maks) {
         var f = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }, c = function (n) { return String(n).replace('.', ','); };
-        if (!p.hafal) return '<div class="prog"><p class="rs-empty">Belum ada hafalan berstatus lancar yang tercatat.</p></div>';
+        if (!p.hafal) return '<div class="prog"><p class="rs-empty">Belum ada hafalan yang tercatat.</p></div>';
         var js = maks ? p.juz.slice(0, maks) : p.juz;
-        return '<div class="prog"><div class="prog-sum"><div><b>' + f(p.hafal) + '</b><small>ayat lancar dihafal dari ' + f(p.totalAyat) + ' (' + c(p.persen) + '%)</small></div><div><b>' + p.surahPenuh + '</b><small>surah selesai dari 114</small></div></div>' +
+        return '<div class="prog"><div class="prog-sum"><div><b>' + f(p.hafal) + '</b><small>ayat dihafal dari ' + f(p.totalAyat) + ' (' + c(p.persen) + '%)</small></div><div><b>' + p.surahPenuh + '</b><small>surah selesai dari 114</small></div></div>' +
             js.map(function (j) {
                 return '<details class="prog-j"><summary><span class="jn">Juz ' + j.juz + '</span><span class="pb"><i style="width:' + j.persen + '%"></i></span><span class="pp">' + c(j.persen) + '%</span></summary><ul>' +
                     j.surah.map(function (s) { return '<li><span>' + s.nama + (s.penuh ? ' \u2713' : '') + '</span><span>' + s.hafal + ' / ' + s.total + ' ayat</span></li>'; }).join('') + '</ul></details>';
             }).join('') + (maks && p.juz.length > maks ? '<p class="prog-note">+' + (p.juz.length - maks) + ' juz lainnya</p>' : '') +
-            '<p class="prog-note">Dihitung dari setoran hafalan berstatus lancar. Surah dikelompokkan menurut juz tempat surah dimulai (perkiraan).</p></div>';
+            '<p class="prog-note">Dihitung dari hafalan awal ditambah setoran hafalan berstatus lancar. Murojaah tidak menambah progres.</p></div>';
     };
     window.kegNama = function (id) { var k = KEGIATAN.filter(function (x) { return x.id === id; })[0]; return k ? k.nama : id; };
     window.STATUS_KH = ['Hadir', 'Izin', 'Sakit', 'Alfa'];

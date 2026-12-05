@@ -50,6 +50,7 @@
                         <option value="">Semua</option>
                         <option>Membaca</option>
                         <option>Hafalan</option>
+                        <option>Murojaah</option>
                     </select></label>
                 <label class="pill"><span data-i="filter"></span>Status: <select id="fs">
                         <option value="">Semua</option>
@@ -123,7 +124,7 @@
                 var h = '<h3>' + (rec ? 'Ubah Catatan Setoran' : 'Catat Setoran') + '</h3><p class="sub">Santri binaan Anda saja yang dapat dipilih.</p><div class="fg">' +
                     '<div class="full"><label class="label" for="fn">Santri <i>*</i></label><select id="fn" class="input plain"' + (rec ? ' disabled' : '') + '><option value="">Pilih santri...</option>' + MY.map(function (s) { return '<option value="' + s.nis + '">' + esc(s.nama) + ' (' + s.nis + ')</option>'; }).join('') + '</select></div>' +
                     '<div><label class="label" for="ft">Tanggal <i>*</i></label><input id="ft" type="date" class="input plain" max="' + todayIso() + '"></div>' +
-                    '<div><label class="label" for="fk">Jenis <i>*</i></label><select id="fk" class="input plain"><option value="">Pilih...</option><option>Membaca</option><option>Hafalan</option></select></div>' +
+                    '<div><label class="label" for="fk">Jenis <i>*</i></label><select id="fk" class="input plain"><option value="">Pilih...</option><option>Membaca</option><option>Hafalan</option><option>Murojaah</option></select></div>' +
                     '<div class="full"><label class="label" for="fr">Surah <i>*</i></label><select id="fr" class="input plain"><option value="">Pilih surah</option>' + SURAH.map(function (s, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + '. ' + s[0] + '</option>'; }).join('') + '</select><p class="hint" id="fh">Pilih surah untuk melihat jumlah ayatnya.</p></div>' +
                     '<div><label class="label" for="fa">Ayat Awal <i>*</i></label><input id="fa" type="number" min="1" class="input plain" placeholder="Contoh: 52"></div>' +
                     '<div><label class="label" for="fb">Ayat Akhir <i>*</i></label><input id="fb" type="number" min="1" class="input plain" placeholder="Contoh: 75"></div>' +
