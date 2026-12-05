@@ -93,64 +93,65 @@
         </div>
     </main>
     <script src="dashboard.js"></script>
-    <script src="santri-data.js"></script>
-    <script src="akun-data.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
     <script src="monitoring-data.js"></script>
+    <script src="monitoring-supabase.js"></script>
     <script src="pengumuman-data.js"></script>
+    <script src="pengumuman-supabase.js"></script>
     <script>
-        var $ = function (i) { return document.getElementById(i); };
-        function pager(el, page, pages) {
-            var b = '<button ' + (page === 1 ? 'disabled' : '') + ' data-p="' + (page - 1) + '">&lsaquo; Sebelumnya</button>';
-            for (var i = 1; i <= pages; i++) b += '<button class="' + (i === page ? 'on' : '') + '" data-p="' + i + '">' + i + '</button>';
-            el.innerHTML = b + '<button ' + (page === pages ? 'disabled' : '') + ' data-p="' + (page + 1) + '">Selanjutnya &rsaquo;</button>';
-        }
-        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-        var P = 8, page = 1;
-        KATEGORI_PGM.forEach(function (k) { $('kat').insertAdjacentHTML('beforeend', '<option>' + k + '</option>'); });
-        function rows() {
-            var q = $('q').value.toLowerCase(), k = $('kat').value, s = $('st').value;
-            return getPengumuman().filter(function (r) { return (!q || (r.judul + ' ' + r.isi).toLowerCase().indexOf(q) > -1) && (!k || r.kategori === k) && (!s || r.status === s); })
-                .sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; });
-        }
-        function draw() {
-            var all = getPengumuman();
-            $('sT').textContent = all.length; $('sP').textContent = all.filter(function (r) { return r.status === 'Terbit'; }).length;
-            $('sD').textContent = all.filter(function (r) { return r.status === 'Draft'; }).length; $('sI').textContent = all.filter(function (r) { return r.penting; }).length;
-            var d = rows(), pages = Math.max(1, Math.ceil(d.length / P)); if (page > pages) page = pages;
-            var from = (page - 1) * P, cur = d.slice(from, from + P), h = '';
-            cur.forEach(function (r, i) {
-                h += '<tr><td>' + (from + i + 1) + '</td><td class="name"><a href="#" data-det="' + r.id + '">' + esc(r.judul) + '</a>' + (r.penting ? ' <span class="chip st off" style="padding:2px 8px;font-size:11px">Penting</span>' : '') + '<small>' + esc(r.isi.length > 70 ? r.isi.slice(0, 70) + '…' : r.isi) + '</small></td><td>' + r.kategori + '</td><td>' + tglPendek(r.tgl) + '</td><td>' + pgmChip(r.status) + '</td>' +
-                    '<td><div class="row-acts"><a class="edit-btn" href="pengumuman-form.html?id=' + r.id + '" aria-label="Ubah ' + esc(r.judul) + '"><span data-i="edit"></span></a> <button class="del-btn" type="button" data-del="' + r.id + '" aria-label="Hapus ' + esc(r.judul) + '"><span data-i="close"></span></button></div></td></tr>';
-            });
-            $('rows').innerHTML = h || '<tr><td colspan="6" class="empty">Belum ada pengumuman untuk filter ini. <a href="pengumuman-form.html" style="color:var(--c-primary);font-weight:700">Buat pengumuman</a></td></tr>';
-            $('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> dari <b>' + all.length + '</b> pengumuman';
-            $('info').innerHTML = d.length ? 'Menampilkan <b>' + (from + 1) + '–' + (from + cur.length) + '</b> dari <b>' + d.length + '</b> pengumuman' : 'Tidak ada data';
-            pager($('pages'), page, pages); fillIcons();
-        }
-        $('pages').onclick = function (e) { var p = e.target.closest('button'); if (p && !p.disabled) { page = +p.dataset.p; draw(); } };
-        ['q', 'kat', 'st'].forEach(function (i) { $(i).oninput = function () { page = 1; draw(); }; });
-        $('reset').onclick = function () { $('q').value = ''; $('kat').value = ''; $('st').value = ''; page = 1; draw(); };
-        function close() { $('mdl').classList.remove('open'); }
-        function get(id) { return getPengumuman().filter(function (r) { return String(r.id) === String(id); })[0]; }
-        $('rows').onclick = function (e) {
-            var bd = e.target.closest('[data-det]'), bx = e.target.closest('[data-del]');
-            if (bd) {
-                e.preventDefault(); var r = get(bd.dataset.det);
-                $('dlg').innerHTML = '<h3>' + esc(r.judul) + '</h3><p class="sub">' + r.kategori + ' • Untuk semua pengguna • ' + tglPanjang(r.tgl) + '</p><p style="font-size:14px;line-height:1.6;margin:0">' + esc(r.isi) + '</p>' +
-                    '<div class="form-actions"><button class="btn outline" type="button" id="mt">' + (r.status === 'Terbit' ? 'Jadikan Draft' : 'Terbitkan') + '</button><button class="btn" type="button" id="mb">Tutup</button></div>';
-                $('mdl').classList.add('open'); $('mb').onclick = close;
-                $('mt').onclick = function () { r.status = r.status === 'Terbit' ? 'Draft' : 'Terbit'; savePengumuman(r); close(); toast(r.status === 'Terbit' ? 'Pengumuman diterbitkan' : 'Dijadikan draft'); draw(); }; return;
-            }
-            if (bx) {
-                var x = get(bx.dataset.del);
-                $('dlg').innerHTML = '<h3>Hapus Pengumuman?</h3><p class="sub">“' + esc(x.judul) + '” akan dihapus dan tidak dapat dikembalikan.</p><div class="form-actions"><button class="btn outline" type="button" id="mb">Batal</button><button class="btn danger" type="button" id="mo">Ya, Hapus</button></div>';
-                $('mdl').classList.add('open'); $('mb').onclick = close;
-                $('mo').onclick = function () { deletePengumuman(x.id); close(); toast('Pengumuman dihapus'); draw(); };
-            }
-        };
-        $('mdl').onclick = function (e) { if (e.target.id === 'mdl') close(); };
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
-        draw();
+        M.mulai('admin', function () {
+            Pgm.muat().then(function () {
+                function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+                var P = 8, page = 1;
+                KATEGORI_PGM.forEach(function (k) { $('kat').insertAdjacentHTML('beforeend', '<option>' + k + '</option>'); });
+                function rows() {
+                    var q = $('q').value.toLowerCase(), k = $('kat').value, s = $('st').value;
+                    return getPengumuman().filter(function (r) { return (!q || (r.judul + ' ' + r.isi).toLowerCase().indexOf(q) > -1) && (!k || r.kategori === k) && (!s || r.status === s); })
+                        .sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; });
+                }
+                function draw() {
+                    var all = getPengumuman();
+                    $('sT').textContent = all.length; $('sP').textContent = all.filter(function (r) { return r.status === 'Terbit'; }).length;
+                    $('sD').textContent = all.filter(function (r) { return r.status === 'Draft'; }).length; $('sI').textContent = all.filter(function (r) { return r.penting; }).length;
+                    var d = rows(), pages = Math.max(1, Math.ceil(d.length / P)); if (page > pages) page = pages;
+                    var from = (page - 1) * P, cur = d.slice(from, from + P), h = '';
+                    cur.forEach(function (r, i) {
+                        h += '<tr><td>' + (from + i + 1) + '</td><td class="name"><a href="#" data-det="' + r.id + '">' + esc(r.judul) + '</a>' + (r.penting ? ' <span class="chip st off" style="padding:2px 8px;font-size:11px">Penting</span>' : '') + '<small>' + esc(r.isi.length > 70 ? r.isi.slice(0, 70) + '…' : r.isi) + '</small></td><td>' + r.kategori + '</td><td>' + tglPendek(r.tgl) + '</td><td>' + pgmChip(r.status) + '</td>' +
+                            '<td><div class="row-acts"><a class="edit-btn" href="pengumuman-form.html?id=' + r.id + '" aria-label="Ubah ' + esc(r.judul) + '"><span data-i="edit"></span></a> <button class="del-btn" type="button" data-del="' + r.id + '" aria-label="Hapus ' + esc(r.judul) + '"><span data-i="close"></span></button></div></td></tr>';
+                    });
+                    $('rows').innerHTML = h || '<tr><td colspan="6" class="empty">Belum ada pengumuman untuk filter ini. <a href="pengumuman-form.html" style="color:var(--c-primary);font-weight:700">Buat pengumuman</a></td></tr>';
+                    $('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> dari <b>' + all.length + '</b> pengumuman';
+                    $('info').innerHTML = d.length ? 'Menampilkan <b>' + (from + 1) + '–' + (from + cur.length) + '</b> dari <b>' + d.length + '</b> pengumuman' : 'Tidak ada data';
+                    pager($('pages'), page, pages); fillIcons();
+                }
+                $('pages').onclick = function (e) { var p = e.target.closest('button'); if (p && !p.disabled) { page = +p.dataset.p; draw(); } };
+                ['q', 'kat', 'st'].forEach(function (i) { $(i).oninput = function () { page = 1; draw(); }; });
+                $('reset').onclick = function () { $('q').value = ''; $('kat').value = ''; $('st').value = ''; page = 1; draw(); };
+                function close() { $('mdl').classList.remove('open'); }
+                function get(id) { return getPengumuman().filter(function (r) { return String(r.id) === String(id); })[0]; }
+                $('rows').onclick = function (e) {
+                    var bd = e.target.closest('[data-det]'), bx = e.target.closest('[data-del]');
+                    if (bd) {
+                        e.preventDefault(); var r = get(bd.dataset.det);
+                        $('dlg').innerHTML = '<h3>' + esc(r.judul) + '</h3><p class="sub">' + r.kategori + ' • Untuk semua pengguna • ' + tglPanjang(r.tgl) + '</p><p style="font-size:14px;line-height:1.6;margin:0">' + esc(r.isi) + '</p>' +
+                            '<div class="form-actions"><button class="btn outline" type="button" id="mt">' + (r.status === 'Terbit' ? 'Jadikan Draft' : 'Terbitkan') + '</button><button class="btn" type="button" id="mb">Tutup</button></div>';
+                        $('mdl').classList.add('open'); $('mb').onclick = close;
+                        $('mt').onclick = function () { r.status = r.status === 'Terbit' ? 'Draft' : 'Terbit'; savePengumuman(r).then(function () { close(); toast(r.status === 'Terbit' ? 'Pengumuman diterbitkan' : 'Dijadikan draft'); draw(); }); }; return;
+                    }
+                    if (bx) {
+                        var x = get(bx.dataset.del);
+                        $('dlg').innerHTML = '<h3>Hapus Pengumuman?</h3><p class="sub">“' + esc(x.judul) + '” akan dihapus dan tidak dapat dikembalikan.</p><div class="form-actions"><button class="btn outline" type="button" id="mb">Batal</button><button class="btn danger" type="button" id="mo">Ya, Hapus</button></div>';
+                        $('mdl').classList.add('open'); $('mb').onclick = close;
+                        $('mo').onclick = function () { deletePengumuman(x.id).then(function () { close(); toast('Pengumuman dihapus'); draw(); }); };
+                    }
+                };
+                $('mdl').onclick = function (e) { if (e.target.id === 'mdl') close(); };
+                document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+                draw();
+            }).catch(Pgm.galat);
+        });
     </script>
 </body>
 

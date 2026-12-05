@@ -100,43 +100,22 @@
     </main>
     <script src="asatidz-portal.js"></script>
     <script src="dashboard.js"></script>
-    <script src="santri-data.js"></script>
-    <script src="akun-data.js"></script>
-    <script src="monitoring-data.js"></script>
-    <script src="pengumuman-data.js"></script>
-    <script src="asatidz-common.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
+    <script src="auth.js"></script>
+    <script src="portal-supabase.js"></script>
     <script>
-        var t = todayIso(), jam = new Date().getHours();
-        $('hi').textContent = 'Selamat Datang, ' + ME.nama + '!';
-        $('hs').textContent = ME.halaqah + ' \u2022 ' + MY.length + ' santri binaan \u2022 Halaqah Pagi, Siang, dan Malam';
-        var kh = getKehadiran().filter(function (r) { return r.tgl === t && MYNIS.indexOf(r.nis) > -1; }), pb = mySetoran(), minggu = pb.filter(function (r) { return r.tgl >= addDays(t, -6); });
-        $('sSan').textContent = MY.length; $('sHadir').textContent = kh.filter(function (r) { return r.status === 'Hadir'; }).length; $('sHadirEm').textContent = 'Hadir dari ' + kh.length + ' catatan sesi hari ini';
-        $('sSet').textContent = minggu.length; $('sUl').textContent = minggu.filter(function (r) { return r.status === 'Mengulang'; }).length;
-        /* Halaqah hari ini */
-        $('hqDate').textContent = tglPanjang(t) + ' \u2022 ' + MY.length + ' santri binaan';
-        $('hq').innerHTML = KEGIATAN.map(function (k) {
-            var rs = kh.filter(function (r) { return r.keg === k.id; }), n = rs.length, hd = rs.filter(function (r) { return r.status === 'Hadir'; }).length, tot = MY.length;
-            var mulai = jam >= SESI_MULAI[k.id], chip = n === 0 ? (mulai ? '<span class="chip st wait">Belum dicatat</span>' : '<span class="chip wk">Belum berlangsung</span>') : n < tot ? '<span class="chip st wait">Sebagian</span>' : '<span class="chip st">Lengkap</span>';
-            return '<a class="hq-tile ' + k.id + '" href="asatidz-kehadiran.html"><div class="top"><span class="ic">' + icon(WK_ICON[k.id.charAt(0).toUpperCase() + k.id.slice(1)]) + '</span>' + chip + '</div><b>' + k.nama + '</b><small>' + n + ' / ' + tot + ' santri tercatat</small><div class="mini"><i style="width:' + (tot ? n * 100 / tot : 0) + '%"></i></div><small>Hadir ' + hd + ' \u2022 Tidak hadir ' + (n - hd) + '</small></a>';
-        }).join('') || '<p class="empty-note">Belum ada santri binaan.</p>';
-        /* Perlu perhatian */
-        var w = [];
-        MY.forEach(function (s) {
-            var tk = kh.filter(function (r) { return r.nis === s.nis && r.status !== 'Hadir'; });
-            ['Alfa', 'Sakit', 'Izin'].forEach(function (st) { var ks = tk.filter(function (r) { return r.status === st; }); if (ks.length) w.push({ s: s, chip: khChip(st), txt: st + ' pada ' + ks.map(function (r) { return kegNama(r.keg).replace('Halaqah ', ''); }).join(', ') + ' hari ini' }); });
-            var last = pb.filter(function (r) { return r.nis === s.nis; })[0];
-            if (!last) w.push({ s: s, chip: '<span class="chip st wait">Belum setor</span>', txt: 'Belum pernah ada catatan setoran' });
-            else if (last.tgl < addDays(t, -7)) w.push({ s: s, chip: '<span class="chip st wait">Belum setor</span>', txt: 'Setoran terakhir ' + tglPendek(last.tgl) });
-            else if (last.status === 'Mengulang') w.push({ s: s, chip: '<span class="chip st off">Mengulang</span>', txt: setoranText(last) });
-        });
-        $('watch').innerHTML = w.map(function (x) { return '<li><span class="rs-av">' + inisial(x.s.nama) + '</span><div class="rs-nm"><b>' + esc(x.s.nama) + '</b><small>' + esc(x.txt) + '</small></div>' + x.chip + '</li>'; }).join('') || '<li class="ok-note">Semua santri aman hari ini. Alhamdulillah.</li>';
-        /* Setoran terbaru */
-        $('rows').innerHTML = pb.slice(0, 5).map(function (r) { return '<tr><td class="name">' + esc(nmS(r.nis)) + '<small>' + r.nis + '</small></td><td><span class="chip">' + r.jenis + '</span></td><td><b style="font-size:13px">Surah ' + surahNama(r.surah) + '</b><br><small>' + capaianText(r) + '</small></td><td>' + tglPendek(r.tgl) + '</td><td><span class="chip">' + r.status + '</span></td></tr>'; }).join('') || '<tr><td colspan="5" class="empty">Belum ada catatan setoran</td></tr>';
-        /* Pengumuman */
-        $('ann').innerHTML = getPengumuman().filter(function (p) { return p.status === 'Terbit'; }).sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; }).slice(0, 3).map(function (p) {
-            return '<li><div class="meta"><span>' + tglPanjang(p.tgl) + '</span>' + (p.penting ? '<span class="chip st off">Penting</span>' : '') + '</div><h4>' + esc(p.judul) + '</h4><p>' + esc(p.isi.length > 70 ? p.isi.slice(0, 70) + '...' : p.isi) + '</p></li>';
-        }).join('') || '<li><p>Belum ada pengumuman</p></li>';
         fillIcons();
+        Portal.mulai().then(async function (p) {
+            var $ = function (i) { return document.getElementById(i); };
+            var d = await Promise.all([DB.q(sb.from('halaqah').select('nama').eq('asatidz_id', p.saya.id)), DB.q(sb.from('santri').select('id, ref_status_santri(kode)'))]);
+            $('hi').textContent = 'Selamat Datang, ' + p.saya.nama + '!';
+            $('hs').textContent = d[0][0] ? 'Anda mengampu ' + d[0][0].nama + '.' : 'Anda belum ditetapkan mengampu halaqah.';
+            $('sSan').textContent = d[1].filter(function (s) { return s.ref_status_santri.kode === 'aktif'; }).length;
+            await Portal.ringkas('nama');
+            Portal.kosong('watch', 'Belum ada data.'); await Portal.pengumuman();
+        }).catch(Portal.galat);
     </script>
 </body>
 

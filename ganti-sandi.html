@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ganti Kata Sandi | Darul Barokah Al - Quds</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body>
+    <main class="card" style="max-width:440px;margin:8vh auto;width:calc(100% - 32px)">
+        <h3 class="t">Ganti Kata Sandi</h3>
+        <p style="font-size:13px;margin:6px 0 14px">Anda masih memakai kata sandi sementara dari admin. Ganti dulu
+            sebelum melanjutkan. Minimal 8 karakter, berisi huruf dan angka.</p>
+        <form id="f" novalidate style="display:grid;gap:12px">
+            <div><label class="label" for="lama">Kata Sandi Sementara</label><input id="lama" type="password"
+                    class="input plain" autocomplete="current-password"></div>
+            <div><label class="label" for="baru">Kata Sandi Baru</label><input id="baru" type="password"
+                    class="input plain" autocomplete="new-password"></div>
+            <div><label class="label" for="ulang">Ulangi Kata Sandi Baru</label><input id="ulang" type="password"
+                    class="input plain" autocomplete="new-password"></div>
+            <label style="font-size:12.5px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="tampil">
+                Tampilkan kata sandi</label>
+            <div id="msg"></div>
+            <button class="btn" type="submit">Simpan &amp; Lanjutkan</button>
+            <a href="#" id="keluar" style="font-size:12.5px;text-align:center">Keluar</a>
+        </form>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="auth.js"></script>
+    <script>
+        (function () {
+            var peran = new URLSearchParams(location.search).get('peran') === 'wali' ? 'wali' : 'asatidz';
+            var key = peran + 'Sesi', login = 'index.html?login=' + (peran === 'wali' ? 'wali' : 'ustadz');
+            var $ = function (i) { return document.getElementById(i); }, email = '', uid = '';
+            var tombol = $('f').querySelector('[type=submit]'); tombol.disabled = true;
+            function pesan(t) { $('msg').innerHTML = '<div class="callout fail"></div>'; $('msg').firstChild.textContent = t; }
+            async function keluar() { try { localStorage.removeItem(key); } catch (e) { } if (window.sb) await sb.auth.signOut(); location.replace(login); }
+            $('keluar').onclick = function (e) { e.preventDefault(); keluar(); };
+            $('tampil').onchange = function () { ['lama', 'baru', 'ulang'].forEach(function (i) { $(i).type = $('tampil').checked ? 'text' : 'password'; }); };
+            if (!window.sb) return pesan('Tidak bisa memuat library Supabase. Periksa koneksi internet.');
+            sb.auth.getSession().then(function (r) {
+                if (!r.data.session) return keluar();
+                email = r.data.session.user.email; uid = r.data.session.user.id; tombol.disabled = false;
+            });
+            $('f').onsubmit = async function (e) {
+                e.preventDefault();
+                if (!$('lama').value || !$('baru').value) return pesan('Semua kolom wajib diisi.');
+                if ($('baru').value !== $('ulang').value) return pesan('Ulangi kata sandi baru tidak sama.');
+                tombol.disabled = true;
+                var r = await Auth.gantiPassword(email, $('lama').value, $('baru').value);
+                if (!r.ok) { tombol.disabled = false; return pesan(r.pesan); }
+                var a = await sb.from('akun').select('wajib_ganti_sandi').eq('id', uid).single();
+                if (a.error || a.data.wajib_ganti_sandi) { tombol.disabled = false; return pesan('Kata sandi sudah diganti, tetapi status akun belum diperbarui. Cek trigger di database (file 03_aturan), lalu hubungi admin.'); }
+                try { var s = JSON.parse(localStorage.getItem(key)); s.wajib = false; localStorage.setItem(key, JSON.stringify(s)); } catch (er) { }
+                location.replace(peran + '-dashboard.html');
+            };
+        })();
+    </script>
+</body>
+
+</html>

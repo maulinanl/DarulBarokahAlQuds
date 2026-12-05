@@ -55,7 +55,8 @@
                     </div>
                     <div><label class="label" for="email">Email <i>*</i></label>
                         <div class="field"><span class="fi" data-i="mail"></span><input id="email" type="email"
-                                class="input" autocomplete="email"></div>
+                                class="input" autocomplete="email" readonly></div>
+                        <p class="hint">Email dipakai untuk login dan tidak bisa diubah dari sini.</p>
                     </div>
                     <div><label class="label" for="hp">Nomor WhatsApp <i>*</i></label>
                         <div class="field"><span class="fi" data-i="chat"></span><input id="hp" class="input"
@@ -118,8 +119,6 @@
                 <div class="form-actions" style="justify-content:flex-start;gap:12px;flex-wrap:wrap;padding:0">
                     <button class="btn outline" type="button" id="rTampil"><span data-i="reset"></span> Reset Tampilan
                         Menu</button>
-                    <button class="btn outline" type="button" id="rNotif"><span data-i="bell"></span> Tandai Notifikasi
-                        Belum Dibaca</button>
                 </div>
                 <p class="hint" style="margin-top:12px">Reset tampilan mengembalikan menu samping ke kondisi terbuka.
                 </p>
@@ -127,8 +126,12 @@
         </div>
     </main>
     <script src="dashboard.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
+    <script src="auth.js"></script>
     <script>
-        var $ = function (i) { return document.getElementById(i); };
+        var $ = function (i) { return document.getElementById(i); }, UID = '';
         function paint() {
             var p = getProfil();
             $('nama').value = p.nama; $('jab').value = p.jabatan; $('email').value = p.email; $('hp').value = p.hp;
@@ -137,16 +140,24 @@
         }
         function clearErr(f) { f.querySelectorAll('.err').forEach(function (e) { e.remove(); }); f.querySelectorAll('.input.bad').forEach(function (e) { e.classList.remove('bad'); }); }
         function bad(id, m) { var el = $(id); el.classList.add('bad'); var p = document.createElement('p'); p.className = 'err'; p.textContent = m; var h = el.closest('.field'); (h || el).after(p); }
-        paint(); fillIcons();
+        fillIcons();
+        DB.siap().then(async function () {
+            UID = (await sb.auth.getSession()).data.session.user.id;
+            var a = await DB.q(sb.from('admin').select('nama,jabatan,email,no_wa').eq('akun_id', UID).single());
+            saveProfil({ nama: a.nama, jabatan: a.jabatan, email: a.email, hp: a.no_wa }); paint();
+        }).catch(function (er) { alert('Gagal memuat profil: ' + er.message); });
         $('batalP').onclick = function () { clearErr($('fp')); paint(); toast('Perubahan dibatalkan'); };
         $('fp').onsubmit = function (e) {
-            e.preventDefault(); clearErr($('fp')); var ok = true, n = $('nama').value.trim(), j = $('jab').value.trim(), em = $('email').value.trim(), hp = $('hp').value.trim();
+            e.preventDefault(); clearErr($('fp')); var ok = true, n = $('nama').value.trim(), j = $('jab').value.trim(), hp = $('hp').value.trim();
             if (n.length < 3) { bad('nama', 'Nama minimal 3 karakter.'); ok = false; }
             if (!j) { bad('jab', 'Jabatan wajib diisi.'); ok = false; }
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { bad('email', 'Format email tidak valid.'); ok = false; }
             if (!/^(\+62|62|0)8[0-9\- ]{8,13}$/.test(hp)) { bad('hp', 'Nomor WhatsApp tidak valid (contoh 0812-3456-7890).'); ok = false; }
             if (!ok) return;
-            saveProfil({ nama: n, jabatan: j, email: em, hp: hp }); paint(); toast('Profil berhasil disimpan');
+            var tombol = this.querySelector('[type=submit]'); tombol.disabled = true;
+            DB.q(sb.from('admin').update({ nama: n, jabatan: j, no_wa: hp }).eq('akun_id', UID).select('id'))
+                .then(function (h) { if (!h.length) throw new Error('Data admin tidak ditemukan.'); saveProfil({ nama: n, jabatan: j, hp: hp }); paint(); toast('Profil berhasil disimpan'); })
+                .catch(function (er) { alert('Gagal menyimpan: ' + er.message); })
+                .then(function () { tombol.disabled = false; });
         };
         $('lihat').onchange = function () { ['lama', 'baru', 'ulang'].forEach(function (i) { $(i).type = $('lihat').checked ? 'text' : 'password'; }); };
         $('fk').onsubmit = function (e) {
@@ -157,10 +168,14 @@
             else if (b === l) { bad('baru', 'Kata sandi baru tidak boleh sama dengan yang lama.'); ok = false; }
             if (u !== b) { bad('ulang', 'Konfirmasi kata sandi tidak cocok.'); ok = false; }
             if (!ok) return;
-            $('fk').reset(); toast('Kata sandi diubah (contoh, belum terhubung ke server)');
+            var tombol = this.querySelector('[type=submit]'); tombol.disabled = true;
+            Auth.gantiPassword(getProfil().email, l, b).then(function (r) {
+                tombol.disabled = false;
+                if (!r.ok) return bad('lama', r.pesan);
+                $('fk').reset(); toast('Kata sandi berhasil diganti');
+            });
         };
         $('rTampil').onclick = function () { try { ['navOpen', 'sideHidden', 'cardOpen'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { } toast('Tampilan direset. Muat ulang halaman untuk melihatnya.'); };
-        $('rNotif').onclick = function () { try { localStorage.removeItem('notifRead'); } catch (e) { } toast('Notifikasi ditandai belum dibaca'); setTimeout(function () { location.reload(); }, 700); };
     </script>
 </body>
 

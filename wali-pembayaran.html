@@ -69,23 +69,30 @@
     </main>
     <script src="wali-portal.js"></script>
     <script src="dashboard.js"></script>
-    <script src="santri-data.js"></script>
-    <script src="akun-data.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
+    <script src="auth.js"></script>
+    <script src="portal-supabase.js"></script>
     <script src="monitoring-data.js"></script>
+    <script src="monitoring-supabase.js"></script>
     <script src="pembayaran-data.js"></script>
-    <script src="pengumuman-data.js"></script>
-    <script src="wali-common.js"></script>
+    <script src="pembayaran-supabase.js"></script>
     <script>
-        var rk = rekapSantri(ME.nis), lunas = rk.all.filter(function (r) { return r.status === 'Lunas'; });
-        $('sub').textContent = 'Tagihan dan riwayat pembayaran SPP ' + S.nama + '.';
-        $('sS').textContent = rk.status; $('sSe').textContent = rk.past.length ? rk.past.length + ' bulan lewat jatuh tempo' : rk.unpaid.length ? 'Belum jatuh tempo' : 'Seluruh tagihan lunas';
-        $('sT').textContent = rupiah(rk.total); $('sTe').textContent = rk.unpaid.length + ' bulan';
-        $('sLn').textContent = lunas.length; $('sLe').textContent = 'dari ' + rk.all.length + ' tagihan';
-        $('sNm').textContent = rupiah(getNominal());
-        var rek = typeof REKENING !== 'undefined' && REKENING.bank && REKENING.bank.charAt(0) !== '[';
-        $('bayarInfo').innerHTML = rk.unpaid.length ? '<div class="callout warn" style="margin-bottom:16px">Pembayaran dapat dilakukan langsung kepada bendahara pondok' + (rek ? ' atau transfer ke ' + esc(REKENING.bank) + ' ' + esc(REKENING.no) + ' a.n. ' + esc(REKENING.an) : '') + '. Setelah membayar, administrasi akan mencatat dan status di halaman ini diperbarui.</div>' : '<div class="callout ok" style="margin-bottom:16px">Alhamdulillah, seluruh tagihan SPP sudah lunas.</div>';
-        $('rows').innerHTML = rk.all.slice().reverse().map(function (r) { return '<tr><td class="name l">' + bulanLabel(r.bulan) + '</td><td>' + rupiah(r.nominal) + '</td><td>' + bayarChip(statusBayar(r)) + '</td><td>' + (r.tglBayar ? tglPendek(r.tglBayar) : '-') + '</td><td>' + (r.metode || '-') + '</td><td>' + (r.status === 'Lunas' && r.id ? '<a class="roster-btn" href="wali-bukti.html?id=' + r.id + '" target="_blank" rel="noopener" aria-label="Cetak bukti pembayaran ' + bulanLabel(r.bulan) + '">Cetak</a>' : '-') + '</td></tr>'; }).join('') || '<tr><td colspan="6" class="empty">Belum ada tagihan</td></tr>';
-        $('info').innerHTML = 'Total <b>' + rk.all.length + '</b> tagihan'; fillIcons();
+        M.mulai('wali', function () {
+            Bayar.muat('wali').then(function () {
+                var rk = rekapSantri(ME.nis), lunas = rk.all.filter(function (r) { return r.status === 'Lunas'; });
+                $('sub').textContent = 'Tagihan dan riwayat pembayaran SPP ' + S.nama + '.';
+                $('sS').textContent = rk.status; $('sSe').textContent = rk.past.length ? rk.past.length + ' bulan lewat jatuh tempo' : rk.unpaid.length ? 'Belum jatuh tempo' : 'Seluruh tagihan lunas';
+                $('sT').textContent = rupiah(rk.total); $('sTe').textContent = rk.unpaid.length + ' bulan';
+                $('sLn').textContent = lunas.length; $('sLe').textContent = 'dari ' + rk.all.length + ' tagihan';
+                $('sNm').textContent = rupiah(getNominal());
+                var rek = typeof REKENING !== 'undefined' && REKENING.bank && REKENING.bank.charAt(0) !== '[';
+                $('bayarInfo').innerHTML = rk.unpaid.length ? '<div class="callout warn" style="margin-bottom:16px">Pembayaran dapat dilakukan langsung kepada bendahara pondok' + (rek ? ' atau transfer ke ' + esc(REKENING.bank) + ' ' + esc(REKENING.no) + ' a.n. ' + esc(REKENING.an) : '') + '. Setelah membayar, administrasi akan mencatat dan status di halaman ini diperbarui.</div>' : '<div class="callout ok" style="margin-bottom:16px">Alhamdulillah, seluruh tagihan SPP sudah lunas.</div>';
+                $('rows').innerHTML = rk.all.slice().reverse().map(function (r) { return '<tr><td class="name l">' + bulanLabel(r.bulan) + '</td><td>' + rupiah(r.nominal) + '</td><td>' + bayarChip(statusBayar(r)) + '</td><td>' + (r.tglBayar ? tglPendek(r.tglBayar) : '-') + '</td><td>' + (r.metode || '-') + '</td><td>' + (r.status === 'Lunas' && r.id ? '<a class="roster-btn" href="wali-bukti.html?id=' + r.id + '" target="_blank" rel="noopener" aria-label="Cetak bukti pembayaran ' + bulanLabel(r.bulan) + '">Cetak</a>' : '-') + '</td></tr>'; }).join('') || '<tr><td colspan="6" class="empty">Belum ada tagihan</td></tr>';
+                $('info').innerHTML = 'Total <b>' + rk.all.length + '</b> tagihan'; fillIcons();
+            }).catch(Bayar.galat);
+        });
     </script>
 </body>
 

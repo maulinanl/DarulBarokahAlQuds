@@ -85,44 +85,48 @@
             </div>
         </div>
     </main>
-
-    <script src="santri-data.js"></script>
-    <script src="akun-data.js"></script>
     <script src="dashboard.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
+    <script src="santri-supabase.js"></script>
     <script>
-
-        var P = 5, page = 1;
-        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-        function ringkasan() { var a = SANTRI.filter(function (x) { return x.status === 'Aktif'; }).length; document.getElementById('dsT').textContent = SANTRI.length; document.getElementById('dsA').textContent = a; document.getElementById('dsN').textContent = SANTRI.length - a; }
-        function list() {
-            var q = document.getElementById('q').value.toLowerCase(), s = document.getElementById('st').value;
-            return SANTRI.filter(function (x) { return (!q || x.nama.toLowerCase().indexOf(q) > -1 || x.nis.indexOf(q) > -1) && (!s || x.status === s); });
-        }
-        function draw() {
-            var d = list(), pages = Math.max(1, Math.ceil(d.length / P)); if (page > pages) page = pages;
-            var from = (page - 1) * P, cur = d.slice(from, from + P), h = '';
-            cur.forEach(function (x, i) {
-                h += '<tr><td>' + (from + i + 1) + '</td><td class="nis">' + x.nis + '</td>' +
-                    '<td class="name"><a href="data-santri-detail.html?nis=' + x.nis + '">' + esc(x.nama) + '</a><small>' + esc(x.kamar) + '</small></td>' +
-                    '<td class="name"><span class="hq">' + esc((asatidzByHalaqah(x.halaqah) || {}).nama || x.halaqah || '-') + '</span></td>' +
-                    '<td>' + (x.jk === 'L' ? 'Laki-laki' : 'Perempuan') + '</td><td>' + statusChip(x.status) + '</td><td>' + tglPendek(x.daftar) + '</td>' +
-                    '<td><a class="edit-btn" href="data-santri-edit.html?nis=' + x.nis + '" aria-label="Ubah ' + esc(x.nama) + '"><span data-i="edit"></span></a></td></tr>';
-            });
-            document.getElementById('rows').innerHTML = h || '<tr><td colspan="8">Data tidak ditemukan</td></tr>';
-            document.getElementById('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> dari <b>' + SANTRI.length + '</b> santri';
-            document.getElementById('info').innerHTML = d.length ? 'Menampilkan <b>' + (from + 1) + '–' + (from + cur.length) + '</b> dari <b>' + d.length + '</b> santri' : 'Tidak ada data';
-            var b = '<button ' + (page === 1 ? 'disabled' : '') + ' data-p="' + (page - 1) + '">&lsaquo; Sebelumnya</button>';
-            for (var i = 1; i <= pages; i++) b += '<button class="' + (i === page ? 'on' : '') + '" data-p="' + i + '">' + i + '</button>';
-            b += '<button ' + (page === pages ? 'disabled' : '') + ' data-p="' + (page + 1) + '">Selanjutnya &rsaquo;</button>';
-            document.getElementById('pages').innerHTML = b;
+        (function () {
+            var P = 5, page = 1;
+            var LIST = [], esc = DB.esc;
+            function ringkasan() { var a = LIST.filter(function (x) { return x.ref_status_santri.kode === 'aktif'; }).length; document.getElementById('dsT').textContent = LIST.length; document.getElementById('dsA').textContent = a; document.getElementById('dsN').textContent = LIST.length - a; }
+            function list() {
+                var q = document.getElementById('q').value.toLowerCase(), s = document.getElementById('st').value;
+                return LIST.filter(function (x) { return (!q || x.nama.toLowerCase().indexOf(q) > -1 || x.nis.indexOf(q) > -1) && (!s || x.ref_status_santri.nama === s); });
+            }
+            function draw() {
+                var d = list(), pages = Math.max(1, Math.ceil(d.length / P)); if (page > pages) page = pages;
+                var from = (page - 1) * P, cur = d.slice(from, from + P), h = '';
+                cur.forEach(function (x, i) {
+                    h += '<tr><td>' + (from + i + 1) + '</td><td class="nis">' + x.nis + '</td>' +
+                        '<td class="name"><a href="data-santri-detail.html?nis=' + x.nis + '">' + esc(x.nama) + '</a><small>' + esc(x.kamar ? x.kamar.nama : 'Belum ada kamar') + '</small></td>' +
+                        '<td class="name"><span class="hq">' + esc(SD.pengampu(x.halaqah)) + '</span></td>' +
+                        '<td>' + (x.ref_jenis_kelamin.kode === 'L' ? 'Laki-laki' : 'Perempuan') + '</td><td>' + SD.chip(x) + '</td><td>' + DB.tgl(x.tanggal_daftar) + '</td>' +
+                        '<td><a class="edit-btn" href="data-santri-edit.html?nis=' + x.nis + '" aria-label="Ubah ' + esc(x.nama) + '"><span data-i="edit"></span></a></td></tr>';
+                });
+                document.getElementById('rows').innerHTML = h || '<tr><td colspan="8">Data tidak ditemukan</td></tr>';
+                document.getElementById('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> dari <b>' + LIST.length + '</b> santri';
+                document.getElementById('info').innerHTML = d.length ? 'Menampilkan <b>' + (from + 1) + '–' + (from + cur.length) + '</b> dari <b>' + d.length + '</b> santri' : 'Tidak ada data';
+                var b = '<button ' + (page === 1 ? 'disabled' : '') + ' data-p="' + (page - 1) + '">&lsaquo; Sebelumnya</button>';
+                for (var i = 1; i <= pages; i++) b += '<button class="' + (i === page ? 'on' : '') + '" data-p="' + i + '">' + i + '</button>';
+                b += '<button ' + (page === pages ? 'disabled' : '') + ' data-p="' + (page + 1) + '">Selanjutnya &rsaquo;</button>';
+                document.getElementById('pages').innerHTML = b;
+                fillIcons();
+            }
+            document.getElementById('pages').onclick = function (e) { var p = e.target.closest('button'); if (p && !p.disabled) { page = +p.dataset.p; draw(); } };
+            document.getElementById('q').oninput = function () { page = 1; draw(); };
+            document.getElementById('st').onchange = function () { page = 1; draw(); };
+            document.getElementById('reset').onclick = function () { document.getElementById('q').value = ''; document.getElementById('st').value = ''; page = 1; draw(); };
             fillIcons();
-        }
-        document.getElementById('pages').onclick = function (e) { var p = e.target.closest('button'); if (p && !p.disabled) { page = +p.dataset.p; draw(); } };
-        document.getElementById('q').oninput = function () { page = 1; draw(); };
-        document.getElementById('st').onchange = function () { page = 1; draw(); };
-        document.getElementById('reset').onclick = function () { document.getElementById('q').value = ''; document.getElementById('st').value = ''; page = 1; draw(); };
-        ringkasan(); draw();
-
+            DB.siap().then(function () { return DB.q(sb.from('santri').select(SD.PILIH).order('nis')); })
+                .then(function (d) { LIST = d; ringkasan(); draw(); })
+                .catch(function (er) { SD.galat('Gagal memuat data: ' + er.message); });
+        })();
     </script>
 </body>
 

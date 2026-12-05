@@ -83,73 +83,76 @@
         </form>
     </main>
     <script src="dashboard.js"></script>
-    <script src="santri-data.js"></script>
-    <script src="akun-data.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
     <script src="monitoring-data.js"></script>
+    <script src="monitoring-supabase.js"></script>
     <script>
-        var $ = function (i) { return document.getElementById(i); };
+        M.mulai('admin', function () {
 
-        var ALL = SANTRI.filter(function (s) { return s.status === 'Aktif'; }), SA = ALL, st = {}, bad = {}, SESI = KEGIATAN.map(function (k) { return k.id; }), ORD = ['Hadir', 'Izin', 'Sakit', 'Alfa'];
-        function asNiy(s) { var a = asatidzByHalaqah(s.halaqah); return a ? a.niy : ''; }
-        $('as').insertAdjacentHTML('beforeend', '<option value="">Semua halaqah</option>');
-        ASATIDZ.filter(function (a) { return a.status === 'Aktif'; }).forEach(function (a) { $('as').insertAdjacentHTML('beforeend', '<option value="' + a.niy + '">' + a.halaqah + ' \u2014 ' + a.nama + '</option>'); });
-        $('tgl').value = todayIso(); $('tgl').max = todayIso();
-        /* Sesi hari ini yang belum mulai dibiarkan kosong; tanggal lampau dianggap sudah berlangsung semua */
-        function started(k) { var t = $('tgl').value; return t < todayIso() || (t === todayIso() && new Date().getHours() >= SESI_MULAI[k]); }
-        function init() {
-            var t = $('tgl').value, ex = {}, n = {}; bad = {};
-            SA = $('as').value ? ALL.filter(function (s) { return asNiy(s) === $('as').value; }) : ALL;
-            getKehadiran().forEach(function (r) { if (r.tgl === t) { ex[r.nis + '|' + r.keg] = r; n[r.nis] = 1; } });
-            st = {}; SA.forEach(function (s) {
-                var o = { ses: {}, has: {}, ket: '' };
-                SESI.forEach(function (k) { var r = ex[s.nis + '|' + k]; o.has[k] = !!r; o.ses[k] = r ? r.status : (started(k) ? 'Hadir' : ''); if (r && r.status !== 'Hadir' && r.ket && !o.ket) o.ket = r.ket; });
-                st[s.nis] = o;
-            });
-            var c = SA.filter(function (s) { return n[s.nis]; }).length;
-            $('dup').innerHTML = c ? '<div class="callout warn">Kehadiran pada ' + tglPanjang(t) + ' sudah tercatat untuk ' + c + ' santri. Menyimpan akan memperbarui catatan tersebut.</div>' : '';
-            render();
-        }
-        function counters() {
-            var c = { Hadir: 0, Izin: 0, Sakit: 0, Alfa: 0 }; SA.forEach(function (s) { SESI.forEach(function (k) { if (st[s.nis].ses[k]) c[st[s.nis].ses[k]]++; }); });
-            $('live').innerHTML = '<b style="font-size:12.5px;margin-right:4px">Ringkasan sesi:</b>' + STATUS_KH.map(function (s) { return khChip(s).replace('</span>', ' ' + c[s] + '</span>'); }).join('') + '<span style="font-size:12px;margin-left:4px">dari ' + SA.length + ' santri \u00d7 3 sesi</span>';
-        }
-        function needKet(v) { return SESI.some(function (k) { return v.ses[k] && v.ses[k] !== 'Hadir'; }); }
-        function render() {
-            var q = $('q').value.toLowerCase(), h = '';
-            SA.filter(function (s) { return !q || (s.nama + ' ' + s.kamar + ' ' + s.nis).toLowerCase().indexOf(q) > -1; }).forEach(function (s) {
-                var v = st[s.nis], nk = needKet(v), req = SESI.some(function (k) { return v.ses[k] === 'Izin' || v.ses[k] === 'Sakit'; });
-                h += '<tr data-nis="' + s.nis + '"><td class="name l">' + s.nama + '<small>' + s.nis + ' \u2022 ' + s.kamar + '</small></td>';
-                SESI.forEach(function (k) { var m = khBox(v.ses[k]), lbl = (v.ses[k] || 'Belum dicatat') + ', ' + kegNama(k) + ', ' + s.nama; h += '<td><button type="button" class="kh-box ' + m[0] + '" data-k="' + k + '" aria-label="' + lbl + '" title="' + lbl + '">' + m[1] + '</button></td>'; });
-                h += '<td><select class="input small plain kh-all" data-f="all" aria-label="Atur semua sesi ' + s.nama + '"><option value="">Pilih...</option>' + ORD.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></td>' +
-                    '<td><input class="input small plain' + (bad[s.nis] ? ' bad' : '') + '" data-f="ket" value="' + v.ket.replace(/"/g, '&quot;') + '" placeholder="' + (req ? 'Wajib diisi' : 'Opsional') + '" ' + (nk ? '' : 'disabled') + '></td></tr>';
-            });
-            $('rows').innerHTML = h || '<tr><td colspan="6" class="empty">Santri tidak ditemukan</td></tr>'; counters(); fillIcons();
-        }
-        $('rows').onclick = function (e) {
-            var b = e.target.closest('.kh-box'), tr = e.target.closest('tr'), n = tr && tr.dataset.nis; if (!b || !n) return;
-            var v = st[n], k = b.dataset.k, o = v.has[k] ? ORD : ORD.concat(['']), i = o.indexOf(v.ses[k]);
-            v.ses[k] = o[(i + 1) % o.length]; if (!needKet(v)) v.ket = ''; delete bad[n]; render();
-        };
-        $('rows').onchange = function (e) {
-            var tr = e.target.closest('tr'), n = tr && tr.dataset.nis; if (!n || e.target.dataset.f !== 'all' || !e.target.value) return;
-            SESI.forEach(function (k) { st[n].ses[k] = e.target.value; }); if (!needKet(st[n])) st[n].ket = ''; delete bad[n]; render();
-        };
-        $('rows').oninput = function (e) { var tr = e.target.closest('tr'), n = tr && tr.dataset.nis; if (n && e.target.dataset.f === 'ket') { st[n].ket = e.target.value; if (e.target.value.trim()) { delete bad[n]; e.target.classList.remove('bad'); } } };
-        $('all').onclick = function () { SA.forEach(function (s) { SESI.forEach(function (k) { if (started(k) || st[s.nis].has[k]) st[s.nis].ses[k] = 'Hadir'; }); st[s.nis].ket = ''; }); bad = {}; render(); };
-        $('q').oninput = render; $('tgl').onchange = $('as').onchange = init;
-        $('f').onsubmit = function (e) {
-            e.preventDefault(); $('err').innerHTML = ''; bad = {};
-            if (!$('tgl').value) { $('err').innerHTML = '<div class="callout fail">Tanggal wajib diisi.</div>'; return; }
-            SA.forEach(function (s) { var v = st[s.nis]; if (SESI.some(function (k) { return v.ses[k] === 'Izin' || v.ses[k] === 'Sakit'; }) && !v.ket.trim()) bad[s.nis] = 1; });
-            if (Object.keys(bad).length) { $('q').value = ''; render(); $('err').innerHTML = '<div class="callout fail">Keterangan wajib diisi untuk ' + Object.keys(bad).length + ' santri berstatus izin/sakit.</div>'; return; }
-            var t = $('tgl').value, recs = [];
-            SA.forEach(function (s) { var v = st[s.nis]; SESI.forEach(function (k) { if (v.ses[k]) recs.push({ id: t + '|' + k + '|' + s.nis, tgl: t, keg: k, nis: s.nis, status: v.ses[k], niy: asNiy(s), ket: v.ses[k] === 'Hadir' ? '' : v.ket.trim() }); }); });
-            if (!recs.length) { $('err').innerHTML = '<div class="callout fail">Belum ada status sesi yang diisi.</div>'; return; }
-            upsertKehadiran(recs);
-            toast('Kehadiran berhasil disimpan (' + recs.length + ' catatan sesi)'); setTimeout(function () { location.href = 'kehadiran.html?tgl=' + t; }, 800);
-        };
-        init();
-
+            var ALL = SANTRI.filter(function (s) { return s.status === 'Aktif'; }), SA = ALL, st = {}, bad = {}, SESI = KEGIATAN.map(function (k) { return k.id; }), ORD = ['Hadir', 'Izin', 'Sakit', 'Alfa'];
+            function asNiy(s) { var a = asatidzByHalaqah(s.halaqah); return a ? a.niy : ''; }
+            $('as').insertAdjacentHTML('beforeend', '<option value="">Semua halaqah</option>');
+            ASATIDZ.filter(function (a) { return a.status === 'Aktif'; }).forEach(function (a) { $('as').insertAdjacentHTML('beforeend', '<option value="' + a.niy + '">' + a.halaqah + ' \u2014 ' + a.nama + '</option>'); });
+            $('tgl').value = todayIso(); $('tgl').max = todayIso();
+            /* Sesi hari ini yang belum mulai dibiarkan kosong; tanggal lampau dianggap sudah berlangsung semua */
+            function started(k) { var t = $('tgl').value; return t < todayIso() || (t === todayIso() && new Date().getHours() >= SESI_MULAI[k]); }
+            function init() {
+                var t = $('tgl').value, ex = {}, n = {}; bad = {};
+                SA = $('as').value ? ALL.filter(function (s) { return asNiy(s) === $('as').value; }) : ALL;
+                getKehadiran().forEach(function (r) { if (r.tgl === t) { ex[r.nis + '|' + r.keg] = r; n[r.nis] = 1; } });
+                st = {}; SA.forEach(function (s) {
+                    var o = { ses: {}, has: {}, ket: '' };
+                    SESI.forEach(function (k) { var r = ex[s.nis + '|' + k]; o.has[k] = !!r; o.ses[k] = r ? r.status : (started(k) ? 'Hadir' : ''); if (r && r.status !== 'Hadir' && r.ket && !o.ket) o.ket = r.ket; });
+                    st[s.nis] = o;
+                });
+                var c = SA.filter(function (s) { return n[s.nis]; }).length;
+                $('dup').innerHTML = c ? '<div class="callout warn">Kehadiran pada ' + tglPanjang(t) + ' sudah tercatat untuk ' + c + ' santri. Menyimpan akan memperbarui catatan tersebut.</div>' : '';
+                render();
+            }
+            function counters() {
+                var c = { Hadir: 0, Izin: 0, Sakit: 0, Alfa: 0 }; SA.forEach(function (s) { SESI.forEach(function (k) { if (st[s.nis].ses[k]) c[st[s.nis].ses[k]]++; }); });
+                $('live').innerHTML = '<b style="font-size:12.5px;margin-right:4px">Ringkasan sesi:</b>' + STATUS_KH.map(function (s) { return khChip(s).replace('</span>', ' ' + c[s] + '</span>'); }).join('') + '<span style="font-size:12px;margin-left:4px">dari ' + SA.length + ' santri \u00d7 3 sesi</span>';
+            }
+            function needKet(v) { return SESI.some(function (k) { return v.ses[k] && v.ses[k] !== 'Hadir'; }); }
+            function render() {
+                var q = $('q').value.toLowerCase(), h = '';
+                SA.filter(function (s) { return !q || (s.nama + ' ' + s.kamar + ' ' + s.nis).toLowerCase().indexOf(q) > -1; }).forEach(function (s) {
+                    var v = st[s.nis], nk = needKet(v), req = SESI.some(function (k) { return v.ses[k] === 'Izin' || v.ses[k] === 'Sakit'; });
+                    h += '<tr data-nis="' + s.nis + '"><td class="name l">' + s.nama + '<small>' + s.nis + ' \u2022 ' + s.kamar + '</small></td>';
+                    SESI.forEach(function (k) { var m = khBox(v.ses[k]), lbl = (v.ses[k] || 'Belum dicatat') + ', ' + kegNama(k) + ', ' + s.nama; h += '<td><button type="button" class="kh-box ' + m[0] + '" data-k="' + k + '" aria-label="' + lbl + '" title="' + lbl + '">' + m[1] + '</button></td>'; });
+                    h += '<td><select class="input small plain kh-all" data-f="all" aria-label="Atur semua sesi ' + s.nama + '"><option value="">Pilih...</option>' + ORD.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></td>' +
+                        '<td><input class="input small plain' + (bad[s.nis] ? ' bad' : '') + '" data-f="ket" value="' + v.ket.replace(/"/g, '&quot;') + '" placeholder="' + (req ? 'Wajib diisi' : 'Opsional') + '" ' + (nk ? '' : 'disabled') + '></td></tr>';
+                });
+                $('rows').innerHTML = h || '<tr><td colspan="6" class="empty">Santri tidak ditemukan</td></tr>'; counters(); fillIcons();
+            }
+            $('rows').onclick = function (e) {
+                var b = e.target.closest('.kh-box'), tr = e.target.closest('tr'), n = tr && tr.dataset.nis; if (!b || !n) return;
+                var v = st[n], k = b.dataset.k, o = v.has[k] ? ORD : ORD.concat(['']), i = o.indexOf(v.ses[k]);
+                v.ses[k] = o[(i + 1) % o.length]; if (!needKet(v)) v.ket = ''; delete bad[n]; render();
+            };
+            $('rows').onchange = function (e) {
+                var tr = e.target.closest('tr'), n = tr && tr.dataset.nis; if (!n || e.target.dataset.f !== 'all' || !e.target.value) return;
+                SESI.forEach(function (k) { st[n].ses[k] = e.target.value; }); if (!needKet(st[n])) st[n].ket = ''; delete bad[n]; render();
+            };
+            $('rows').oninput = function (e) { var tr = e.target.closest('tr'), n = tr && tr.dataset.nis; if (n && e.target.dataset.f === 'ket') { st[n].ket = e.target.value; if (e.target.value.trim()) { delete bad[n]; e.target.classList.remove('bad'); } } };
+            $('all').onclick = function () { SA.forEach(function (s) { SESI.forEach(function (k) { if (started(k) || st[s.nis].has[k]) st[s.nis].ses[k] = 'Hadir'; }); st[s.nis].ket = ''; }); bad = {}; render(); };
+            $('q').oninput = render; $('tgl').onchange = $('as').onchange = init;
+            $('f').onsubmit = function (e) {
+                e.preventDefault(); $('err').innerHTML = ''; bad = {};
+                if (!$('tgl').value) { $('err').innerHTML = '<div class="callout fail">Tanggal wajib diisi.</div>'; return; }
+                SA.forEach(function (s) { var v = st[s.nis]; if (SESI.some(function (k) { return v.ses[k] === 'Izin' || v.ses[k] === 'Sakit'; }) && !v.ket.trim()) bad[s.nis] = 1; });
+                if (Object.keys(bad).length) { $('q').value = ''; render(); $('err').innerHTML = '<div class="callout fail">Keterangan wajib diisi untuk ' + Object.keys(bad).length + ' santri berstatus izin/sakit.</div>'; return; }
+                var t = $('tgl').value, recs = [];
+                SA.forEach(function (s) { var v = st[s.nis]; SESI.forEach(function (k) { if (v.ses[k]) recs.push({ id: t + '|' + k + '|' + s.nis, tgl: t, keg: k, nis: s.nis, status: v.ses[k], niy: asNiy(s), ket: v.ses[k] === 'Hadir' ? '' : v.ket.trim() }); }); });
+                if (!recs.length) { $('err').innerHTML = '<div class="callout fail">Belum ada status sesi yang diisi.</div>'; return; }
+                upsertKehadiran(recs).then(function () {
+                    toast('Kehadiran berhasil disimpan (' + recs.length + ' catatan sesi)'); setTimeout(function () { location.href = 'kehadiran.html?tgl=' + t; }, 800);
+                });
+            };
+            init();
+        });
     </script>
 </body>
 

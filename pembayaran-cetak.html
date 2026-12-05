@@ -261,49 +261,54 @@
     <div class="bar"><a class="btn o" href="pembayaran.html" id="kembali">Kembali</a><button class="btn" type="button"
             onclick="window.print()">Cetak / Simpan PDF</button></div>
     <div class="paper" id="doc"></div>
-    <script src="auth.js"></script>
-    <script src="santri-data.js"></script>
-    <script src="akun-data.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
     <script src="monitoring-data.js"></script>
+    <script src="monitoring-supabase.js"></script>
     <script src="pembayaran-data.js"></script>
+    <script src="pembayaran-supabase.js"></script>
     <script>
-        if (!Auth.cekSesi()) { document.documentElement.style.visibility = 'hidden'; location.replace('admin-login.html?next=' + encodeURIComponent(location.pathname.split('/').pop() + location.search)); }
-        var qs = new URLSearchParams(location.search), jenis = qs.get('jenis'), doc = document.getElementById('doc');
-        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-        var kop = '<div class="kop"><img src="assets/logo.png" alt="Logo"><div><small>Pondok Pesantren</small><strong>DARUL BAROKAH AL - QUDS</strong></div></div>';
-        function info(rows) { return '<table class="info">' + rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>:</td><td>' + r[1] + '</td></tr>'; }).join('') + '</table>'; }
-        function gagal(m) { doc.innerHTML = kop + '<p style="margin-top:30px;text-align:center">' + m + '</p>'; }
-        if (jenis === 'bukti') {
-            var r = getPembayaran().filter(function (x) { return String(x.id) === qs.get('id'); })[0];
-            if (!r || r.status !== 'Lunas') gagal('Bukti pembayaran tidak ditemukan atau tagihan belum lunas.');
-            else {
-                var s = santriByNis(r.nis) || { nama: r.nis, wali: '-', kamar: '-' };
-                doc.innerHTML = kop + '<h1>BUKTI PEMBAYARAN SPP</h1><div class="no">No. ' + noKuitansi(r) + '</div><div class="stamp">LUNAS</div>' +
-                    info([['Telah diterima dari', esc(s.wali) + ' (' + esc(s.hub || 'Wali') + ')'], ['Nama santri', esc(s.nama)], ['NIS', r.nis], ['Kamar', esc(s.kamar)], ['Untuk pembayaran', 'SPP bulan ' + bulanLabel(r.bulan)], ['Metode pembayaran', r.metode], ['Tanggal pembayaran', tglPanjang(r.tglBayar)]].concat(r.catatan ? [['Catatan', esc(r.catatan)]] : [])) +
-                    '<div class="box"><div>Jumlah yang dibayarkan</div><div class="amount">' + rupiah(r.nominal) + '</div><div class="terb">Terbilang: ' + terbilang(r.nominal) + ' rupiah</div></div>' +
-                    '<div class="ttd"><div>' + tglPanjang(todayIso()) + '<br>Penerima / Bendahara<div class="sp"></div><u>( ........................................ )</u></div></div>' +
-                    '<div class="foot">Simpanlah bukti ini sebagai tanda pembayaran yang sah. Dicetak dari sistem administrasi pondok pada ' + tglPanjang(todayIso()) + '.</div>';
-                document.title = 'Bukti ' + noKuitansi(r);
-            }
-        } else {
-            var s2 = santriByNis(qs.get('nis')); if (!s2) gagal('Data santri tidak ditemukan.');
-            else {
-                var rk = rekapSantri(s2.nis);
-                if (!rk.unpaid.length) gagal(esc(s2.nama) + ' tidak memiliki tagihan yang belum dibayar.');
-                else {
-                    var no = 'TGH/' + todayIso().slice(0, 4) + '/' + todayIso().slice(5, 7) + '/' + s2.nis;
-                    doc.innerHTML = kop + '<h1>TAGIHAN PEMBAYARAN SPP</h1><div class="no">No. ' + no + ' &bull; Tanggal ' + tglPanjang(todayIso()) + '</div>' +
-                        info([['Kepada Yth. Wali dari', esc(s2.nama)], ['Nama wali', esc(s2.wali)], ['NIS', s2.nis], ['Kamar', esc(s2.kamar)]]) +
-                        '<table class="rinci"><thead><tr><th style="width:40px">No.</th><th>Keterangan</th><th>Status</th><th class="r">Nominal</th></tr></thead><tbody>' +
-                        rk.unpaid.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td>SPP bulan ' + bulanLabel(x.bulan) + '</td><td>' + (statusBayar(x) === 'Menunggak' ? 'Menunggak' : 'Belum bayar') + '</td><td class="r">' + rupiah(x.nominal) + '</td></tr>'; }).join('') +
-                        '</tbody><tfoot><tr><td colspan="3">Total yang harus dibayar (' + rk.unpaid.length + ' bulan)</td><td class="r">' + rupiah(rk.total) + '</td></tr></tfoot></table>' +
-                        '<div class="box"><b>Cara pembayaran</b><br>1. Tunai: diserahkan langsung kepada bendahara pondok.<br>2. Transfer bank: ' + esc(REKENING.bank) + ' &bull; No. rek. <b>' + esc(REKENING.no) + '</b> a.n. ' + esc(REKENING.an) + '.<br>Setelah transfer, mohon tunjukkan bukti transfer kepada bendahara agar pembayaran dicatat dan bukti pembayaran diberikan.</div>' +
-                        '<div class="ttd"><div>' + tglPanjang(todayIso()) + '<br>Bendahara Pondok<div class="sp"></div><u>( ........................................ )</u></div></div>' +
-                        '<div class="foot">Mohon abaikan tagihan ini apabila pembayaran sudah dilakukan.</div>';
-                    document.title = 'Tagihan ' + s2.nama;
+        M.mulai('admin', function () {
+            Bayar.muat('admin').then(function () {
+                var qs = new URLSearchParams(location.search), jenis = qs.get('jenis'), doc = document.getElementById('doc');
+                function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+                var kop = '<div class="kop"><img src="assets/logo.png" alt="Logo"><div><small>Pondok Pesantren</small><strong>DARUL BAROKAH AL - QUDS</strong></div></div>';
+                function info(rows) { return '<table class="info">' + rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>:</td><td>' + r[1] + '</td></tr>'; }).join('') + '</table>'; }
+                function gagal(m) { doc.innerHTML = kop + '<p style="margin-top:30px;text-align:center">' + m + '</p>'; }
+                if (jenis === 'bukti') {
+                    var r = getPembayaran().filter(function (x) { return String(x.id) === qs.get('id'); })[0];
+                    if (!r || r.status !== 'Lunas') gagal('Bukti pembayaran tidak ditemukan atau tagihan belum lunas.');
+                    else {
+                        var s = santriByNis(r.nis) || { nama: r.nis, wali: '-', kamar: '-' };
+                        doc.innerHTML = kop + '<h1>BUKTI PEMBAYARAN SPP</h1><div class="no">No. ' + noKuitansi(r) + '</div><div class="stamp">LUNAS</div>' +
+                            info([['Telah diterima dari', esc(s.wali) + ' (' + esc(s.hub || 'Wali') + ')'], ['Nama santri', esc(s.nama)], ['NIS', r.nis], ['Kamar', esc(s.kamar)], ['Untuk pembayaran', 'SPP bulan ' + bulanLabel(r.bulan)], ['Metode pembayaran', r.metode], ['Tanggal pembayaran', tglPanjang(r.tglBayar)]].concat(r.catatan ? [['Catatan', esc(r.catatan)]] : [])) +
+                            '<div class="box"><div>Jumlah yang dibayarkan</div><div class="amount">' + rupiah(r.nominal) + '</div><div class="terb">Terbilang: ' + terbilang(r.nominal) + ' rupiah</div></div>' +
+                            '<div class="ttd"><div>' + tglPanjang(todayIso()) + '<br>Penerima / Bendahara<div class="sp"></div><u>( ........................................ )</u></div></div>' +
+                            '<div class="foot">Simpanlah bukti ini sebagai tanda pembayaran yang sah. Dicetak dari sistem administrasi pondok pada ' + tglPanjang(todayIso()) + '.</div>';
+                        document.title = 'Bukti ' + noKuitansi(r);
+                    }
+                } else {
+                    var s2 = santriByNis(qs.get('nis')); if (!s2) gagal('Data santri tidak ditemukan.');
+                    else {
+                        var rk = rekapSantri(s2.nis);
+                        if (!rk.unpaid.length) gagal(esc(s2.nama) + ' tidak memiliki tagihan yang belum dibayar.');
+                        else {
+                            var no = 'TGH/' + todayIso().slice(0, 4) + '/' + todayIso().slice(5, 7) + '/' + s2.nis;
+                            doc.innerHTML = kop + '<h1>TAGIHAN PEMBAYARAN SPP</h1><div class="no">No. ' + no + ' &bull; Tanggal ' + tglPanjang(todayIso()) + '</div>' +
+                                info([['Kepada Yth. Wali dari', esc(s2.nama)], ['Nama wali', esc(s2.wali)], ['NIS', s2.nis], ['Kamar', esc(s2.kamar)]]) +
+                                '<table class="rinci"><thead><tr><th style="width:40px">No.</th><th>Keterangan</th><th>Status</th><th class="r">Nominal</th></tr></thead><tbody>' +
+                                rk.unpaid.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td>SPP bulan ' + bulanLabel(x.bulan) + '</td><td>' + (statusBayar(x) === 'Menunggak' ? 'Menunggak' : 'Belum bayar') + '</td><td class="r">' + rupiah(x.nominal) + '</td></tr>'; }).join('') +
+                                '</tbody><tfoot><tr><td colspan="3">Total yang harus dibayar (' + rk.unpaid.length + ' bulan)</td><td class="r">' + rupiah(rk.total) + '</td></tr></tfoot></table>' +
+                                '<div class="box"><b>Cara pembayaran</b><br>1. Tunai: diserahkan langsung kepada bendahara pondok.<br>2. Transfer bank: ' + esc(REKENING.bank) + ' &bull; No. rek. <b>' + esc(REKENING.no) + '</b> a.n. ' + esc(REKENING.an) + '.<br>Setelah transfer, mohon tunjukkan bukti transfer kepada bendahara agar pembayaran dicatat dan bukti pembayaran diberikan.</div>' +
+                                '<div class="ttd"><div>' + tglPanjang(todayIso()) + '<br>Bendahara Pondok<div class="sp"></div><u>( ........................................ )</u></div></div>' +
+                                '<div class="foot">Mohon abaikan tagihan ini apabila pembayaran sudah dilakukan.</div>';
+                            document.title = 'Tagihan ' + s2.nama;
+                        }
+                    }
                 }
-            }
-        }
+            }).catch(Bayar.galat);
+        });
     </script>
 </body>
 

@@ -52,9 +52,12 @@
     };
     window.getPembatalan = function () { try { return JSON.parse(localStorage.getItem('pembatalanBayar')) || []; } catch (e) { return []; } };
     window.batalkanBayar = function (id, alasan) {
-        var a = getPembayaran(); a.forEach(function (r) { if (r.id === id) {
-            var L = getPembatalan(); L.push({ tagihanId: id, nis: r.nis, bulan: r.bulan, tglBayarLama: r.tglBayar, metodeLama: r.metode, alasan: alasan, dibatalkan: todayIso() });
-            try { localStorage.setItem('pembatalanBayar', JSON.stringify(L)); } catch (e) { } r.status = 'Belum Bayar'; r.tglBayar = ''; r.metode = ''; r.catatan = ''; } }); savePembayaranAll(a);
+        var a = getPembayaran(); a.forEach(function (r) {
+            if (r.id === id) {
+                var L = getPembatalan(); L.push({ tagihanId: id, nis: r.nis, bulan: r.bulan, tglBayarLama: r.tglBayar, metodeLama: r.metode, alasan: alasan, dibatalkan: todayIso() });
+                try { localStorage.setItem('pembatalanBayar', JSON.stringify(L)); } catch (e) { } r.status = 'Belum Bayar'; r.tglBayar = ''; r.metode = ''; r.catatan = '';
+            }
+        }); savePembayaranAll(a);
     };
     /* Ubah nominal SPP: dipakai untuk tagihan baru, dan untuk tagihan BELUM LUNAS mulai bulan tertentu. Yang sudah lunas tidak berubah. */
     window.ubahNominal = function (nominal, dariBulan) {

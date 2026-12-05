@@ -73,34 +73,37 @@
     </main>
     <script src="wali-portal.js"></script>
     <script src="dashboard.js"></script>
-    <script src="santri-data.js"></script>
-    <script src="akun-data.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
+    <script src="auth.js"></script>
+    <script src="portal-supabase.js"></script>
     <script src="monitoring-data.js"></script>
-    <script src="pembayaran-data.js"></script>
-    <script src="pengumuman-data.js"></script>
-    <script src="wali-common.js"></script>
+    <script src="monitoring-supabase.js"></script>
     <script>
-        var P = 10, page = 1, all = myKh(), SESI = KEGIATAN.map(function (k) { return k.id; });
-        $('sub').textContent = 'Riwayat kehadiran ' + S.nama + ' pada halaqah Pagi, Siang, dan Malam.';
-        var months = []; all.forEach(function (r) { var m = r.tgl.slice(0, 7); if (months.indexOf(m) < 0) months.push(m); }); months.sort().reverse();
-        if (months.indexOf(todayIso().slice(0, 7)) < 0) months.unshift(todayIso().slice(0, 7));
-        $('bln').innerHTML = months.map(function (m) { return '<option value="' + m + '">' + bulanLabel(m) + '</option>'; }).join('') + '<option value="">Semua bulan</option>';
-        function draw() {
-            var m = $('bln').value, recs = all.filter(function (r) { return !m || r.tgl.slice(0, 7) === m; }), c = { Hadir: 0, Izin: 0, Sakit: 0, Alfa: 0 };
-            recs.forEach(function (r) { c[r.status]++; }); var tot = recs.length, pc = function (n) { return tot ? Math.round(n * 100 / tot) + '%' : '0%'; };
-            $('cH').textContent = c.Hadir; $('cI').textContent = c.Izin; $('cS').textContent = c.Sakit; $('cA').textContent = c.Alfa;
-            $('pH').textContent = pc(c.Hadir) + ' dari ' + tot + ' sesi'; $('pI').textContent = pc(c.Izin); $('pS').textContent = pc(c.Sakit); $('pA').textContent = pc(c.Alfa);
-            var days = []; recs.forEach(function (r) { if (days.indexOf(r.tgl) < 0) days.push(r.tgl); }); days.sort().reverse();
-            var pages = Math.max(1, Math.ceil(days.length / P)); if (page > pages) page = pages; var from = (page - 1) * P, cur = days.slice(from, from + P);
-            $('rows').innerHTML = cur.map(function (d) {
-                var kt = [], bx = SESI.map(function (k) { var r = recs.filter(function (x) { return x.tgl === d && x.keg === k; })[0], b = khBox(r ? r.status : ''); if (r && r.status !== 'Hadir' && r.ket && kt.indexOf(r.ket) < 0) kt.push(r.ket); return '<td><i class="kh-box ' + b[0] + '" title="' + kegNama(k) + ': ' + (r ? r.status : 'belum dicatat') + '">' + b[1] + '</i></td>'; }).join('');
-                return '<tr><td class="name l">' + tglPanjang(d) + '</td>' + bx + '<td class="name"><small>' + (kt.map(esc).join(' \u2022 ') || '-') + '</small></td></tr>';
-            }).join('') || '<tr><td colspan="5" class="empty">Belum ada data kehadiran pada periode ini</td></tr>';
-            $('count').innerHTML = '<b>' + days.length + '</b> hari tercatat'; $('info').innerHTML = days.length ? 'Menampilkan <b>' + (from + 1) + '\u2013' + (from + cur.length) + '</b> dari <b>' + days.length + '</b> hari' : 'Tidak ada data';
-            pager($('pages'), page, pages); fillIcons();
-        }
-        $('bln').oninput = function () { page = 1; draw(); }; $('pages').onclick = function (e) { var p = e.target.closest('button'); if (p && !p.disabled) { page = +p.dataset.p; draw(); } };
-        draw();
+        M.mulai('wali', function () {
+            var P = 10, page = 1, all = myKh(), SESI = KEGIATAN.map(function (k) { return k.id; });
+            $('sub').textContent = 'Riwayat kehadiran ' + S.nama + ' pada halaqah Pagi, Siang, dan Malam.';
+            var months = []; all.forEach(function (r) { var m = r.tgl.slice(0, 7); if (months.indexOf(m) < 0) months.push(m); }); months.sort().reverse();
+            if (months.indexOf(todayIso().slice(0, 7)) < 0) months.unshift(todayIso().slice(0, 7));
+            $('bln').innerHTML = months.map(function (m) { return '<option value="' + m + '">' + bulanLabel(m) + '</option>'; }).join('') + '<option value="">Semua bulan</option>';
+            function draw() {
+                var m = $('bln').value, recs = all.filter(function (r) { return !m || r.tgl.slice(0, 7) === m; }), c = { Hadir: 0, Izin: 0, Sakit: 0, Alfa: 0 };
+                recs.forEach(function (r) { c[r.status]++; }); var tot = recs.length, pc = function (n) { return tot ? Math.round(n * 100 / tot) + '%' : '0%'; };
+                $('cH').textContent = c.Hadir; $('cI').textContent = c.Izin; $('cS').textContent = c.Sakit; $('cA').textContent = c.Alfa;
+                $('pH').textContent = pc(c.Hadir) + ' dari ' + tot + ' sesi'; $('pI').textContent = pc(c.Izin); $('pS').textContent = pc(c.Sakit); $('pA').textContent = pc(c.Alfa);
+                var days = []; recs.forEach(function (r) { if (days.indexOf(r.tgl) < 0) days.push(r.tgl); }); days.sort().reverse();
+                var pages = Math.max(1, Math.ceil(days.length / P)); if (page > pages) page = pages; var from = (page - 1) * P, cur = days.slice(from, from + P);
+                $('rows').innerHTML = cur.map(function (d) {
+                    var kt = [], bx = SESI.map(function (k) { var r = recs.filter(function (x) { return x.tgl === d && x.keg === k; })[0], b = khBox(r ? r.status : ''); if (r && r.status !== 'Hadir' && r.ket && kt.indexOf(r.ket) < 0) kt.push(r.ket); return '<td><i class="kh-box ' + b[0] + '" title="' + kegNama(k) + ': ' + (r ? r.status : 'belum dicatat') + '">' + b[1] + '</i></td>'; }).join('');
+                    return '<tr><td class="name l">' + tglPanjang(d) + '</td>' + bx + '<td class="name"><small>' + (kt.map(esc).join(' \u2022 ') || '-') + '</small></td></tr>';
+                }).join('') || '<tr><td colspan="5" class="empty">Belum ada data kehadiran pada periode ini</td></tr>';
+                $('count').innerHTML = '<b>' + days.length + '</b> hari tercatat'; $('info').innerHTML = days.length ? 'Menampilkan <b>' + (from + 1) + '\u2013' + (from + cur.length) + '</b> dari <b>' + days.length + '</b> hari' : 'Tidak ada data';
+                pager($('pages'), page, pages); fillIcons();
+            }
+            $('bln').oninput = function () { page = 1; draw(); }; $('pages').onclick = function (e) { var p = e.target.closest('button'); if (p && !p.disabled) { page = +p.dataset.p; draw(); } };
+            draw();
+        });
     </script>
 </body>
 

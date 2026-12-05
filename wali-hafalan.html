@@ -91,46 +91,49 @@
     </main>
     <script src="wali-portal.js"></script>
     <script src="dashboard.js"></script>
-    <script src="santri-data.js"></script>
-    <script src="akun-data.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
+    <script src="auth.js"></script>
+    <script src="portal-supabase.js"></script>
     <script src="monitoring-data.js"></script>
-    <script src="pembayaran-data.js"></script>
-    <script src="pengumuman-data.js"></script>
-    <script src="wali-common.js"></script>
+    <script src="monitoring-supabase.js"></script>
     <script>
-        var P = 8, page = 1, pb = myPb(), bln = todayIso().slice(0, 7);
-        $('sub').textContent = 'Perkembangan bacaan dan setoran hafalan ' + S.nama + (AS ? ' bersama ' + AS.nama : '') + '.';
-        var lc = pb.filter(function (r) { return r.status === 'Lancar'; }).length;
-        $('sN').textContent = pb.length; $('sB').textContent = pb.filter(function (r) { return r.tgl.slice(0, 7) === bln; }).length; $('sL').textContent = lc; $('sU').textContent = pb.length - lc;
-        $('sLp').textContent = pb.length ? Math.round(lc * 100 / pb.length) + '% dari seluruh setoran' : 'Belum ada setoran';
-        $('prog').innerHTML = progresHtml(progresHafalan(ME.nis));
-        function draw() {
-            var j = $('fj').value, s = $('fs').value, d = pb.filter(function (r) { return (!j || r.jenis === j) && (!s || r.status === s); }), pages = Math.max(1, Math.ceil(d.length / P)); if (page > pages) page = pages;
-            var from = (page - 1) * P, cur = d.slice(from, from + P);
-            $('rows').innerHTML = cur.map(function (r, i) { return '<tr class="klik" tabindex="0" role="button" data-id="' + r.id + '" aria-label="Lihat rincian setoran Surah ' + surahNama(r.surah) + ' tanggal ' + tglPendek(r.tgl) + '"><td>' + (from + i + 1) + '</td><td>' + tglPendek(r.tgl) + '</td><td><span class="chip">' + r.jenis + '</span></td><td><b style="font-size:13px">Surah ' + surahNama(r.surah) + '</b><br><small>' + capaianText(r) + (r.catatan ? ' \u2022 Ada catatan' : '') + '</small></td><td><span class="chip">' + r.status + '</span></td></tr>'; }).join('') || '<tr><td colspan="5" class="empty">Belum ada catatan setoran</td></tr>';
-            $('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> catatan'; $('info').innerHTML = d.length ? 'Menampilkan <b>' + (from + 1) + '\u2013' + (from + cur.length) + '</b> dari <b>' + d.length + '</b> catatan' : 'Tidak ada data';
-            pager($('pages'), page, pages); fillIcons();
-        }
-        ['fj', 'fs'].forEach(function (i) { $(i).oninput = function () { page = 1; draw(); }; }); $('pages').onclick = function (e) { var p = e.target.closest('button'); if (p && !p.disabled) { page = +p.dataset.p; draw(); } };
-        /* Pop-up rincian setoran (klik atau Enter/Spasi pada baris) */
-        var lastRow = null;
-        function baris(l, v) { return '<div class="info-row"><span>' + l + '</span><b>' + v + '</b></div>'; }
-        function buka(r, el) {
-            var a = asatidzByNiy(r.niy) || AS, n = r.a2 - r.a1 + 1;
-            $('dlg').innerHTML = '<h3 id="mdlT">Rincian Setoran</h3><p class="sub">' + tglPanjang(r.tgl) + '</p><div class="info-grid">' +
-                baris('Jenis', r.jenis) + baris('Status', '<span class="chip">' + r.status + '</span>') + baris('Surah', 'Surah ' + surahNama(r.surah) + ' (ke-' + r.surah + ')') +
-                baris('Ayat', r.a1 + ' \u2013 ' + r.a2 + ' (' + n + ' ayat)') + baris('Juz', r.juz) + baris('Dicatat oleh', a ? esc(a.nama) : '-') + '</div>' +
-                '<h4 class="dl-h">Catatan Asatidz</h4><div class="note-box' + (r.catatan ? '' : ' kosong') + '">' + (r.catatan ? esc(r.catatan) : 'Tidak ada catatan untuk setoran ini.') + '</div>' +
-                '<div class="form-actions"><button class="btn" type="button" id="mx">Tutup</button></div>';
-            lastRow = el; $('mdl').classList.add('open'); $('mx').onclick = tutup; $('mx').focus();
-        }
-        function tutup() { $('mdl').classList.remove('open'); if (lastRow && document.body.contains(lastRow)) lastRow.focus(); }
-        function pilih(e) { var tr = e.target.closest('tr.klik'); if (!tr) return; var r = pb.filter(function (x) { return String(x.id) === tr.dataset.id; })[0]; if (r) buka(r, tr); }
-        $('rows').onclick = pilih;
-        $('rows').onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pilih(e); } };
-        $('mdl').onclick = function (e) { if (e.target.id === 'mdl') tutup(); };
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('mdl').classList.contains('open')) tutup(); });
-        draw();
+        M.mulai('wali', function () {
+            var P = 8, page = 1, pb = myPb(), bln = todayIso().slice(0, 7);
+            $('sub').textContent = 'Perkembangan bacaan dan setoran hafalan ' + S.nama + (AS ? ' bersama ' + AS.nama : '') + '.';
+            var lc = pb.filter(function (r) { return r.status === 'Lancar'; }).length;
+            $('sN').textContent = pb.length; $('sB').textContent = pb.filter(function (r) { return r.tgl.slice(0, 7) === bln; }).length; $('sL').textContent = lc; $('sU').textContent = pb.length - lc;
+            $('sLp').textContent = pb.length ? Math.round(lc * 100 / pb.length) + '% dari seluruh setoran' : 'Belum ada setoran';
+            $('prog').innerHTML = progresHtml(progresHafalan(ME.nis));
+            function draw() {
+                var j = $('fj').value, s = $('fs').value, d = pb.filter(function (r) { return (!j || r.jenis === j) && (!s || r.status === s); }), pages = Math.max(1, Math.ceil(d.length / P)); if (page > pages) page = pages;
+                var from = (page - 1) * P, cur = d.slice(from, from + P);
+                $('rows').innerHTML = cur.map(function (r, i) { return '<tr class="klik" tabindex="0" role="button" data-id="' + r.id + '" aria-label="Lihat rincian setoran Surah ' + surahNama(r.surah) + ' tanggal ' + tglPendek(r.tgl) + '"><td>' + (from + i + 1) + '</td><td>' + tglPendek(r.tgl) + '</td><td><span class="chip">' + r.jenis + '</span></td><td><b style="font-size:13px">Surah ' + surahNama(r.surah) + '</b><br><small>' + capaianText(r) + (r.catatan ? ' \u2022 Ada catatan' : '') + '</small></td><td><span class="chip">' + r.status + '</span></td></tr>'; }).join('') || '<tr><td colspan="5" class="empty">Belum ada catatan setoran</td></tr>';
+                $('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> catatan'; $('info').innerHTML = d.length ? 'Menampilkan <b>' + (from + 1) + '\u2013' + (from + cur.length) + '</b> dari <b>' + d.length + '</b> catatan' : 'Tidak ada data';
+                pager($('pages'), page, pages); fillIcons();
+            }
+            ['fj', 'fs'].forEach(function (i) { $(i).oninput = function () { page = 1; draw(); }; }); $('pages').onclick = function (e) { var p = e.target.closest('button'); if (p && !p.disabled) { page = +p.dataset.p; draw(); } };
+            /* Pop-up rincian setoran (klik atau Enter/Spasi pada baris) */
+            var lastRow = null;
+            function baris(l, v) { return '<div class="info-row"><span>' + l + '</span><b>' + v + '</b></div>'; }
+            function buka(r, el) {
+                var a = AS, n = r.a2 - r.a1 + 1;
+                $('dlg').innerHTML = '<h3 id="mdlT">Rincian Setoran</h3><p class="sub">' + tglPanjang(r.tgl) + '</p><div class="info-grid">' +
+                    baris('Jenis', r.jenis) + baris('Status', '<span class="chip">' + r.status + '</span>') + baris('Surah', 'Surah ' + surahNama(r.surah) + ' (ke-' + r.surah + ')') +
+                    baris('Ayat', r.a1 + ' \u2013 ' + r.a2 + ' (' + n + ' ayat)') + baris('Juz', r.juz) + baris('Asatidz halaqah', a ? esc(a.nama) : '-') + '</div>' +
+                    '<h4 class="dl-h">Catatan Asatidz</h4><div class="note-box' + (r.catatan ? '' : ' kosong') + '">' + (r.catatan ? esc(r.catatan) : 'Tidak ada catatan untuk setoran ini.') + '</div>' +
+                    '<div class="form-actions"><button class="btn" type="button" id="mx">Tutup</button></div>';
+                lastRow = el; $('mdl').classList.add('open'); $('mx').onclick = tutup; $('mx').focus();
+            }
+            function tutup() { $('mdl').classList.remove('open'); if (lastRow && document.body.contains(lastRow)) lastRow.focus(); }
+            function pilih(e) { var tr = e.target.closest('tr.klik'); if (!tr) return; var r = pb.filter(function (x) { return String(x.id) === tr.dataset.id; })[0]; if (r) buka(r, tr); }
+            $('rows').onclick = pilih;
+            $('rows').onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pilih(e); } };
+            $('mdl').onclick = function (e) { if (e.target.id === 'mdl') tutup(); };
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('mdl').classList.contains('open')) tutup(); });
+            draw();
+        });
     </script>
 </body>
 

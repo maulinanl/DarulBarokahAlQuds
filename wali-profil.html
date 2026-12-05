@@ -44,11 +44,7 @@
                     <div><label class="label" for="pnama">Nama Wali <i>*</i></label><input id="pnama"
                             class="input plain"></div>
                     <div><label class="label" for="phub">Hubungan dengan Santri <i>*</i></label><select id="phub"
-                            class="input plain">
-                            <option>Ayah Kandung</option>
-                            <option>Ibu Kandung</option>
-                            <option>Wali / Kerabat</option>
-                        </select></div>
+                            class="input plain"></select></div>
                     <div><label class="label" for="pemail">Email</label><input id="pemail" type="email"
                             class="input plain" placeholder="Opsional"></div>
                 </div>
@@ -84,29 +80,37 @@
     </main>
     <script src="wali-portal.js"></script>
     <script src="dashboard.js"></script>
-    <script src="santri-data.js"></script>
-    <script src="akun-data.js"></script>
-    <script src="monitoring-data.js"></script>
-    <script src="pembayaran-data.js"></script>
-    <script src="pengumuman-data.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
     <script src="auth.js"></script>
-    <script src="wali-common.js"></script>
-    <script src="portal-profil.js"></script>
+    <script src="portal-supabase.js"></script>
     <script>
-        $('i1').textContent = ME.nama; $('i2').textContent = ME.hub; $('i3').textContent = S.nama; $('i4').textContent = S.nis; $('i5').textContent = S.kamar; $('i6').textContent = AS ? AS.nama : S.halaqah;
-        $('pnama').value = ME.nama; $('phub').value = ME.hub; $('pemail').value = ME.email || '';
-        initProfil({
-            role: 'wali', id: ME.nis, wa: ME.wa,
-            periksa: function () {
-                if (!$('pnama').value.trim()) return 'Nama wali wajib diisi.';
-                var e = $('pemail').value.trim(); if (e && !/^\S+@\S+\.\S+$/.test(e)) return 'Format email tidak valid.';
-            },
-            simpan: function (wa) {
-                simpanWali({ nis: ME.nis, nama: $('pnama').value.trim(), hub: $('phub').value, email: $('pemail').value.trim().toLowerCase(), wa: wa }, false);
-                $('i1').textContent = $('pnama').value.trim(); $('i2').textContent = $('phub').value;
-            }
-        });
         fillIcons();
+        Portal.mulai().then(async function (p) {
+            var $ = function (i) { return document.getElementById(i); }, w = p.saya;
+            var d = await Promise.all([
+                DB.q(sb.from('santri').select('nis,nama,kamar(nama)').eq('id', w.santri_id).single()),
+                DB.q(sb.rpc('pengampu_anak')),
+                DB.q(sb.from('ref_hubungan_wali').select('id,nama').order('urutan'))
+            ]);
+            var s = d[0], h = d[1][0] || {};
+            $('phub').innerHTML = d[2].map(function (r) { return '<option value="' + r.id + '">' + DB.esc(r.nama) + '</option>'; }).join('');
+            function atas() { $('i1').textContent = $('pnama').value.trim(); $('i2').textContent = $('phub').options[$('phub').selectedIndex].text; }
+            $('pnama').value = w.nama; $('phub').value = w.hubungan_id; $('pemail').value = w.email || ''; atas();
+            $('i3').textContent = s.nama; $('i4').textContent = s.nis; $('i5').textContent = s.kamar ? s.kamar.nama : '-';
+            $('i6').textContent = (h.halaqah || '-') + (h.asatidz ? ' / ' + h.asatidz : '');
+            Portal.profil({
+                email: p.email, wa: w.no_wa,
+                simpan: async function (wa) {
+                    var nama = $('pnama').value.trim(), email = $('pemail').value.trim();
+                    if (!nama) throw new Error('Nama wali wajib diisi.');
+                    if (email && !/^\S+@\S+\.\S+$/.test(email)) throw new Error('Format email tidak valid.');
+                    await DB.q(sb.rpc('ubah_profil_wali', { p_nama: nama, p_hubungan: +$('phub').value, p_no_wa: wa, p_email: email || null }));
+                    atas();
+                }
+            });
+        }).catch(Portal.galat);
     </script>
 </body>
 

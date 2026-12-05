@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        href="https://fonts.googleapis.com/css3?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet" />
     <link rel="stylesheet" href="dashboard.css" />
     <style>
@@ -219,13 +219,13 @@
             </form>
             <div class="lg-links"><button type="button" id="lupa">Lupa kata sandi?</button><a href="index.html">
                     Kembali ke website</a></div>
-            <div class="lg-demo">Mode contoh (belum terhubung server)<br>Email <b>admin@darulbarokah.id</b> &bull; Kata
-                sandi <b>Admin12345</b></div>
         </main>
     </div>
     <div class="modal" id="mdl" role="dialog" aria-modal="true">
         <div class="dlg" id="dlg"></div>
     </div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
     <script src="auth.js"></script>
     <script>
         var $ = function (i) { return document.getElementById(i); };
@@ -243,7 +243,8 @@
             $('go').disabled = true; $('go').textContent = 'Memeriksa...';
             Auth.login(em, pw).then(function () { location.replace(next); }, function (er) {
                 $('go').disabled = false; $('go').textContent = 'Masuk'; $('pw').value = '';
-                alertMsg(er.kode === 'LOCK' ? 'Terlalu banyak percobaan. Coba lagi dalam ' + er.sisa + ' detik.' : 'Email atau kata sandi salah.' + (er.sisaCoba > 0 && er.sisaCoba < 3 ? ' Sisa percobaan: ' + er.sisaCoba + '.' : ''));
+                var p = { SALAH: 'Email atau kata sandi salah.', BATAS: 'Terlalu banyak percobaan. Coba lagi beberapa menit.', BUKAN_ADMIN: 'Akun ini bukan admin aktif. Periksa langkah 05_admin_pertama.sql.', DATABASE: 'Gagal membaca database: ' + er.pesan };
+                alertMsg(p[er.kode] || 'Tidak bisa menghubungi server. Periksa koneksi internet.');
             });
         };
         function close() { $('mdl').classList.remove('open'); }
@@ -252,8 +253,13 @@
             $('mdl').classList.add('open'); $('rb').onclick = close;
             $('ro').onclick = function () {
                 var v = $('re').value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { $('rm').innerHTML = '<p class="err">Masukkan email yang valid.</p>'; return; }
-                /* [BACKEND] POST /auth/lupa-sandi {email}; selalu tampilkan pesan yang sama agar email tidak bisa ditebak */
-                $('dlg').innerHTML = '<h3>Periksa Email Anda</h3><p class="sub">Jika email terdaftar sebagai admin, tautan reset kata sandi akan dikirim. (Contoh tampilan, belum mengirim email.)</p><div class="form-actions"><button class="btn" type="button" id="rb2">Tutup</button></div>'; $('rb2').onclick = close;
+                if (!window.sb) { $('rm').innerHTML = '<p class="err">Tidak bisa memuat library Supabase.</p>'; return; }
+                if (!/^https?:/.test(location.protocol)) { $('rm').innerHTML = '<p class="err">Reset sandi hanya bisa dari web yang dibuka lewat http/https, bukan langsung dari file.</p>'; return; }
+                $('ro').disabled = true;
+                sb.auth.resetPasswordForEmail(v, { redirectTo: new URL('reset-sandi.html', location.href).href }).then(function (r) {
+                    if (r.error) { $('ro').disabled = false; $('rm').innerHTML = '<p class="err"></p>'; $('rm').firstChild.textContent = r.error.status === 429 ? 'Terlalu sering. Coba lagi beberapa saat.' : 'Gagal mengirim: ' + r.error.message; return; }
+                    $('dlg').innerHTML = '<h3>Periksa Email Anda</h3><p class="sub">Jika email terdaftar, tautan untuk membuat kata sandi baru sudah dikirim.</p><div class="form-actions"><button class="btn" type="button" id="rb2">Tutup</button></div>'; $('rb2').onclick = close;
+                });
             };
         };
         $('mdl').onclick = function (e) { if (e.target.id === 'mdl') close(); };

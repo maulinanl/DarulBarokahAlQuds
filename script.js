@@ -342,11 +342,11 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
   function siapkanLogin(fn) {
-    return muatSkrip('santri-data.js', function () { return window.SANTRI; })
-      .then(function () { return muatSkrip('akun-data.js', function () { return window.ASATIDZ; }); })
+    return muatSkrip('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js', function () { return window.supabase; })
+      .then(function () { return muatSkrip('supabase-config.js', function () { return window.sb; }); })
       .then(function () { return muatSkrip('auth.js', function () { return window.Auth && window.Auth[fn]; }); })
       .then(function () {
-        if (!(window.Auth && window.Auth[fn] && window.ASATIDZ && window.WALI)) throw { kode: 'BERKAS' };
+        if (!(window.sb && window.Auth && window.Auth[fn])) throw { kode: 'BERKAS' };
       });
   }
 
@@ -372,20 +372,20 @@ document.addEventListener('DOMContentLoaded', function () {
     event.preventDefault();
     const cfg = LOGIN_ROLE[activeRole === 'wali' ? 'wali' : 'ustadz'];
 
-    /* Autentikasi contoh lewat auth.js. [BACKEND] ganti dengan API login. */
+    /* Autentikasi Supabase lewat auth.js. */
     const btn = loginForm.querySelector('button[type="submit"]');
     btn.disabled = true;
     tampilStatus('Memverifikasi akun...', 'Mohon tunggu sebentar.', 'loading');
 
     /* Batas waktu: bila tidak ada jawaban dalam 8 detik, hentikan putaran dan tampilkan pesan. */
-    const batas = new Promise(function (_, tolak) { setTimeout(function () { tolak({ kode: 'WAKTU' }); }, 8000); });
+    const batas = new Promise(function (_, tolak) { setTimeout(function () { tolak({ kode: 'WAKTU' }); }, 15000); });
     Promise.race([
       siapkanLogin(cfg.fn).then(function () { return Auth[cfg.fn](identifierInput.value, passwordInput.value); }),
       batas
-    ]).then(function () {
+    ]).then(function (hasil) {
       tampilStatus(cfg.ok[0], cfg.ok[1], 'ok');
       const next = new URLSearchParams(window.location.search).get('next');
-      setTimeout(function () { window.location.href = cfg.pola.test(next || '') ? next : cfg.tujuan; }, 700);
+      setTimeout(function () { window.location.href = hasil.wajib ? 'ganti-sandi.html?peran=' + (cfg.fn === 'loginWali' ? 'wali' : 'asatidz') : cfg.pola.test(next || '') ? next : cfg.tujuan; }, 700);
     }).catch(function (err) {
       btn.disabled = false;
       err = err || {};
@@ -394,7 +394,9 @@ document.addEventListener('DOMContentLoaded', function () {
         LOCK: 'Terlalu banyak percobaan. Coba lagi dalam ' + err.sisa + ' detik.',
         MENUNGGU: cfg.menunggu,
         NONAKTIF: cfg.nonaktif,
-        BERKAS: 'Berkas login belum lengkap. Pastikan <strong>auth.js</strong>, <strong>akun-data.js</strong>, dan <strong>santri-data.js</strong> ada di folder yang sama dengan index.html.',
+        BERKAS: 'Berkas login belum lengkap atau library Supabase tidak termuat. Periksa koneksi internet.',
+        DATABASE: 'Database belum siap atau tidak bisa dibaca.',
+        JARINGAN: 'Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.',
         WAKTU: 'Tidak ada respons dari sistem. Periksa koneksi lalu coba lagi.'
       };
       tampilStatus('Gagal masuk', pesan[err.kode] || 'Terjadi kesalahan. Coba lagi.', 'error');

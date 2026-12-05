@@ -103,36 +103,29 @@
     </main>
     <script src="wali-portal.js"></script>
     <script src="dashboard.js"></script>
-    <script src="santri-data.js"></script>
-    <script src="akun-data.js"></script>
-    <script src="monitoring-data.js"></script>
-    <script src="pembayaran-data.js"></script>
-    <script src="pengumuman-data.js"></script>
-    <script src="wali-common.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
+    <script src="auth.js"></script>
+    <script src="portal-supabase.js"></script>
     <script>
-        var t = todayIso(), jam = new Date().getHours(), kh = myKh(), pb = myPb(), rk = rekapSantri(ME.nis);
-        $('hi').textContent = 'Assalamualaikum, ' + ME.nama + '!';
-        $('hs').textContent = 'Wali dari ' + S.nama + ' \u2022 ' + (AS ? AS.nama : S.halaqah) + ' \u2022 ' + S.kamar;
-        var k30 = kh.filter(function (r) { return r.tgl >= addDays(t, -29); }), h30 = k30.filter(function (r) { return r.status === 'Hadir'; }).length;
-        $('sKh').textContent = k30.length ? Math.round(h30 * 100 / k30.length) + '%' : '-'; $('sKhEm').textContent = k30.length ? 'Hadir ' + h30 + ' dari ' + k30.length + ' sesi halaqah' : 'Belum ada data kehadiran';
-        var bln = pb.filter(function (r) { return r.tgl.slice(0, 7) === t.slice(0, 7); }); $('sSet').textContent = bln.length;
-        $('sSetEm').textContent = pb[0] ? 'Terakhir: Surah ' + surahNama(pb[0].surah) : 'Belum ada setoran';
-        $('sBayar').textContent = rk.status; $('sBayarEm').textContent = rk.unpaid.length ? rk.unpaid.length + ' bulan \u2022 ' + rupiah(rk.total) : 'Tidak ada tagihan tertunggak';
-        $('sPg').textContent = terbit().filter(function (p) { return p.tgl >= addDays(t, -7); }).length;
-        /* hari ini */
-        $('hqDate').textContent = tglPanjang(t) + ' \u2022 ' + S.nama;
-        $('hq').innerHTML = KEGIATAN.map(function (k) {
-            var r = kh.filter(function (x) { return x.tgl === t && x.keg === k.id; })[0], mulai = jam >= SESI_MULAI[k.id];
-            var chip = r ? khChip(r.status) : (mulai ? '<span class="chip st wait">Belum dicatat</span>' : '<span class="chip wk">Belum berlangsung</span>');
-            return '<div class="hq-tile ' + k.id + '"><div class="top"><span class="ic">' + icon(WK_ICON[k.id.charAt(0).toUpperCase() + k.id.slice(1)]) + '</span>' + chip + '</div><b>' + k.nama + '</b><small>' + (AS ? esc(AS.nama) : '') + '</small>' + (r && r.ket ? '<small>' + esc(r.ket) + '</small>' : '') + '</div>';
-        }).join('');
-        $('rows').innerHTML = pb.slice(0, 5).map(function (r) { return '<tr><td class="name">' + esc(S.nama) + '<small>' + S.nis + '</small></td><td><span class="chip">' + r.jenis + '</span></td><td><b style="font-size:13px">Surah ' + surahNama(r.surah) + '</b><br><small>' + capaianText(r) + '</small></td><td>' + tglPendek(r.tgl) + '</td><td><span class="chip">' + r.status + '</span></td></tr>'; }).join('') || '<tr><td colspan="5" class="empty">Belum ada catatan setoran</td></tr>';
-        /* tagihan */
-        var thn = rk.all.length, lunas = rk.all.filter(function (r) { return r.status === 'Lunas'; }).length;
-        $('payPer').textContent = 'Periode: ' + bulanLabel(bulanIni()); $('payS').textContent = rk.status; $('ring').textContent = thn ? Math.round(lunas * 100 / thn) + '%' : '-';
-        $('payTxt').textContent = rk.unpaid.length ? rk.unpaid.length + ' bulan belum dibayar dengan total ' + rupiah(rk.total) + '.' + (rk.past.length ? ' ' + rk.past.length + ' di antaranya sudah lewat jatuh tempo.' : '') : 'Seluruh tagihan SPP sudah lunas. Jazakumullahu khairan.';
-        $('prog').innerHTML = progresHtml(progresHafalan(ME.nis), 2);
         fillIcons();
+        Portal.mulai().then(async function (p) {
+            var $ = function (i) { return document.getElementById(i); };
+            var s = await DB.q(sb.from('santri').select('nis,nama').eq('id', p.saya.santri_id).single());
+            $('hi').textContent = 'Assalamualaikum, ' + p.saya.nama + '!';
+            $('hs').textContent = 'Memantau perkembangan ' + s.nama + ' (NIS ' + s.nis + ').';
+            await Portal.pengumuman();
+            await Portal.ringkas();
+            Portal.kosong('prog', 'Belum ada data hafalan.'); var tg = await DB.q(sb.from('tagihan').select('periode,nominal,tanggal_bayar').order('periode'));
+            var rp = function (n) { return 'Rp ' + Number(n).toLocaleString('id-ID'); }, kini = new Date().toLocaleDateString('en-CA').slice(0, 7);
+            var blm = tg.filter(function (r) { return !r.tanggal_bayar; }), tot = blm.reduce(function (t, r) { return t + r.nominal; }, 0);
+            var st = !tg.length ? '-' : !blm.length ? 'Lunas' : blm[0].periode.slice(0, 7) < kini ? 'Menunggak' : 'Belum Bayar';
+            var thn = tg.filter(function (r) { return r.periode.slice(0, 4) === kini.slice(0, 4); }), byr = thn.filter(function (r) { return r.tanggal_bayar; }).length;
+            $('sBayar').textContent = st; $('payS').textContent = st; $('ring').textContent = thn.length ? Math.round(byr * 100 / thn.length) + '%' : '-';
+            $('sBayarEm').textContent = blm.length ? blm.length + ' bulan \u2022 ' + rp(tot) : tg.length ? 'Tidak ada tunggakan' : 'Belum ada tagihan';
+            $('payTxt').textContent = !tg.length ? 'Belum ada tagihan.' : blm.length ? blm.length + ' bulan belum dibayar dengan total ' + rp(tot) + '.' : 'Seluruh tagihan SPP sudah lunas.';
+        }).catch(Portal.galat);
     </script>
 </body>
 

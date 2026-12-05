@@ -108,7 +108,11 @@
                                 <th>Keterangan</th>
                             </tr>
                         </thead>
-                        <tbody id="khRows"></tbody>
+                        <tbody id="khRows">
+                            <tr>
+                                <td colspan="4" class="empty">Belum ada riwayat kehadiran</td>
+                            </tr>
+                        </tbody>
                     </table>
                 </div>
                 <div class="card flush">
@@ -127,7 +131,11 @@
                                 <th>Status</th>
                             </tr>
                         </thead>
-                        <tbody id="pbRows"></tbody>
+                        <tbody id="pbRows">
+                            <tr>
+                                <td colspan="4" class="empty">Belum ada catatan pembelajaran</td>
+                            </tr>
+                        </tbody>
                     </table>
                 </div>
             </div>
@@ -135,7 +143,9 @@
                 <div class="card">
                     <h3 class="t" style="margin-bottom:2px">Informasi Pembayaran</h3>
                     <p id="payPer" style="font-size:12px;margin-bottom:12px">Periode: -</p>
-                    <div class="pay-detail" id="payDetail"></div>
+                    <div class="pay-detail" id="payDetail">
+                        <div class="r"><span>Status Tagihan</span><b>Belum ada tagihan</b></div>
+                    </div>
                     <div class="center"><a class="btn sm2" href="pembayaran.html">Lihat Riwayat</a></div>
                 </div>
                 <div class="card">
@@ -153,90 +163,71 @@
         </div>
     </main>
     <script src="dashboard.js"></script>
-    <script src="santri-data.js"></script>
-    <script src="akun-data.js"></script>
-    <script src="monitoring-data.js"></script>
-    <script src="pembayaran-data.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
+    <script src="santri-supabase.js"></script>
     <script>
-        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-        var S = getSantri(); window.ORIG_NIS = S.nis;
-        document.getElementById('ini').textContent = inisial(S.nama);
-        document.getElementById('pnama').textContent = S.nama;
-        document.getElementById('pst').innerHTML = statusChip(S.status).replace('chip st', 'chip st small');
-        document.getElementById('pnis').textContent = 'NIS: ' + S.nis;
-        document.getElementById('pdaftar').textContent = 'Terdaftar sejak ' + tglPanjang(S.daftar);
-        document.getElementById('pkamar').textContent = S.kamar;
-        document.getElementById('phalaqah').textContent = S.halaqah;
-
-        document.getElementById('i1').textContent = S.nis; document.getElementById('i2').textContent = S.nama;
-        document.getElementById('i3').textContent = S.jk === 'L' ? 'Laki-laki' : 'Perempuan';
-        document.getElementById('i4').textContent = S.tempatLahir + ', ' + tglPanjang(S.lahir) + ' (' + umur(S.lahir) + ' tahun)';
-        document.getElementById('i5').textContent = S.alamat; document.getElementById('iKelas').textContent = 'Kelas ' + S.kelas;
-        document.getElementById('i6').textContent = S.status === 'Aktif' ? 'Aktif (Terdaftar & Mengikuti Kegiatan)' : S.status;
-        document.getElementById('i7').textContent = tglPanjang(S.daftar);
-
-        /* ---- Akun Wali & Kontak (single source of truth) ---- */
-        var w = waliByNis(S.nis);
-        var wNama = w ? w.nama : 'Belum ada akun';
-        var wHub = w ? w.hub : 'Akun belum dibuat';
-        var wWa = w ? w.wa : '-';
-        document.getElementById('i8').textContent = S.wali ? S.wali + ' (' + (S.hub || 'hubungan belum diisi') + ')' + (S.wa ? ' \u2022 ' + S.wa : '') : 'Belum tercatat';
-        document.getElementById('wn').textContent = wNama;
-        document.getElementById('wh').textContent = wHub;
-        document.getElementById('ww').textContent = wWa;
-        document.getElementById('wst').innerHTML = w ? akunChip(w.status) : '<span class="chip st wait">Belum Ada Akun</span>';
-        document.getElementById('wakt').textContent = w && w.aktivasi ? tglPanjang(w.aktivasi) : '-';
-        document.getElementById('wact').innerHTML = w
-            ? '<a class="btn sm2" href="pengelolaan-akun-form.html?role=wali&id=' + S.nis + '"><span data-i="edit"></span> Kelola Akun Wali</a>'
-            : '<a class="btn sm2" href="pengelolaan-akun-form.html?role=wali&nis=' + S.nis + '"><span data-i="plus"></span> Buat Akun Wali</a>';
-
         (function () {
-            var a = asatidzByHalaqah(S.halaqah); document.getElementById('rhNow').textContent = a ? a.nama : S.halaqah;
-            var p = function (h) { return (asatidzByHalaqah(h) || { nama: h }).nama; };
-            document.getElementById('rhList').innerHTML = getRiwayatHalaqah(S.nis).map(function (r) { return '<div class="rs"><div class="rs-row"><div class="rs-nm"><b>' + esc(p(r.dari)) + ' \u2192 ' + esc(p(r.ke)) + '</b><small>' + tglPanjang(r.tgl) + ' \u2022 oleh ' + esc(r.oleh) + (r.alasan ? ' \u2022 ' + esc(r.alasan) : '') + '</small></div></div></div>'; }).join('') || '<p class="rs-empty">Belum pernah dipindahkan. Santri tetap di halaqah awalnya.</p>';
-        })();
-
-        /* ---- Ringkasan & riwayat dari data kehadiran, pembelajaran, dan pembayaran ---- */
-        (function () {
-            var nis = S.nis, bulan = todayIso().slice(0, 7), $ = function (i) { return document.getElementById(i); };
-            var kh = getKehadiran().filter(function (r) { return r.nis === nis; }).sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : 0; });
-            var kb = kh.filter(function (r) { return r.tgl.slice(0, 7) === bulan; }), hd = kb.filter(function (r) { return r.status === 'Hadir'; }).length, pct = kb.length ? Math.round(hd * 100 / kb.length) : 0;
-            $('khPct').textContent = kb.length ? pct + '%' : '-'; $('khTxt').textContent = kb.length ? hd + ' dari ' + kb.length + ' kegiatan tercatat hadir' : 'Belum ada kehadiran bulan ini'; $('khBar').style.width = pct + '%';
-            $('khRows').innerHTML = kh.slice(0, 5).map(function (r) { return '<tr><td>' + tglPendek(r.tgl) + '</td><td class="l">' + kegNama(r.keg) + '</td><td>' + khChip(r.status) + '</td><td>' + esc(r.ket || '-') + '</td></tr>'; }).join('') || '<tr><td colspan="4" class="empty">Belum ada riwayat kehadiran</td></tr>';
-            var pb = getPembelajaran().filter(function (r) { return r.nis === nis; }).sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; });
-            $('pbN').textContent = pb.filter(function (r) { return r.tgl.slice(0, 7) === bulan; }).length;
-            $('pbLast').innerHTML = pb[0] ? 'Terakhir :<br>Surah ' + surahNama(pb[0].surah) + ' &nbsp;|&nbsp; ' + capaianText(pb[0]) : 'Belum ada catatan';
-            $('pbRows').innerHTML = pb.slice(0, 5).map(function (r) { return '<tr><td>' + tglPendek(r.tgl) + '</td><td><span class="chip">' + r.jenis + '</span></td><td><b>Surah ' + surahNama(r.surah) + '</b><br><small>' + capaianText(r) + '</small></td><td><span class="chip sm">' + r.status + '</span></td></tr>'; }).join('') || '<tr><td colspan="4" class="empty">Belum ada catatan pembelajaran</td></tr>';
-            $('lnkKh').href = 'kehadiran.html?nis=' + nis; $('lnkPb').href = 'pembelajaran.html?nis=' + nis;
-
-            /* Pembayaran dinamis dari pembayaran-data.js */
-            var rk = rekapSantri(nis);
-            var latest = rk.all[rk.all.length - 1] || null;
-            var latestPaid = rk.all.slice().reverse().filter(function (r) { return r.status === 'Lunas'; })[0] || null;
-            $('payStat').textContent = rk.all.length ? rk.status.toUpperCase() : 'BELUM ADA';
-            $('paySub').textContent = rk.unpaid.length
-                ? rk.unpaid.length + ' bulan belum dibayar (' + rupiah(rk.total) + ')'
-                : (latest ? 'Periode terakhir: ' + bulanLabel(latest.bulan) : 'Belum ada tagihan dibuat');
-            $('payBox').textContent = latestPaid ? ('Bayar terakhir: ' + tglPendek(latestPaid.tglBayar)) : 'Belum ada riwayat lunas';
-
-            var fokus = rk.unpaid[0] || latestPaid || latest;
-            if (!fokus) {
-                $('payPer').textContent = 'Nominal SPP aktif: ' + rupiah(getNominal());
-                $('payDetail').innerHTML = '<div class="r"><span>Status Tagihan</span><b>Belum ada tagihan</b></div>';
-            } else {
-                var stFokus = statusBayar(fokus);
-                $('payPer').textContent = 'Periode: ' + bulanLabel(fokus.bulan) + (rk.unpaid.length > 1 ? ' (+ ' + (rk.unpaid.length - 1) + ' bulan lainnya)' : '');
-                $('payDetail').innerHTML =
-                    '<div class="r"><span>Nominal Tagihan Syahriah</span><b>' + rupiah(fokus.nominal) + '</b></div>' +
-                    '<div class="r"><span>Total Belum Dibayar</span><b>' + rupiah(rk.total) + '</b></div>' +
-                    '<div class="r"><span><b style="font-size:12.5px;font-weight:600">Status Tagihan Ini:</b></span>' + bayarChip(stFokus) + '</div>' +
-                    (fokus.status === 'Lunas'
-                        ? '<div class="in"><div class="r"><span>Metode:</span><b>' + esc(fokus.metode || '-') + '</b></div>' +
-                        '<div class="r"><span>Tanggal Bayar:</span><b>' + tglPendek(fokus.tglBayar) + '</b></div>' +
-                        '<div class="r"><span>No. Kwitansi:</span><b style="font-family:monospace">' + noKuitansi(fokus) + '</b></div></div>'
-                        : '<div class="in"><div class="r"><span>Nominal SPP Berlaku:</span><b>' + rupiah(getNominal()) + ' / bulan</b></div></div>');
-            }
+            var $ = function (i) { return document.getElementById(i); }, esc = DB.esc;
             fillIcons();
+            DB.siap().then(SD.ambil).then(async function (s) {
+                SD.kartu(s);
+                var d = await Promise.all([
+                    DB.q(sb.from('wali').select('id,nama,no_wa,tanggal_dibuat,ref_hubungan_wali(nama),akun(ref_status_akun(kode))').eq('santri_id', s.id)),
+                    DB.q(sb.from('riwayat_halaqah').select('*').eq('santri_id', s.id).order('dipindah_pada', { ascending: false })),
+                    DB.q(sb.from('halaqah').select('id,nama,asatidz(nama)'))
+                ]);
+                var lahir = new Date(s.tanggal_lahir), kini = new Date(), umur = kini.getFullYear() - lahir.getFullYear();
+                if (kini < new Date(kini.getFullYear(), lahir.getMonth(), lahir.getDate())) umur--;
+                $('i1').textContent = s.nis; $('i2').textContent = s.nama;
+                $('i3').textContent = s.ref_jenis_kelamin.kode === 'L' ? 'Laki-laki' : 'Perempuan';
+                $('i4').textContent = s.tempat_lahir + ', ' + SD.tglPanjang(s.tanggal_lahir) + ' (' + umur + ' tahun)';
+                $('iKelas').textContent = 'Kelas ' + s.ref_kelas.kode; $('i5').textContent = s.alamat;
+                $('i6').textContent = s.ref_status_santri.nama; $('i7').textContent = SD.tglPanjang(s.tanggal_daftar);
+                $('i8').textContent = s.wali_nama + ' (' + s.ref_hubungan_wali.nama + ') \u2022 ' + s.wali_no_wa;
+
+                var w = d[0][0];
+                $('wn').textContent = w ? w.nama : 'Belum ada akun';
+                $('wh').textContent = w ? w.ref_hubungan_wali.nama : 'Akun belum dibuat';
+                $('ww').textContent = w ? w.no_wa : '-';
+                $('wakt').textContent = w ? SD.tglPanjang(w.tanggal_dibuat) : '-';
+                $('wst').innerHTML = !w ? '<span class="chip st wait">Belum Ada Akun</span>' : w.akun.ref_status_akun.kode === 'aktif' ? '<span class="chip st">Aktif</span>' : '<span class="chip st off">Nonaktif</span>';
+                $('wact').innerHTML = w ? '<a class="btn sm2" href="pengelolaan-akun-form.html?role=wali&id=' + w.id + '"><span data-i="edit"></span> Kelola Akun Wali</a>'
+                    : '<a class="btn sm2" href="pengelolaan-akun-form.html?role=wali&nis=' + s.nis + '"><span data-i="plus"></span> Buat Akun Wali</a>';
+
+                var h = {}; d[2].forEach(function (x) { h[x.id] = x; });
+                $('rhNow').textContent = SD.pengampu(s.halaqah);
+                $('rhList').innerHTML = d[1].map(function (r) { return '<div class="rs"><div class="rs-row"><div class="rs-nm"><b>' + esc(SD.pengampu(h[r.dari_halaqah_id])) + ' \u2192 ' + esc(SD.pengampu(h[r.ke_halaqah_id])) + '</b><small>' + DB.tgl(r.dipindah_pada) + (r.alasan ? ' \u2022 ' + esc(r.alasan) : '') + '</small></div></div></div>'; }).join('') || '<p class="rs-empty">Belum pernah dipindahkan. Santri tetap di halaqah awalnya.</p>';
+                $('lnkKh').href = 'kehadiran.html?nis=' + s.nis; $('lnkPb').href = 'pembelajaran.html?nis=' + s.nis;
+                var m = await Promise.all([
+                    DB.q(sb.from('kehadiran').select('tanggal,keterangan,ref_sesi(nama,urutan),ref_status_kehadiran(nama)').eq('santri_id', s.id).order('tanggal', { ascending: false }).limit(200)),
+                    DB.q(sb.from('setoran').select('tanggal,ayat_awal,ayat_akhir,juz,ref_surah(nama),ref_jenis_setoran(nama),ref_status_setoran(nama)').eq('santri_id', s.id).order('tanggal', { ascending: false }).order('id', { ascending: false }).limit(200))
+                ]);
+                var bln = new Date().toLocaleDateString('en-CA').slice(0, 7), ini = function (r) { return r.tanggal.slice(0, 7) === bln; };
+                var kb = m[0].filter(ini), hd = kb.filter(function (r) { return r.ref_status_kehadiran.nama === 'Hadir'; }).length, pct = kb.length ? Math.round(hd * 100 / kb.length) : 0;
+                $('khPct').textContent = kb.length ? pct + '%' : '-'; $('khTxt').textContent = kb.length ? hd + ' dari ' + kb.length + ' sesi tercatat hadir' : 'Belum ada kehadiran bulan ini'; $('khBar').style.width = pct + '%';
+                if (m[0].length) $('khRows').innerHTML = m[0].slice(0, 5).map(function (r) { return '<tr><td>' + DB.tgl(r.tanggal) + '</td><td class="l">Halaqah ' + r.ref_sesi.nama + '</td><td>' + r.ref_status_kehadiran.nama + '</td><td>' + esc(r.keterangan || '-') + '</td></tr>'; }).join('');
+                $('pbN').textContent = m[1].filter(ini).length;
+                if (m[1].length) {
+                    $('pbLast').textContent = 'Terakhir: Surah ' + m[1][0].ref_surah.nama + ' ayat ' + m[1][0].ayat_awal + '-' + m[1][0].ayat_akhir;
+                    $('pbRows').innerHTML = m[1].slice(0, 5).map(function (r) { return '<tr><td>' + DB.tgl(r.tanggal) + '</td><td><span class="chip">' + r.ref_jenis_setoran.nama + '</span></td><td><b>Surah ' + esc(r.ref_surah.nama) + '</b><br><small>Ayat ' + r.ayat_awal + '-' + r.ayat_akhir + ' \u2022 Juz ' + r.juz + '</small></td><td><span class="chip sm">' + r.ref_status_setoran.nama + '</span></td></tr>'; }).join('');
+                }
+                var tg = await DB.q(sb.from('tagihan').select('periode,nominal,tanggal_bayar,ref_metode_bayar(nama)').eq('santri_id', s.id).order('periode'));
+                var rp = function (n) { return 'Rp ' + Number(n).toLocaleString('id-ID'); }, kini = new Date().toLocaleDateString('en-CA').slice(0, 7);
+                if (tg.length) {
+                    var blm = tg.filter(function (r) { return !r.tanggal_bayar; }), tot = blm.reduce(function (t, r) { return t + r.nominal; }, 0);
+                    var lunas = tg.filter(function (r) { return r.tanggal_bayar; }).sort(function (a, b) { return a.tanggal_bayar < b.tanggal_bayar ? 1 : -1; })[0];
+                    var st = !blm.length ? 'Lunas' : blm[0].periode.slice(0, 7) < kini ? 'Menunggak' : 'Belum Bayar';
+                    $('payStat').textContent = st.toUpperCase();
+                    $('paySub').textContent = blm.length ? blm.length + ' bulan belum dibayar (' + rp(tot) + ')' : 'Semua tagihan lunas';
+                    $('payBox').textContent = lunas ? 'Bayar terakhir: ' + DB.tgl(lunas.tanggal_bayar) : 'Belum ada riwayat lunas';
+                    var f = blm[0] || tg[tg.length - 1];
+                    $('payPer').textContent = 'Periode: ' + SD.tglPanjang(f.periode).replace(/^\d+ /, '');
+                    $('payDetail').innerHTML = '<div class="r"><span>Nominal Tagihan</span><b>' + rp(f.nominal) + '</b></div><div class="r"><span>Total Belum Dibayar</span><b>' + rp(tot) + '</b></div><div class="r"><span>Status</span><b>' + st + '</b></div>';
+                }
+                fillIcons();
+            }).catch(function (er) { SD.galat('Gagal memuat data: ' + er.message); });
         })();
     </script>
 </body>

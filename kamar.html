@@ -52,83 +52,96 @@
         <aside class="drawer" id="drawer" aria-label="Rincian penghuni kamar" aria-hidden="true"></aside>
     </main>
     <script src="dashboard.js"></script>
-    <script src="santri-data.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
     <script>
-        var $ = function (i) { return document.getElementById(i); }, edit = 0, OPEN = 0;
-        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-        function gagal(m) { $('msg').innerHTML = '<div class="callout fail">' + m + '</div>'; }
+        var $ = function (i) { return document.getElementById(i); }, esc = DB.esc, edit = 0, OPEN = 0, MAKS = 12;
+        var K = [], SA = [], JK = {}; // kamar, santri aktif, id jenis kelamin per kode
+        function gagal(m) { $('msg').innerHTML = '<div class="callout fail">' + esc(m) + '</div>'; }
+        function cari(id) { return K.filter(function (x) { return x.id === id; })[0]; }
+        function penghuni(id) { return SA.filter(function (s) { return s.kamar_id === id; }); }
+        function isi(id) { return penghuni(id).length; }
+        async function muat() {
+            var d = await Promise.all([
+                DB.q(sb.from('ref_jenis_kelamin').select('id,kode')),
+                DB.q(sb.from('kamar').select('id,nama,jenis_kelamin_id,kapasitas,aktif').order('nama')),
+                DB.q(sb.from('santri').select('id,nis,nama,kamar_id,ref_kelas(nama),halaqah(nama),ref_status_santri!inner(kode)').eq('ref_status_santri.kode', 'aktif').order('nama'))
+            ]);
+            var kode = {}; d[0].forEach(function (r) { JK[r.kode] = r.id; kode[r.id] = r.kode; });
+            K = d[1].map(function (k) { k.jk = kode[k.jenis_kelamin_id]; return k; }); SA = d[2];
+        }
         /* Peruntukan hanya terkunci selama ada santri AKTIF di kamar. */
-        function penghuni(id) { return SANTRI.filter(function (s) { return s.kamarId === id && s.status === 'Aktif'; }).sort(function (a, b) { return a.nama.localeCompare(b.nama); }); }
         function reset() { edit = 0; $('f').reset(); $('jk').disabled = false; $('jkHint').textContent = ''; $('msg').innerHTML = ''; $('ft').textContent = 'Tambah Kamar'; }
         function draw() {
             $('head').innerHTML = '<tr><th>Nama Kamar</th><th>Peruntukan</th><th>Terisi (Rincian)</th><th>Status</th><th>Aksi</th></tr>';
-            $('rows').innerHTML = KAMAR.map(function (k) {
-                var n = isiKamar(k.id);
+            $('rows').innerHTML = K.map(function (k) {
                 return '<tr' + (OPEN === k.id ? ' class="sel"' : '') + '><td>' + esc(k.nama) + '</td><td>' + (k.jk === 'L' ? 'Putra' : 'Putri') + '</td>' +
-                    '<td><button type="button" class="roster-btn" data-roster="' + k.id + '"><span data-i="users"></span>' + n + ' / ' + MAKS_KAMAR + ' santri</button></td>' +
+                    '<td><button type="button" class="roster-btn" data-roster="' + k.id + '"><span data-i="users"></span>' + isi(k.id) + ' / ' + k.kapasitas + ' santri</button></td>' +
                     '<td>' + (k.aktif ? 'Aktif' : 'Nonaktif') + '</td>' +
                     '<td><button type="button" class="btn sm2 outline" data-id="' + k.id + '">Ubah</button></td></tr>';
-            }).join('');
+            }).join('') || '<tr><td colspan="5">Belum ada kamar. Tambahkan lewat form di atas.</td></tr>';
             fillIcons();
         }
-        function openRoster(kamarId, movingNis) {
-            var k = KAMAR.filter(function (x) { return x.id === kamarId; })[0]; if (!k) return;
+        function openRoster(kamarId, moving) {
+            var k = cari(kamarId); if (!k) return;
             OPEN = kamarId;
-            var list = penghuni(k.id);
-            var targets = KAMAR.filter(function (x) { return x.aktif && x.jk === k.jk && x.id !== k.id && isiKamar(x.id) < MAKS_KAMAR; });
-            var h = '<div class="hd"><div class="av">' + (k.jk === 'L' ? 'PA' : 'PI') + '</div><div><h3>' + esc(k.nama) + '</h3><small>Kamar ' + (k.jk === 'L' ? 'Putra' : 'Putri') + ' \u2022 ' + (k.aktif ? 'Aktif' : 'Nonaktif') + '</small></div><button class="x" id="dx" aria-label="Tutup"><span data-i="close"></span></button></div>';
-            h += '<div class="box" style="margin-top:18px"><div class="kv"><span>Peruntukan</span><b>' + (k.jk === 'L' ? 'Putra' : 'Putri') + '</b></div><div class="kv"><span>Kapasitas terisi</span><b>' + list.length + ' / ' + MAKS_KAMAR + ' santri</b></div></div>';
+            var list = penghuni(k.id), pr = k.jk === 'L' ? 'Putra' : 'Putri';
+            var targets = K.filter(function (x) { return x.aktif && x.jk === k.jk && x.id !== k.id && isi(x.id) < x.kapasitas; });
+            var h = '<div class="hd"><div class="av">' + (k.jk === 'L' ? 'PA' : 'PI') + '</div><div><h3>' + esc(k.nama) + '</h3><small>Kamar ' + pr + ' • ' + (k.aktif ? 'Aktif' : 'Nonaktif') + '</small></div><button class="x" id="dx" aria-label="Tutup"><span data-i="close"></span></button></div>';
+            h += '<div class="box" style="margin-top:18px"><div class="kv"><span>Peruntukan</span><b>' + pr + '</b></div><div class="kv"><span>Kapasitas terisi</span><b>' + list.length + ' / ' + k.kapasitas + ' santri</b></div></div>';
             h += '<h4>Daftar Santri di Kamar (' + list.length + ')</h4><div class="roster">';
             if (!list.length) h += '<p class="rs-empty">Belum ada santri aktif di kamar ini.</p>';
             list.forEach(function (s) {
-                h += '<div class="rs"><div class="rs-row"><span class="rs-av">' + inisial(s.nama) + '</span>' +
-                    '<div class="rs-nm"><b><a href="data-santri-detail.html?nis=' + s.nis + '">' + esc(s.nama) + '</a></b><small>NIS ' + s.nis + ' \u2022 Kelas ' + esc(s.kelas || '-') + ' \u2022 ' + esc(s.halaqah) + '</small></div>' +
-                    (targets.length ? '<button type="button" class="rs-mv" data-nis="' + s.nis + '" aria-label="Pindahkan ' + esc(s.nama) + '">' + icon('swap') + '</button>' : '') +
+                h += '<div class="rs"><div class="rs-row"><span class="rs-av">' + esc(DB.inisial(s.nama)) + '</span>' +
+                    '<div class="rs-nm"><b>' + esc(s.nama) + '</b><small>NIS ' + esc(s.nis) + ' • Kelas ' + esc(s.ref_kelas.nama) + ' • ' + esc(s.halaqah.nama) + '</small></div>' +
+                    (targets.length ? '<button type="button" class="rs-mv" data-sid="' + s.id + '" aria-label="Pindahkan ' + esc(s.nama) + '">' + icon('swap') + '</button>' : '') +
                     '</div>';
-                if (movingNis === s.nis) {
+                if (moving === s.id) {
                     h += '<div class="rs-move"><label for="tg">Pindahkan ke kamar</label><select id="tg" class="input plain">' +
-                        targets.map(function (t) { return '<option value="' + t.id + '">' + esc(t.nama) + ' (' + isiKamar(t.id) + '/' + MAKS_KAMAR + ')</option>'; }).join('') +
-                        '</select><div class="rs-act"><button type="button" class="rs-ok" data-save="' + s.nis + '">Simpan</button><button type="button" class="rs-no" data-cancel="1">Batal</button></div></div>';
+                        targets.map(function (t) { return '<option value="' + t.id + '">' + esc(t.nama) + ' (' + isi(t.id) + '/' + t.kapasitas + ')</option>'; }).join('') +
+                        '</select><div class="rs-act"><button type="button" class="rs-ok" data-save="' + s.id + '">Simpan</button><button type="button" class="rs-no" data-cancel="1">Batal</button></div></div>';
                 }
                 h += '</div>';
             });
             h += '</div><div class="acts"><button class="cl" id="dc" type="button" style="grid-column:1/-1">Tutup</button></div>';
-            var d = $('drawer'); d.innerHTML = h; d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); draw();
+            var d = $('drawer'); d.innerHTML = h; d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); fillIcons(); draw();
         }
         function closeRoster() { OPEN = 0; var d = $('drawer'); d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); draw(); }
-        $('drawer').onclick = function (e) {
+        $('drawer').onclick = async function (e) {
             var t = e.target.closest('button'); if (!t) return;
             if (t.id === 'dx' || t.id === 'dc') return closeRoster();
-            if (t.dataset.nis) return openRoster(OPEN, t.dataset.nis);
+            if (t.dataset.sid) return openRoster(OPEN, t.dataset.sid);
             if (t.dataset.cancel) return openRoster(OPEN);
             if (t.dataset.save) {
-                var targetId = +$('tg').value, s = SANTRI.filter(function (x) { return x.nis === t.dataset.save; })[0];
-                if (!s || !targetId) return;
-                var tk = KAMAR.filter(function (x) { return x.id === targetId; })[0];
-                simpanSantriUbahan(s.nis, { kamarId: targetId });
-                s.kamarId = targetId;
-                if (tk) s.kamar = tk.nama;
-                toast(s.nama + ' dipindahkan ke ' + (tk ? tk.nama : 'kamar baru'));
-                openRoster(OPEN);
+                t.disabled = true;
+                try {
+                    await DB.q(sb.from('santri').update({ kamar_id: +$('tg').value }).eq('id', t.dataset.save));
+                    await muat(); toast('Santri dipindahkan'); openRoster(OPEN);
+                } catch (er) { t.disabled = false; toast(er.message); }
             }
         };
         $('rows').onclick = function (e) {
             var rb = e.target.closest('[data-roster]'); if (rb) return openRoster(+rb.dataset.roster);
             var b = e.target.closest('[data-id]'); if (!b) return; reset();
-            var k = KAMAR.filter(function (x) { return x.id === +b.dataset.id; })[0]; edit = k.id;
-            $('ft').textContent = 'Ubah Kamar'; $('nama').value = k.nama; $('jk').value = k.jk; $('jk').disabled = isiKamar(k.id) > 0; $('jkHint').textContent = isiKamar(k.id) ? 'Terkunci karena masih ada ' + isiKamar(k.id) + ' santri aktif. Pindahkan dulu lewat tombol jumlah santri di tabel.' : ''; $('st').value = k.aktif ? '1' : '0'; scrollTo(0, 0);
+            var k = cari(+b.dataset.id), n = isi(k.id); edit = k.id;
+            $('ft').textContent = 'Ubah Kamar'; $('nama').value = k.nama; $('jk').value = k.jk; $('jk').disabled = n > 0; $('jkHint').textContent = n ? 'Terkunci karena masih ada ' + n + ' santri aktif. Pindahkan dulu lewat tombol jumlah santri di tabel.' : ''; $('st').value = k.aktif ? '1' : '0'; scrollTo(0, 0);
         };
-        $('f').onsubmit = function (e) {
+        $('f').onsubmit = async function (e) {
             e.preventDefault(); var n = $('nama').value.trim(), j = $('jk').value, a = $('st').value === '1';
             if (!n || !j) return gagal('Nama kamar dan peruntukan wajib diisi.');
-            if (KAMAR.some(function (k) { return k.id !== edit && k.nama.toLowerCase() === n.toLowerCase(); })) return gagal('Nama kamar sudah dipakai.');
-            if (!a && edit && isiKamar(edit)) return gagal('Pindahkan dulu santri di kamar ini sebelum menonaktifkan.');
-            if (edit) { var k = KAMAR.filter(function (x) { return x.id === edit; })[0]; k.nama = n; k.jk = j; k.aktif = a; }
-            else KAMAR.push({ id: KAMAR.reduce(function (m, k) { return Math.max(m, k.id); }, 0) + 1, nama: n, jk: j, aktif: a });
-            simpanKamar(); reset(); draw(); toast('Kamar disimpan');
+            if (K.some(function (k) { return k.id !== edit && k.nama.toLowerCase() === n.toLowerCase(); })) return gagal('Nama kamar sudah dipakai.');
+            var btn = this.querySelector('[type=submit]'), data = { nama: n, jenis_kelamin_id: JK[j], aktif: a };
+            btn.disabled = true;
+            try {
+                await DB.q(edit ? sb.from('kamar').update(data).eq('id', edit) : sb.from('kamar').insert(data));
+                await muat(); reset(); draw(); toast('Kamar disimpan');
+            } catch (er) { gagal(er.message); }
+            btn.disabled = false;
         };
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && OPEN) closeRoster(); });
-        $('batal').onclick = reset; reset(); draw();
+        $('batal').onclick = reset; reset();
+        DB.siap().then(muat).then(draw).catch(function (er) { gagal('Gagal memuat data: ' + er.message); });
     </script>
 </body>
 

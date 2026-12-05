@@ -261,32 +261,40 @@
     <div class="bar"><a class="btn o" href="wali-pembayaran.html" id="kembali">Kembali</a><button class="btn"
             type="button" onclick="window.print()">Cetak / Simpan PDF</button></div>
     <div class="paper" id="doc"></div>
-    <script src="santri-data.js"></script>
-    <script src="akun-data.js"></script>
+    <script src="wali-portal.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
+    <script src="auth.js"></script>
+    <script src="portal-supabase.js"></script>
     <script src="monitoring-data.js"></script>
+    <script src="monitoring-supabase.js"></script>
     <script src="pembayaran-data.js"></script>
+    <script src="pembayaran-supabase.js"></script>
     <script>
-        /* Bukti pembayaran untuk WALI: hanya milik santri akun yang sedang login dan hanya yang sudah lunas.
-           [BACKEND] pembatasan kepemilikan wajib juga diterapkan di server. */
-        var W = null;
-        try { var ss = JSON.parse(localStorage.getItem('waliSesi') || 'null'); if (ss && ss.exp > Date.now() && ss.user && ss.user.role === 'wali') W = (window.WALI || []).filter(function (w) { return w.nis === ss.user.nis && w.status === 'Aktif'; })[0] || null; } catch (e) { }
-        if (!W) { document.documentElement.style.visibility = 'hidden'; location.replace('index.html?login=wali&next=' + encodeURIComponent('wali-bukti.html' + location.search)); }
-        var qs = new URLSearchParams(location.search), doc = document.getElementById('doc');
-        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-        function info(rows) { return '<table class="info">' + rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>:</td><td>' + r[1] + '</td></tr>'; }).join('') + '</table>'; }
-        var kop = '<div class="kop"><img src="assets/logo.png" alt="Logo"><div><small>Pondok Pesantren</small><strong>DARUL BAROKAH AL - QUDS</strong></div></div>';
-        if (W) {
-            var r = getPembayaran().filter(function (x) { return String(x.id) === qs.get('id') && x.nis === W.nis; })[0];
-            if (!r || r.status !== 'Lunas') doc.innerHTML = kop + '<p style="margin-top:30px;text-align:center">Bukti pembayaran tidak ditemukan atau tagihan belum lunas.</p>';
-            else {
-                var s = santriByNis(r.nis) || { nama: r.nis, wali: '-', kamar: '-' };
-                doc.innerHTML = kop + '<h1>BUKTI PEMBAYARAN SPP</h1><div class="no">No. ' + noKuitansi(r) + '</div><div class="stamp">LUNAS</div>' +
-                    info([['Telah diterima dari', esc(s.wali) + ' (' + esc(s.hub || 'Wali') + ')'], ['Nama santri', esc(s.nama)], ['NIS', esc(s.nis)], ['Kamar', esc(s.kamar)], ['Untuk pembayaran', 'SPP bulan ' + bulanLabel(r.bulan)], ['Metode pembayaran', esc(r.metode)], ['Tanggal pembayaran', tglPanjang(r.tglBayar)]]) +
-                    '<div class="box"><div>Jumlah yang dibayarkan</div><div class="amount">' + rupiah(r.nominal) + '</div><div class="terb">Terbilang: ' + terbilang(r.nominal) + ' rupiah</div></div>' +
-                    '<div class="foot">Bukti ini dicetak dari portal wali santri pada ' + tglPanjang(todayIso()) + '. Keaslian dapat dikonfirmasi kepada bendahara pondok dengan menyebutkan nomor bukti di atas.</div>';
-                document.title = 'Bukti ' + noKuitansi(r);
-            }
-        }
+        M.mulai('wali', function () {
+            Bayar.muat('wali').then(function () {
+                /* Bukti pembayaran untuk WALI: hanya milik santri akun yang sedang login dan hanya yang sudah lunas.
+                   [BACKEND] pembatasan kepemilikan wajib juga diterapkan di server. */
+                var W = SANTRI[0];
+                var qs = new URLSearchParams(location.search), doc = document.getElementById('doc');
+                function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+                function info(rows) { return '<table class="info">' + rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>:</td><td>' + r[1] + '</td></tr>'; }).join('') + '</table>'; }
+                var kop = '<div class="kop"><img src="assets/logo.png" alt="Logo"><div><small>Pondok Pesantren</small><strong>DARUL BAROKAH AL - QUDS</strong></div></div>';
+                if (W) {
+                    var r = getPembayaran().filter(function (x) { return String(x.id) === qs.get('id') && x.nis === W.nis; })[0];
+                    if (!r || r.status !== 'Lunas') doc.innerHTML = kop + '<p style="margin-top:30px;text-align:center">Bukti pembayaran tidak ditemukan atau tagihan belum lunas.</p>';
+                    else {
+                        var s = santriByNis(r.nis) || { nama: r.nis, wali: '-', kamar: '-' };
+                        doc.innerHTML = kop + '<h1>BUKTI PEMBAYARAN SPP</h1><div class="no">No. ' + noKuitansi(r) + '</div><div class="stamp">LUNAS</div>' +
+                            info([['Telah diterima dari', esc(s.wali) + ' (' + esc(s.hub || 'Wali') + ')'], ['Nama santri', esc(s.nama)], ['NIS', esc(s.nis)], ['Kamar', esc(s.kamar)], ['Untuk pembayaran', 'SPP bulan ' + bulanLabel(r.bulan)], ['Metode pembayaran', esc(r.metode)], ['Tanggal pembayaran', tglPanjang(r.tglBayar)]]) +
+                            '<div class="box"><div>Jumlah yang dibayarkan</div><div class="amount">' + rupiah(r.nominal) + '</div><div class="terb">Terbilang: ' + terbilang(r.nominal) + ' rupiah</div></div>' +
+                            '<div class="foot">Bukti ini dicetak dari portal wali santri pada ' + tglPanjang(todayIso()) + '. Keaslian dapat dikonfirmasi kepada bendahara pondok dengan menyebutkan nomor bukti di atas.</div>';
+                        document.title = 'Bukti ' + noKuitansi(r);
+                    }
+                }
+            }).catch(Bayar.galat);
+        });
     </script>
 </body>
 

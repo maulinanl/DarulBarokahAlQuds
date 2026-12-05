@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Buat Kata Sandi Baru | Darul Barokah Al - Quds</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body>
+    <main class="card" style="max-width:440px;margin:8vh auto;width:calc(100% - 32px)">
+        <h3 class="t">Buat Kata Sandi Baru</h3>
+        <p style="font-size:13px;margin:6px 0 14px">Khusus administrator. Minimal 8 karakter, berisi huruf dan angka.
+        </p>
+        <form id="f" novalidate style="display:grid;gap:12px">
+            <div><label class="label" for="baru">Kata Sandi Baru</label><input id="baru" type="password"
+                    class="input plain" autocomplete="new-password"></div>
+            <div><label class="label" for="ulang">Ulangi Kata Sandi Baru</label><input id="ulang" type="password"
+                    class="input plain" autocomplete="new-password"></div>
+            <div id="msg"></div>
+            <button class="btn" type="submit" disabled>Simpan</button>
+            <a href="admin-login.html" style="font-size:12.5px;text-align:center">Kembali ke login</a>
+        </form>
+    </main>
+    <script>var DARI_EMAIL = /type=recovery/.test(location.hash);</script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script>
+        (function () {
+            var $ = function (i) { return document.getElementById(i); }, tombol = document.querySelector('[type=submit]');
+            function pesan(t, ok) { $('msg').innerHTML = '<div class="callout ' + (ok ? 'ok' : 'fail') + '"></div>'; $('msg').firstChild.textContent = t; }
+            if (!window.sb) return pesan('Tidak bisa memuat library Supabase.');
+            sb.auth.getSession().then(function (r) {
+                if (!DARI_EMAIL || !r.data.session) return pesan('Tautan tidak valid atau sudah kedaluwarsa. Minta tautan baru dari halaman login admin.');
+                tombol.disabled = false;
+            });
+            $('f').onsubmit = async function (e) {
+                e.preventDefault(); var b = $('baru').value;
+                if (b.length < 8 || !/[A-Za-z]/.test(b) || !/\d/.test(b)) return pesan('Minimal 8 karakter, berisi huruf dan angka.');
+                if (b !== $('ulang').value) return pesan('Ulangi kata sandi baru tidak sama.');
+                tombol.disabled = true;
+                var r = await sb.auth.updateUser({ password: b });
+                if (r.error) { tombol.disabled = false; return pesan('Gagal: ' + r.error.message); }
+                await sb.auth.signOut();
+                try { localStorage.removeItem('adminSesi'); } catch (er) { }
+                $('f').reset(); pesan('Kata sandi berhasil diganti. Silakan login.', true);
+            };
+        })();
+    </script>
+</body>
+
+</html>

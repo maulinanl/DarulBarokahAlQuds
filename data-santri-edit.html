@@ -154,91 +154,13 @@
         </form>
     </main>
     <script src="dashboard.js"></script>
-    <script src="santri-data.js"></script>
-    <script src="akun-data.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
+    <script src="santri-supabase.js"></script>
     <script>
-
-        function val() {
-            var ok = true, nis = document.getElementById('nis');
-            document.querySelectorAll('.err').forEach(function (e) { e.remove(); });
-            document.querySelectorAll('.input.bad').forEach(function (e) { e.classList.remove('bad'); });
-            function bad(id, msg) { var el = document.getElementById(id); el.classList.add('bad'); var p = document.createElement('p'); p.className = 'err'; p.textContent = msg; el.closest('.field') ? el.closest('.field').after(p) : el.after(p); ok = false; }
-            if (!/^\d{7}$/.test(nis.value)) bad('nis', 'NIS harus 7 digit: tahun (4 digit) + nomor urut (3 digit).');
-            else if (SANTRI.some(function (s) { return s.nis === nis.value && s.nis !== window.ORIG_NIS; })) bad('nis', 'NIS sudah terdaftar.');
-            if (!document.getElementById('nama').value.trim()) bad('nama', 'Nama lengkap wajib diisi.');
-            if (!document.getElementById('jk').value) bad('jk', 'Pilih jenis kelamin.');
-            if (!document.getElementById('tempat').value.trim()) bad('tempat', 'Tempat lahir wajib diisi.');
-            if (!document.getElementById('kelas').value) bad('kelas', 'Pilih kelas.');
-            var km = +document.getElementById('kamar').value;
-            if (!km) bad('kamar', 'Pilih kamar.');
-            else if (document.getElementById('status').value === 'Aktif' && isiKamar(km, window.ORIG_NIS) >= MAKS_KAMAR) bad('kamar', 'Kamar sudah penuh.');
-            if (!document.getElementById('lahir').value) bad('lahir', 'Tanggal lahir wajib diisi.');
-            if (!document.getElementById('alamat').value.trim()) bad('alamat', 'Alamat domisili wajib diisi.');
-            if (!document.getElementById('halaqah').value) bad('halaqah', 'Pilih halaqah asatidz pengampu.');
-            var waVal = document.getElementById('wa').value.trim();
-            if (!/^08[\d-]{8,13}$/.test(waVal)) bad('wa', 'Nomor WhatsApp wajib diisi (awali dengan 08).');
-            if (!document.getElementById('wali').value.trim()) bad('wali', 'Nama orang tua / wali wajib diisi.');
-            if (!document.getElementById('hub').value) bad('hub', 'Pilih hubungan keluarga.');
-            return ok;
-        }
-
-        function isiHalaqah(cur) {
-            var h = '<option value="">Pilih asatidz...</option>';
-            ASATIDZ.filter(function (a) { return (a.status === 'Aktif' && a.halaqah) || (cur && a.halaqah === cur); }).forEach(function (a) {
-                h += '<option value="' + a.halaqah.replace(/"/g, '&quot;') + '">' + a.nama + ' (' + santriHalaqah(a.halaqah).length + ' santri)</option>';
-            });
-            document.getElementById('halaqah').innerHTML = h; document.getElementById('halaqah').value = cur || '';
-        }
-        var S = getSantri(); window.ORIG_NIS = S.nis; isiHalaqah(S.halaqah);
-        document.getElementById('halaqah').addEventListener('change', function () { document.getElementById('alasanBox').style.display = this.value && this.value !== S.halaqah ? '' : 'none'; });
-        document.getElementById('ini').textContent = inisial(S.nama);
-        document.getElementById('pnama').textContent = S.nama;
-        document.getElementById('pst').innerHTML = statusChip(S.status).replace('chip st', 'chip st small');
-        document.getElementById('pnis').textContent = 'NIS: ' + S.nis;
-        document.getElementById('pdaftar').textContent = 'Terdaftar sejak ' + tglPanjang(S.daftar);
-        document.getElementById('pkamar').textContent = S.kamar;
-        document.getElementById('phalaqah').textContent = S.halaqah;
-
-        document.getElementById('nis').value = S.nis; document.getElementById('nama').value = S.nama;
-        document.getElementById('jk').value = S.jk; document.getElementById('lahir').value = S.lahir;
-        document.getElementById('alamat').value = S.alamat; document.getElementById('status').value = S.status;
-        document.getElementById('kelas').innerHTML = '<option value="">Pilih kelas</option>' + KELAS.map(function (k) { return '<option value="' + k + '">Kelas ' + k + '</option>'; }).join('');
-        document.getElementById('tempat').value = S.tempatLahir; document.getElementById('kelas').value = S.kelas;
-        document.getElementById('kamar').innerHTML = opsiKamar(S.jk, S.kamarId, S.nis);
-        document.getElementById('jk').addEventListener('change', function () { document.getElementById('kamar').innerHTML = opsiKamar(this.value, S.kamarId === +document.getElementById('kamar').value && this.value === S.jk ? S.kamarId : 0, S.nis); });
-
-        /* Kontak pendaftaran terpisah dari akun wali: mengubahnya tidak mengubah akun. */
-        document.getElementById('wali').value = S.wali || '';
-        document.getElementById('hub').value = S.hub || '';
-        document.getElementById('wa').value = S.wa || '';
-
-        var updTgl = S.updatedAt ? S.updatedAt.slice(0, 10) : S.daftar;
-        var updOleh = S.updatedBy || 'Administrator';
-        document.getElementById('upd').innerHTML = 'Terakhir diperbarui: ' + tglPendek(updTgl).replace(/^0/, '') + ' \u2022 Oleh: <b>' + updOleh + '</b>';
-
-        document.getElementById('f').onsubmit = function (e) {
-            e.preventDefault(); if (!val()) return;
-            var hb = document.getElementById('halaqah').value, pindah = hb !== S.halaqah;
-            if (pindah) pindahHalaqah(S.nis, hb, document.getElementById('alasan').value);
-            var patch = {
-                nama: document.getElementById('nama').value.trim(),
-                jk: document.getElementById('jk').value,
-                tempatLahir: document.getElementById('tempat').value.trim(),
-                lahir: document.getElementById('lahir').value,
-                alamat: document.getElementById('alamat').value.trim(),
-                status: document.getElementById('status').value,
-                kelas: document.getElementById('kelas').value,
-                kamarId: +document.getElementById('kamar').value,
-                wali: document.getElementById('wali').value.trim(),
-                hub: document.getElementById('hub').value,
-                wa: document.getElementById('wa').value.trim()
-            };
-            simpanSantriUbahan(S.nis, patch);
-            toast(pindah ? 'Disimpan. Santri dipindahkan ke ' + hb : 'Perubahan data santri disimpan');
-            setTimeout(function () { location.href = 'data-santri.html'; }, 900);
-        };
         fillIcons();
-
+        SD.form(true).catch(function (er) { SD.galat('Gagal memuat data: ' + er.message); });
     </script>
 </body>
 

@@ -70,17 +70,23 @@
     </main>
     <script src="asatidz-portal.js"></script>
     <script src="dashboard.js"></script>
-    <script src="santri-data.js"></script>
-    <script src="akun-data.js"></script>
-    <script src="monitoring-data.js"></script>
-    <script src="pengumuman-data.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
     <script src="auth.js"></script>
-    <script src="asatidz-common.js"></script>
-    <script src="portal-profil.js"></script>
+    <script src="portal-supabase.js"></script>
     <script>
-        $('i1').textContent = ME.nama; $('i2').textContent = ME.email; $('i3').textContent = ME.niy; $('i4').textContent = ME.halaqah;
-        $('i5').textContent = MY.length + ' santri aktif'; $('i6').textContent = tglPanjang(ME.daftar);
-        initProfil({ role: 'asatidz', id: ME.niy, wa: ME.wa }); fillIcons();
+        fillIcons();
+        Portal.mulai().then(async function (p) {
+            var $ = function (i) { return document.getElementById(i); }, a = p.saya;
+            var hq = await DB.q(sb.from('halaqah').select('nama').eq('asatidz_id', a.id));
+            var st = await DB.q(sb.from('santri').select('id, ref_status_santri(kode)'));
+            $('i1').textContent = a.nama; $('i2').textContent = a.email; $('i3').textContent = a.niy;
+            $('i4').textContent = hq[0] ? hq[0].nama : 'Belum ditetapkan';
+            $('i5').textContent = st.filter(function (s) { return s.ref_status_santri.kode === 'aktif'; }).length + ' santri aktif';
+            $('i6').textContent = DB.tgl(a.tanggal_daftar);
+            Portal.profil({ email: p.email, wa: a.no_wa });
+        }).catch(Portal.galat);
     </script>
 </body>
 

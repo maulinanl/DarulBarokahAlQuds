@@ -91,13 +91,15 @@
     </main>
 
     <script src="dashboard.js"></script>
-    <script src="santri-data.js"></script>
-    <script src="akun-data.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
     <script>
-
-        var P = 5, page = 1, TAB = new URLSearchParams(location.search).get('tab');
-        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-        function tgl(i) { return tglPendek(i); }
+        var P = 5, page = 1, TAB = new URLSearchParams(location.search).get('tab'), esc = DB.esc;
+        var AS = [], WL = [], HQ = [];
+        function $(i) { return document.getElementById(i); }
+        function st(r) { return r.akun.ref_status_akun.kode === 'aktif' ? 'Aktif' : 'Nonaktif'; }
+        function chip(s) { return '<span class="chip st' + (s === 'Nonaktif' ? ' off' : '') + '">' + s + '</span>'; }
         var NOTE = {
             asatidz: 'Akun Ustadz/Ustadzah untuk mengakses Portal Asatidz. Penempatan santri per halaqah dikelola di menu Kelola Halaqah.',
             wali: 'Satu akun wali terhubung ke satu santri (login memakai NIS santri).'
@@ -107,18 +109,14 @@
                 unit: 'asatidz', ph: 'Cari nama, NIY, atau email asatidz...', add: ['Tambah Asatidz', 'pengelolaan-akun-form.html?role=asatidz'],
                 head: [['No.', '', 60], ['NIY', ''], ['Nama Asatidz', 'l'], ['Halaqah & Kontak', 'l'], ['Status Akun', ''], ['Tanggal Terdaftar', ''], ['Aksi', '', 70]],
                 rows: function () {
-                    return ASATIDZ.map(function (a) {
-                        var e = 'pengelolaan-akun-form.html?role=asatidz&id=' + a.niy;
-                        var hq = a.halaqah ? esc(a.halaqah) : '<span style="color:var(--c-muted)">Belum ditetapkan</span>';
+                    return AS.map(function (a) {
+                        var e = 'pengelolaan-akun-form.html?role=asatidz&id=' + a.id;
+                        var h = HQ.filter(function (x) { return x.asatidz_id === a.id; })[0];
                         return {
-                            q: (a.nama + ' ' + a.niy + ' ' + (a.email || '')).toLowerCase(), st: a.status, edit: e, id: a.niy,
-                            cells: [
-                                ['nis', esc(a.niy)],
-                                ['name', '<a href="' + e + '">' + esc(a.nama) + '</a><small>' + esc(a.email || '-') + '</small>'],
-                                ['name', '<span class="hq">' + hq + '</span><small>' + esc(a.wa || '-') + '</small>'],
-                                ['', akunChip(a.status)],
-                                ['', tgl(a.daftar)]
-                            ]
+                            q: (a.nama + ' ' + a.niy + ' ' + a.email).toLowerCase(), st: st(a), edit: e,
+                            cells: [['nis', esc(a.niy)], ['name', '<a href="' + e + '">' + esc(a.nama) + '</a><small>' + esc(a.email) + '</small>'],
+                            ['name', '<span class="hq">' + (h ? esc(h.nama) : '<span style="color:var(--c-muted)">Belum ditetapkan</span>') + '</span><small>' + esc(a.no_wa) + '</small>'],
+                            ['', chip(st(a))], ['', DB.tgl(a.tanggal_daftar)]]
                         };
                     });
                 }
@@ -127,17 +125,13 @@
                 unit: 'wali santri', ph: 'Cari nama wali, nama santri, atau NIS...', add: ['Tambah Wali', 'pengelolaan-akun-form.html?role=wali'],
                 head: [['No.', '', 60], ['Nama Wali Santri', 'l'], ['Santri Terkait', 'l'], ['No. WhatsApp', ''], ['Status Akses', ''], ['Tanggal Dibuat', ''], ['Aksi', '', 70]],
                 rows: function () {
-                    return WALI.map(function (w) {
-                        var e = 'pengelolaan-akun-form.html?role=wali&id=' + w.nis;
+                    return WL.map(function (w) {
+                        var e = 'pengelolaan-akun-form.html?role=wali&id=' + w.id;
                         return {
-                            q: (w.nama + ' ' + w.santri + ' ' + w.nis).toLowerCase(), st: w.status, edit: e, id: w.nis,
-                            cells: [
-                                ['name', '<a href="' + e + '">' + esc(w.nama) + '</a><small>' + esc(w.hub) + '</small>'],
-                                ['name', '<a href="data-santri-detail.html?nis=' + w.nis + '">' + esc(w.santri) + '</a><small>NIS ' + esc(w.nis) + '</small>'],
-                                ['', esc(w.wa)],
-                                ['', akunChip(w.status)],
-                                ['', tgl(w.aktivasi)]
-                            ]
+                            q: (w.nama + ' ' + w.santri.nama + ' ' + w.santri.nis).toLowerCase(), st: st(w), edit: e,
+                            cells: [['name', '<a href="' + e + '">' + esc(w.nama) + '</a><small>' + esc(w.ref_hubungan_wali.nama) + '</small>'],
+                            ['name', esc(w.santri.nama) + '<small>NIS ' + esc(w.santri.nis) + '</small>'],
+                            ['', esc(w.no_wa)], ['', chip(st(w))], ['', DB.tgl(w.tanggal_dibuat)]]
                         };
                     });
                 }
@@ -145,56 +139,60 @@
         };
         if (!CFG[TAB]) TAB = 'asatidz';
         function filtered() {
-            var q = document.getElementById('q').value.toLowerCase(), s = document.getElementById('st').value;
+            var q = $('q').value.toLowerCase(), s = $('st').value;
             return CFG[TAB].rows().filter(function (r) { return (!q || r.q.indexOf(q) > -1) && (!s || r.st === s); });
         }
-        /* Kartu statistik dihitung dari akun portal asli (Asatidz + Wali Santri) */
-        function statAkun() {
-            var all = ASATIDZ.map(function (a) { return a.status; }).concat(WALI.map(function (w) { return w.status; }));
-            var cnt = function (st) { return all.filter(function (x) { return x === st; }).length; };
-            document.getElementById('stTot').textContent = all.length;
-            document.getElementById('stAkt').textContent = cnt('Aktif');
-            document.getElementById('stNon').textContent = cnt('Nonaktif');
-        }
         function moveInd() {
-            var b = document.querySelector('#tabs button.on'), i = document.getElementById('tabInd'); if (!b) return;
+            var b = document.querySelector('#tabs button.on'), i = $('tabInd'); if (!b) return;
             i.style.width = b.offsetWidth + 'px'; i.style.transform = 'translateX(' + b.offsetLeft + 'px)';
         }
         function draw() {
             var c = CFG[TAB], all = c.rows().length, d = filtered(), pages = Math.max(1, Math.ceil(d.length / P)); if (page > pages) page = pages;
             var from = (page - 1) * P, cur = d.slice(from, from + P), h = '';
-            document.getElementById('head').innerHTML = '<tr>' + c.head.map(function (x) { return '<th' + (x[1] === 'l' ? ' style="text-align:left"' : '') + (x[2] ? ' style="width:' + x[2] + 'px"' : '') + '>' + x[0] + '</th>'; }).join('') + '</tr>';
+            $('head').innerHTML = '<tr>' + c.head.map(function (x) { return '<th' + (x[1] === 'l' ? ' style="text-align:left"' : '') + (x[2] ? ' style="width:' + x[2] + 'px"' : '') + '>' + x[0] + '</th>'; }).join('') + '</tr>';
             cur.forEach(function (r, i) {
                 h += '<tr><td>' + (from + i + 1) + '</td>' + r.cells.map(function (x) { return '<td' + (x[0] ? ' class="' + x[0] + '"' : '') + '>' + x[1] + '</td>'; }).join('') +
                     '<td><a class="edit-btn" href="' + r.edit + '" aria-label="Ubah"><span data-i="edit"></span></a></td></tr>';
             });
-            document.getElementById('rows').innerHTML = h || '<tr><td colspan="' + c.head.length + '">Data tidak ditemukan</td></tr>';
-            document.getElementById('q').placeholder = c.ph;
-            document.getElementById('addLbl').textContent = c.add[0]; document.getElementById('addBtn').href = c.add[1];
-            document.getElementById('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> dari <b>' + all + '</b> ' + c.unit;
-            document.getElementById('info').innerHTML = d.length ? 'Menampilkan <b>' + (from + 1) + '\u2013' + (from + cur.length) + '</b> dari <b>' + d.length + '</b> ' + c.unit : 'Tidak ada data';
+            $('rows').innerHTML = h || '<tr><td colspan="' + c.head.length + '">Belum ada data</td></tr>';
+            $('q').placeholder = c.ph;
+            $('addLbl').textContent = c.add[0]; $('addBtn').href = c.add[1];
+            $('count').innerHTML = 'Menampilkan <b>' + d.length + '</b> dari <b>' + all + '</b> ' + c.unit;
+            $('info').innerHTML = d.length ? 'Menampilkan <b>' + (from + 1) + '–' + (from + cur.length) + '</b> dari <b>' + d.length + '</b> ' + c.unit : 'Tidak ada data';
             var b = '<button ' + (page === 1 ? 'disabled' : '') + ' data-p="' + (page - 1) + '">&lsaquo; Sebelumnya</button>';
             for (var i = 1; i <= pages; i++) b += '<button class="' + (i === page ? 'on' : '') + '" data-p="' + i + '">' + i + '</button>';
             b += '<button ' + (page === pages ? 'disabled' : '') + ' data-p="' + (page + 1) + '">Selanjutnya &rsaquo;</button>';
-            document.getElementById('pages').innerHTML = b;
+            $('pages').innerHTML = b;
             document.querySelectorAll('#tabs button').forEach(function (t) { t.classList.toggle('on', t.dataset.t === TAB); t.setAttribute('aria-selected', t.dataset.t === TAB); });
-            document.getElementById('n-asatidz').textContent = ASATIDZ.length; document.getElementById('n-wali').textContent = WALI.length;
-            document.getElementById('tabNote').textContent = NOTE[TAB];
-            statAkun(); fillIcons(); moveInd();
+            $('n-asatidz').textContent = AS.length; $('n-wali').textContent = WL.length;
+            $('tabNote').textContent = NOTE[TAB];
+            var semua = AS.concat(WL).map(st);
+            $('stTot').textContent = semua.length;
+            $('stAkt').textContent = semua.filter(function (x) { return x === 'Aktif'; }).length;
+            $('stNon').textContent = semua.filter(function (x) { return x === 'Nonaktif'; }).length;
+            fillIcons(); moveInd();
         }
-
         window.addEventListener('resize', moveInd);
-        document.getElementById('tabs').onclick = function (e) {
+        $('tabs').onclick = function (e) {
             var t = e.target.closest('button'); if (!t) return; TAB = t.dataset.t; page = 1;
-            document.getElementById('q').value = ''; document.getElementById('st').value = ''; history.replaceState(null, '', '?tab=' + TAB); draw();
+            $('q').value = ''; $('st').value = ''; history.replaceState(null, '', '?tab=' + TAB); draw();
         };
-        document.getElementById('pages').onclick = function (e) { var p = e.target.closest('button'); if (p && !p.disabled) { page = +p.dataset.p; draw(); } };
-        document.getElementById('q').oninput = function () { page = 1; draw(); };
-        document.getElementById('st').onchange = function () { page = 1; draw(); };
-        document.getElementById('reset').onclick = function () { document.getElementById('q').value = ''; document.getElementById('st').value = ''; page = 1; draw(); };
-        document.getElementById('stWait').textContent = SANTRI.filter(function (s) { return s.status === 'Aktif' && !waliByNis(s.nis); }).length;
-        draw();
-
+        $('pages').onclick = function (e) { var p = e.target.closest('button'); if (p && !p.disabled) { page = +p.dataset.p; draw(); } };
+        $('q').oninput = function () { page = 1; draw(); };
+        $('st').onchange = function () { page = 1; draw(); };
+        $('reset').onclick = function () { $('q').value = ''; $('st').value = ''; page = 1; draw(); };
+        DB.siap().then(async function () {
+            var d = await Promise.all([
+                DB.q(sb.from('asatidz').select('id,niy,nama,email,no_wa,tanggal_daftar,akun(ref_status_akun(kode))').order('nama')),
+                DB.q(sb.from('wali').select('id,nama,no_wa,tanggal_dibuat,ref_hubungan_wali(nama),santri(id,nis,nama),akun(ref_status_akun(kode))').order('nama')),
+                DB.q(sb.from('halaqah').select('nama,asatidz_id')),
+                DB.q(sb.from('santri').select('id,ref_status_santri!inner(kode)').eq('ref_status_santri.kode', 'aktif'))
+            ]);
+            AS = d[0]; WL = d[1]; HQ = d[2];
+            var punya = WL.map(function (w) { return w.santri.id; });
+            $('stWait').textContent = d[3].filter(function (s) { return punya.indexOf(s.id) < 0; }).length;
+            draw();
+        }).catch(function (er) { $('rows').innerHTML = '<tr><td colspan="7">Gagal memuat data: ' + esc(er.message) + '</td></tr>'; });
     </script>
 </body>
 

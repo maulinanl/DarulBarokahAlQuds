@@ -105,10 +105,13 @@
     var crumb = (b.dataset.crumb || '').split('/').map(function (s) { return s.trim(); });
     var crumbHtml = crumb.map(function (c, i) { return i === crumb.length - 1 ? '<b>' + c + '</b>' : c; }).join(' / ');
 
-    /* profil administrator (disimpan di localStorage 'adminProfil'; ganti dengan backend nanti) */
-    var PROFIL0 = { nama: 'Administrator', email: 'admin@darulbarokah.id', hp: '0812-0000-0000', jabatan: 'Administrator' };
-    window.getProfil = function () { var p = {}; try { p = JSON.parse(localStorage.getItem('adminProfil') || '{}'); } catch (e) { } return Object.assign({}, PROFIL0, p); };
-    window.saveProfil = function (p) { try { localStorage.setItem('adminProfil', JSON.stringify(p)); } catch (e) { } paintProfil(); };
+    /* Profil administrator dibaca dari sesi login (diisi dari tabel admin). */
+    window.getProfil = function () { var u = sesi.user; return { nama: u.nama || 'Administrator', email: u.email || '', hp: u.hp || '', jabatan: u.jabatan || 'Administrator' }; };
+    window.saveProfil = function (p) {
+        Object.assign(sesi.user, p);
+        try { localStorage.setItem(SKEY, JSON.stringify(sesi)); } catch (e) { }
+        paintProfil();
+    };
     function ini(n) { var w = (n || 'A').trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase(); }
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     if (P0) { window.getProfil = function () { return { nama: sesi.user.nama, email: sesi.user.email || (sesi.user.santri ? 'Wali dari ' + sesi.user.santri : ''), hp: '', jabatan: P0.roleLabel }; }; }
@@ -165,7 +168,7 @@
         setSide(!b.classList.contains('side-hidden'));
     });
 
-    document.addEventListener('click', function (e) { if (e.target.closest('[data-logout]')) { try { localStorage.removeItem(SKEY); } catch (x) { } } });
+    document.addEventListener('click', function (e) { if (e.target.closest('[data-logout]')) { try { localStorage.removeItem(SKEY); localStorage.removeItem('sb-jipvuiqbdxxlavmqqbbd-auth-token'); } catch (x) { } } });
 
     /* dropdown notifikasi + profil */
     var bell = mainEl.querySelector('.bell'), usr = mainEl.querySelector('.user'), ddN = document.getElementById('ddNotif'), ddU = document.getElementById('ddUser');
@@ -176,26 +179,10 @@
     document.addEventListener('click', function (e) { if (!e.target.closest('.dd-wrap')) closeDD(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDD(); });
 
-    /* notifikasi dihitung dari data contoh; skrip data dimuat otomatis bila halaman belum memuatnya */
-    var DEPS = P0 && P0.deps ? P0.deps : [['SANTRI', 'santri-data.js'], ['ASATIDZ', 'akun-data.js'], ['getKehadiran', 'monitoring-data.js'], ['getPembayaran', 'pembayaran-data.js'], ['getPengumuman', 'pengumuman-data.js']];
-    function loadDeps(cb) {
-        var i = 0;
-        (function next() {
-            if (i >= DEPS.length) return cb();
-            var d = DEPS[i++]; if (window[d[0]]) return next();
-            var s = document.createElement('script'); s.src = d[1]; s.onload = next; s.onerror = next; document.head.appendChild(s);
-        })();
-    }
     var NR = 'notifRead' + (P0 ? ':' + ROLE + ':' + (sesi.user.niy || sesi.user.nis || '') : '');
     function readSet() { try { return JSON.parse(localStorage.getItem(NR) || '[]'); } catch (e) { return []; } }
-    function notifs() {
-        if (P0 && P0.notifs) { try { return P0.notifs(); } catch (e) { return []; } }
-        var out = [];
-        try { var tg = getPembayaran().filter(function (r) { return statusBayar(r) === 'Menunggak'; }).length; if (tg) out.push({ k: 'tg' + tg, ic: 'bayar', t: tg + ' tagihan SPP menunggak', s: 'Tagihan bulan lalu belum lunas', h: 'pembayaran.html' }); } catch (e) { }
-        try { var af = getKehadiran().filter(function (r) { return r.tgl === todayIso() && r.status === 'Alfa'; }).length; if (af) out.push({ k: 'af' + af + todayIso(), ic: 'warn', t: af + ' santri alfa hari ini', s: 'Lihat rekap kehadiran hari ini', h: 'kehadiran.html' }); } catch (e) { }
-        try { var dr = getPengumuman().filter(function (r) { return r.status === 'Draft'; }).length; if (dr) out.push({ k: 'dr' + dr, ic: 'umum', t: dr + ' pengumuman masih draft', s: 'Terbitkan agar dibaca penerima', h: 'pengumuman.html' }); } catch (e) { }
-        return out;
-    }
+    /* Notifikasi menyusul setelah pembayaran dan pengumuman tersambung. */
+    function notifs() { return []; }
     function badge() { var r = readSet(); bell.classList.toggle('has-new', notifs().some(function (n) { return r.indexOf(n.k) < 0; })); }
     function renderNotif() {
         var l = notifs(), r = readSet(), h = '<div class="dd-title"><b>Notifikasi</b>' + (l.length ? '<button type="button" class="dd-link" id="readAll">Tandai semua dibaca</button>' : '') + '</div>';
@@ -206,7 +193,7 @@
         if (ra) ra.addEventListener('click', function (e) { e.stopPropagation(); try { localStorage.setItem(NR, JSON.stringify(l.map(function (n) { return n.k; }))); } catch (x) { } badge(); renderNotif(); });
         ddN.querySelectorAll('.dd-note').forEach(function (a) { a.addEventListener('click', function () { var s = readSet(); if (s.indexOf(a.dataset.k) < 0) s.push(a.dataset.k); try { localStorage.setItem(NR, JSON.stringify(s)); } catch (x) { } }); });
     }
-    loadDeps(function () { badge(); });
+    badge();
 
     window.fillIcons = function (root) { (root || document).querySelectorAll('[data-i]').forEach(function (e) { e.innerHTML = icon(e.dataset.i); }); };
     window.fillIcons();

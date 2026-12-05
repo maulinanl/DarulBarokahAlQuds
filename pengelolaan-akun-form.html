@@ -121,61 +121,82 @@
   </main>
 
   <script src="dashboard.js"></script>
-  <script src="santri-data.js"></script>
-  <script src="akun-data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="db.js"></script>
   <script>
-
     var qs = new URLSearchParams(location.search), role = qs.get('role') === 'wali' ? 'wali' : 'asatidz', id = qs.get('id'), edit = !!id, rec = null;
-    if (edit) rec = role === 'asatidz' ? asatidzByNiy(id) : waliByNis(id);
-    var $ = function (i) { return document.getElementById(i); };
-    $('santri').innerHTML = '<option value="">Pilih santri</option>' + SANTRI.filter(function (s) { return (rec && rec.nis === s.nis) || !WALI.some(function (w) { return w.nis === s.nis; }); }).map(function (s) { return '<option value="' + s.nis + '">' + s.nis + ' \u2014 ' + s.nama + '</option>'; }).join('');
-    /* Semua halaqah ditampilkan; yang sudah diampu asatidz lain tidak bisa dipilih. */
-    function aman(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
-    $('halaqah').innerHTML = '<option value="">Belum ditetapkan / atur nanti</option><option value="__baru__">+ Buat halaqah baru untuk asatidz ini</option>' + HALAQAH.map(function (h) {
-      var p = h.niy && !(rec && h.niy === rec.niy) ? asatidzByNiy(h.niy) : null;
-      return '<option value="' + aman(h.nama) + '"' + (p ? ' disabled' : '') + '>' + aman(h.nama) + (p ? ' (diampu ' + aman(p.nama) + ')' : '') + '</option>';
-    }).join('');
-    function applyRole() {
-      role = $('peran').value;
-      document.querySelectorAll('[data-role]').forEach(function (e) { e.style.display = e.dataset.role === role ? '' : 'none'; });
-      var a = role === 'asatidz';
-      $('ttl').textContent = (edit ? 'Edit Akun ' : 'Tambah Akun ') + (a ? 'Asatidz' : 'Wali Santri');
-      $('sub').textContent = edit ? 'Perbarui data, relasi, dan status akses akun pengguna.' : 'Buat akun baru agar pengguna dapat masuk ke sistem monitoring pondok pesantren.';
-      $('bTitle').textContent = a ? 'Penugasan Mengajar' : 'Relasi Santri';
-      $('bSub').textContent = a ? 'Halaqah binaan (Pagi, Siang, Malam) dengan santri tetap' : 'Santri yang dipantau melalui akun wali ini';
-      var t = a ? 'asatidz' : 'wali'; $('back').href = $('batal').href = 'pengelolaan-akun.html?tab=' + t;
-    }
+    var $ = function (i) { return document.getElementById(i); }, esc = DB.esc;
+    var HQ = [], SANTRIS = [], JK = {}, HUB = {}, STA = {}, hqLama = '';
+    var a = role === 'asatidz', tujuan = 'pengelolaan-akun.html?tab=' + role;
     $('peran').value = role;
-    if (edit && rec) {
-      $('pwBox').style.display = 'none'; $('reset').style.display = '';
-      $('nama').value = rec.nama; $('wa').value = rec.wa; $('status').value = rec.status === 'Aktif' ? 'Aktif' : 'Nonaktif';
-      if (role === 'asatidz') { $('email').value = rec.email; $('niy').value = rec.niy; $('jk').value = rec.jk; $('halaqah').value = rec.halaqah || ''; $('niy').readOnly = true; }
-      else { $('santri').value = rec.nis; $('santri').disabled = true; $('hub').value = rec.hub; $('emailw').value = rec.email || ''; }
-      $('updBox').insertAdjacentHTML('afterbegin', '<span data-i="hist"></span><span>Terdaftar: ' + tglPendek(role === 'asatidz' ? rec.daftar : rec.aktivasi) + ' \u2022 Oleh: <b>' + (rec.updatedBy || rec.createdBy || 'Administrator') + '</b></span>');
-      $('reset').onclick = function () {
-        if (!confirm('Buat kata sandi baru? Kata sandi lama tidak bisa dipakai lagi.')) return;
-        var wali = role === 'wali', key = wali ? rec.nis : rec.niy;
-        tampilAkun({ role: role, nama: rec.nama, id: wali ? rec.nis : rec.email, sandi: buatSandi(role, key), wa: rec.wa, santri: rec.santri });
-      };
-      $('updBox').appendChild($('reset'));
+    document.querySelectorAll('[data-role]').forEach(function (e) { e.style.display = e.dataset.role === role ? '' : 'none'; });
+    $('ttl').textContent = (edit ? 'Edit Akun ' : 'Tambah Akun ') + (a ? 'Asatidz' : 'Wali Santri');
+    $('sub').textContent = edit ? 'Perbarui data, relasi, dan status akses akun pengguna.' : 'Buat akun baru agar pengguna dapat masuk ke sistem monitoring pondok pesantren.';
+    $('bTitle').textContent = a ? 'Penugasan Mengajar' : 'Relasi Santri';
+    $('bSub').textContent = a ? 'Halaqah binaan (Pagi, Siang, Malam) dengan santri tetap' : 'Santri yang dipantau melalui akun wali ini';
+    $('back').href = $('batal').href = tujuan;
+    if (edit) { $('pwBox').style.display = 'none'; $('reset').style.display = ''; }
+    function gagal(m) { var x = $('galat'); if (!x) { x = document.createElement('div'); x.id = 'galat'; x.className = 'callout fail'; $('f').querySelector('.form-foot').before(x); } x.textContent = m; x.hidden = !m; }
+    var tombol = $('f').querySelector('[type=submit]'); tombol.disabled = true;
+
+    async function muat() {
+      await DB.siap();
+      var d = await Promise.all([
+        DB.q(sb.from('ref_jenis_kelamin').select('id,kode')), DB.q(sb.from('ref_hubungan_wali').select('id,nama')), DB.q(sb.from('ref_status_akun').select('id,kode')),
+        DB.q(sb.from('halaqah').select('id,nama,asatidz_id,asatidz(nama)').order('nama')),
+        DB.q(sb.from('santri').select('id,nis,nama,wali_nama,wali_no_wa,wali_hubungan_id').order('nama')),
+        DB.q(sb.from('wali').select('santri_id'))
+      ]);
+      d[0].forEach(function (r) { JK[r.kode] = r.id; }); d[1].forEach(function (r) { HUB[r.nama] = r.id; }); d[2].forEach(function (r) { STA[r.kode] = r.id; });
+      HQ = d[3]; SANTRIS = d[4];
+      var punya = d[5].map(function (w) { return w.santri_id; });
+      if (edit) {
+        rec = await DB.q(a ? sb.from('asatidz').select('*,akun(ref_status_akun(kode))').eq('id', id).single()
+          : sb.from('wali').select('*,akun(ref_status_akun(kode)),santri(nis,nama)').eq('id', id).single());
+      }
+      $('santri').innerHTML = '<option value="">Pilih santri</option>' + SANTRIS.filter(function (s) { return (rec && rec.santri_id === s.id) || punya.indexOf(s.id) < 0; }).map(function (s) { return '<option value="' + s.id + '">' + esc(s.nis) + ' — ' + esc(s.nama) + '</option>'; }).join('');
+      /* Semua halaqah ditampilkan; yang sudah diampu asatidz lain tidak bisa dipilih. */
+      $('halaqah').innerHTML = '<option value="">Belum ditetapkan / atur nanti</option>' + (edit ? '' : '<option value="baru">+ Buat halaqah baru untuk asatidz ini</option>') + HQ.map(function (h) {
+        var lain = h.asatidz_id && !(rec && h.asatidz_id === rec.id);
+        return '<option value="' + h.id + '"' + (lain ? ' disabled' : '') + '>' + esc(h.nama) + (lain ? ' (diampu ' + esc(h.asatidz.nama) + ')' : '') + '</option>';
+      }).join('');
+      if (edit) {
+        $('nama').value = rec.nama; $('wa').value = rec.no_wa; $('status').value = rec.akun.ref_status_akun.kode === 'aktif' ? 'Aktif' : 'Nonaktif';
+        if (a) {
+          var h = HQ.filter(function (x) { return x.asatidz_id === rec.id; })[0]; hqLama = h ? String(h.id) : '';
+          $('email').value = rec.email; $('niy').value = rec.niy; $('niy').readOnly = true; $('halaqah').value = hqLama;
+          $('jk').value = Object.keys(JK).filter(function (k) { return JK[k] === rec.jenis_kelamin_id; })[0] || '';
+        } else {
+          $('santri').value = rec.santri_id; $('santri').disabled = true; $('emailw').value = rec.email || '';
+          $('hub').value = Object.keys(HUB).filter(function (k) { return HUB[k] === rec.hubungan_id; })[0] || '';
+        }
+      } else if (!a && qs.get('nis')) {
+        /* Datang dari detail santri: isi awal dari data orang tua/wali (tetap bisa diubah). */
+        var s = SANTRIS.filter(function (x) { return x.nis === qs.get('nis') && punya.indexOf(x.id) < 0; })[0];
+        if (s) { $('santri').value = s.id; $('nama').value = s.wali_nama; $('wa').value = s.wali_no_wa; $('hub').value = Object.keys(HUB).filter(function (k) { return HUB[k] === s.wali_hubungan_id; })[0] || ''; }
+      }
+      tombol.disabled = false;
     }
-    applyRole(); fillIcons();
-    /* Datang dari detail santri: pilih santri dan isi awal dari data orang tua/wali (tetap bisa diubah). */
-    if (!edit && role === 'wali' && qs.get('nis')) {
-      var sp = santriByNis(qs.get('nis'));
-      if (sp && !waliByNis(sp.nis)) { $('santri').value = sp.nis; $('nama').value = sp.wali || ''; $('wa').value = sp.wa || ''; $('hub').value = sp.hub || ''; }
-    }
+
+    $('reset').onclick = async function () {
+      if (!rec || !confirm('Buat kata sandi baru? Kata sandi lama tidak bisa dipakai lagi.')) return;
+      this.disabled = true; gagal('');
+      try {
+        var r = await DB.akun({ aksi: 'reset_sandi', akun_id: rec.akun_id });
+        DB.tampilAkun({ role: role, nama: rec.nama, id: a ? rec.email : rec.santri.nis, sandi: r.sandi, wa: rec.no_wa, santri: a ? '' : rec.santri.nama });
+      } catch (er) { gagal(er.message); }
+      this.disabled = false;
+    };
+
     function val() {
       var ok = true; document.querySelectorAll('.err').forEach(function (e) { e.remove(); }); document.querySelectorAll('.input.bad').forEach(function (e) { e.classList.remove('bad'); });
-      function bad(i, m) { var el = $(i); el.classList.add('bad'); var p = document.createElement('p'); p.className = 'err'; p.textContent = m; var host = el.closest('.pwrow') || el.closest('.field') || el; host.after(p); ok = false; }
-      var a = $('peran').value === 'asatidz';
+      function bad(i, m) { var el = $(i); el.classList.add('bad'); var p = document.createElement('p'); p.className = 'err'; p.textContent = m; (el.closest('.field') || el).after(p); ok = false; }
       if (!$('nama').value.trim()) bad('nama', 'Nama lengkap wajib diisi.');
       if (!/^08[\d-]{8,13}$/.test($('wa').value.trim())) bad('wa', 'Nomor WhatsApp tidak valid (awali dengan 08).');
       if (a) {
         if (!/^\S+@\S+\.\S+$/.test($('email').value.trim())) bad('email', 'Email tidak valid.');
-        else if (ASATIDZ.some(function (x) { return x.email.toLowerCase() === $('email').value.trim().toLowerCase() && !(edit && x.niy === rec.niy); })) bad('email', 'Email sudah dipakai asatidz lain.');
-        if (!/^\d{6,10}$/.test($('niy').value.trim())) bad('niy', 'NIY harus berupa angka 6\u201310 digit.');
-        else if (!edit && ASATIDZ.some(function (x) { return x.niy === $('niy').value.trim(); })) bad('niy', 'NIY sudah terdaftar.');
+        if (!/^\d{6,10}$/.test($('niy').value.trim())) bad('niy', 'NIY harus berupa angka 6–10 digit.');
         if (!$('jk').value) bad('jk', 'Pilih jenis kelamin.');
       } else {
         if (!$('santri').value) bad('santri', 'Pilih santri terkait.');
@@ -185,47 +206,37 @@
       }
       return ok;
     }
-    $('f').onsubmit = function (e) {
-      e.preventDefault(); if (!val()) return;
-      if ($('peran').value === 'asatidz') {
-        var ny = $('niy').value.trim(), hq = $('halaqah').value;
-        if (hq === '__baru__') {
-          var dasar = 'Halaqah ' + $('nama').value.trim(), n = 2; hq = dasar;
-          while (HALAQAH.some(function (h) { return h.nama.toLowerCase() === hq.toLowerCase(); })) hq = dasar + ' ' + n++;
-          HALAQAH.push({ id: HALAQAH.reduce(function (m, h) { return Math.max(m, h.id); }, 0) + 1, nama: hq, niy: ny, alias: [] });
-        }
-        simpanAsatidz({
-          niy: ny,
-          nama: $('nama').value.trim(),
-          jk: $('jk').value,
-          email: $('email').value.trim().toLowerCase(),
-          wa: $('wa').value.trim(),
-          halaqah: hq,
-          status: $('status').value
-        }, !edit);
-        HALAQAH.forEach(function (h) { if (h.niy === ny) h.niy = ''; if (hq && h.nama === hq) h.niy = ny; });
-        simpanHalaqah();
-      } else {
-        simpanWali({
-          nis: $('santri').value,
-          nama: $('nama').value.trim(),
-          hub: $('hub').value,
-          wa: $('wa').value.trim(),
-          email: $('emailw').value.trim().toLowerCase(),
-          status: $('status').value
-        }, !edit);
-      }
-      var peran = $('peran').value, tujuan = 'pengelolaan-akun.html?tab=' + peran;
-      toast(edit ? 'Perubahan akun disimpan' : 'Akun berhasil dibuat');
-      if (edit) { setTimeout(function () { location.href = tujuan; }, 900); return; }
-      this.querySelector('[type=submit]').disabled = true;
-      var wali = peran === 'wali', key = wali ? $('santri').value : $('niy').value.trim();
-      tampilAkun({
-        role: peran, nama: $('nama').value.trim(), id: wali ? key : $('email').value.trim().toLowerCase(), sandi: buatSandi(peran, key),
-        wa: $('wa').value.trim(), santri: wali ? santriByNis(key).nama : '', selesai: function () { location.href = tujuan; }
-      });
-    };
 
+    $('f').onsubmit = async function (e) {
+      e.preventDefault(); if (!val()) return;
+      tombol.disabled = true; gagal('');
+      var nama = $('nama').value.trim(), wa = $('wa').value.trim(), status = $('status').value.toLowerCase();
+      var email = (a ? $('email') : $('emailw')).value.trim().toLowerCase(), hq = $('halaqah').value;
+      try {
+        if (edit) {
+          if (a) {
+            if (email !== rec.email) { await DB.akun({ aksi: 'ubah_email', asatidz_id: rec.id, email: email }); rec.email = email; }
+            await DB.q(sb.from('asatidz').update({ nama: nama, no_wa: wa, jenis_kelamin_id: JK[$('jk').value] }).eq('id', rec.id));
+            if (hq !== hqLama) {
+              if (hqLama) await DB.q(sb.from('halaqah').update({ asatidz_id: null }).eq('id', +hqLama));
+              if (hq) await DB.q(sb.from('halaqah').update({ asatidz_id: rec.id }).eq('id', +hq));
+              hqLama = hq;
+            }
+          } else await DB.q(sb.from('wali').update({ nama: nama, no_wa: wa, email: email || null, hubungan_id: HUB[$('hub').value] }).eq('id', rec.id));
+          await DB.q(sb.from('akun').update({ status_akun_id: STA[status] }).eq('id', rec.akun_id));
+          toast('Perubahan akun disimpan'); setTimeout(function () { location.href = tujuan; }, 900); return;
+        }
+        var isi = { nama: nama, no_wa: wa, email: email, status: status };
+        if (a) Object.assign(isi, { aksi: 'buat_asatidz', niy: $('niy').value.trim(), jenis_kelamin_id: JK[$('jk').value], halaqah: hq });
+        else Object.assign(isi, { aksi: 'buat_wali', santri_id: $('santri').value, hubungan_id: HUB[$('hub').value] });
+        var r = await DB.akun(isi);
+        var s = SANTRIS.filter(function (x) { return x.id === isi.santri_id; })[0];
+        toast('Akun berhasil dibuat');
+        DB.tampilAkun({ role: role, nama: nama, id: a ? email : s.nis, sandi: r.sandi, wa: wa, santri: a ? '' : s.nama, selesai: function () { location.href = tujuan; } });
+      } catch (er) { gagal(er.message); tombol.disabled = false; }
+    };
+    fillIcons();
+    muat().catch(function (er) { gagal('Gagal memuat data: ' + er.message); });
   </script>
 </body>
 

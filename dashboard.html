@@ -134,50 +134,59 @@
         </div>
     </main>
     <script src="dashboard.js"></script>
-    <script src="santri-data.js"></script>
-    <script src="akun-data.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
     <script src="monitoring-data.js"></script>
+    <script src="monitoring-supabase.js"></script>
     <script src="pembayaran-data.js"></script>
+    <script src="pembayaran-supabase.js"></script>
     <script src="pengumuman-data.js"></script>
+    <script src="pengumuman-supabase.js"></script>
     <script>
-        document.querySelectorAll('[data-i]').forEach(function (e) { e.innerHTML = icon(e.dataset.i) });
-        var h = '', list = getPembelajaran().slice().sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; }).slice(0, 4);
-        list.forEach(function (r) {
-            var s = santriByNis(r.nis) || { nama: r.nis };
-            h += '<tr><td class="name"><a href="data-santri-detail.html?nis=' + r.nis + '">' + s.nama + '</a><small>' + r.nis + '</small></td><td><span class="chip">' + r.jenis + '</span></td><td><b style="font-size:12.5px">Surah ' + surahNama(r.surah) + '</b><br><small>' + capaianText(r) + '</small></td><td>' + tglPendek(r.tgl) + '</td><td><span class="chip">' + r.status + '</span></td></tr>';
-        });
-        if (!h) h = '<tr><td colspan="5" class="empty">Belum ada catatan pembelajaran</td></tr>';
-        document.getElementById('rows').innerHTML = h;
+        M.mulai('admin', function () {
+            Promise.all([Bayar.muat('admin'), Pgm.muat()]).then(function () {
+                document.querySelector('.banner h2').textContent = 'Selamat Datang, ' + getProfil().nama + '!';
+                document.querySelectorAll('[data-i]').forEach(function (e) { e.innerHTML = icon(e.dataset.i) });
+                var h = '', list = getPembelajaran().slice().sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; }).slice(0, 4);
+                list.forEach(function (r) {
+                    var s = santriByNis(r.nis) || { nama: r.nis };
+                    h += '<tr><td class="name"><a href="data-santri-detail.html?nis=' + r.nis + '">' + s.nama + '</a><small>' + r.nis + '</small></td><td><span class="chip">' + r.jenis + '</span></td><td><b style="font-size:12.5px">Surah ' + surahNama(r.surah) + '</b><br><small>' + capaianText(r) + '</small></td><td>' + tglPendek(r.tgl) + '</td><td><span class="chip">' + r.status + '</span></td></tr>';
+                });
+                if (!h) h = '<tr><td colspan="5" class="empty">Belum ada catatan pembelajaran</td></tr>';
+                document.getElementById('rows').innerHTML = h;
 
-        /* ---- Data asli dari kehadiran, pembayaran, dan pengumuman ---- */
-        var $ = function (i) { return document.getElementById(i); }, aktif = SANTRI.filter(function (s) { return s.status === 'Aktif'; }), nA = aktif.length;
-        var isA = function (nis) { return aktif.some(function (s) { return s.nis === nis; }); }, hari = todayIso(), bln = bulanIni();
-        var kh = getKehadiran().filter(function (r) { return r.tgl === hari && isA(r.nis); }), c = { Hadir: 0, Izin: 0, Sakit: 0, Alfa: 0 };
-        kh.forEach(function (r) { c[r.status]++; });
-        var tot = kh.length, pc = function (n) { return tot ? (n * 100 / tot).toFixed(1) + '%' : '0%'; }, col = { Hadir: '#176B51', Izin: '#6B6014', Sakit: '#154668', Alfa: '#6B1418' };
-        $('sTot').textContent = nA; $('sHadir').textContent = c.Hadir; $('sHadirEm').textContent = 'Hadir dari ' + tot + ' catatan sesi hari ini';
-        $('sPemb').textContent = getPembelajaran().filter(function (r) { return r.tgl.slice(0, 7) === bln; }).length;
-        $('cH').textContent = c.Hadir; $('cI').textContent = c.Izin; $('cS').textContent = c.Sakit; $('cA').textContent = c.Alfa;
-        $('pH').textContent = pc(c.Hadir); $('pI').textContent = pc(c.Izin); $('pS').textContent = pc(c.Sakit); $('pA').textContent = pc(c.Alfa);
-        $('bar').innerHTML = STATUS_KH.map(function (s) { return '<i style="width:' + (tot ? c[s] * 100 / tot : 0) + '%;background:' + col[s] + '"></i>'; }).join('');
-        $('lg').innerHTML = STATUS_KH.map(function (s) { return '<span><i class="dot" style="background:' + col[s] + '"></i>' + s + ' (' + c[s] + ')</span>'; }).join('');
-        $('lt').textContent = 'Total ' + tot + ' catatan sesi';
-        /* Halaqah hari ini */
-        $('hqDate').textContent = tglPanjang(hari) + ' \u2022 ' + nA + ' santri aktif';
-        $('hq').innerHTML = KEGIATAN.map(function (k) {
-            var rs = kh.filter(function (r) { return r.keg === k.id; }), n = rs.length, hd = rs.filter(function (r) { return r.status === 'Hadir'; }).length;
-            var mulai = new Date().getHours() >= SESI_MULAI[k.id], chip = n === 0 ? (mulai ? '<span class="chip st wait">Belum dicatat</span>' : '<span class="chip wk">Belum berlangsung</span>') : n < nA ? '<span class="chip st wait">Sebagian</span>' : '<span class="chip st">Lengkap</span>';
-            return '<a class="hq-tile ' + k.id + '" href="kehadiran-input.html"><div class="top"><span class="ic">' + icon(WK_ICON[k.id.charAt(0).toUpperCase() + k.id.slice(1)]) + '</span>' + chip + '</div><b>' + k.nama + '</b><small>' + n + ' / ' + nA + ' santri tercatat</small><div class="mini"><i style="width:' + (nA ? n * 100 / nA : 0) + '%"></i></div><small>Hadir ' + hd + ' \u2022 Tidak hadir ' + (n - hd) + '</small></a>';
-        }).join('');
-        /* Pembayaran bulan berjalan */
-        var by = getPembayaran().filter(function (r) { return r.bulan === bln && isA(r.nis); }), ln = by.filter(function (r) { return r.status === 'Lunas'; }).length, bn = by.length - ln, pl = by.length ? ln * 100 / by.length : 0;
-        $('payPer').textContent = 'Periode: ' + bulanLabel(bln); $('payL').textContent = ln; $('payT').textContent = '/ ' + by.length + ' Santri'; $('ring').textContent = Math.round(pl) + '%';
-        $('payLt').textContent = ln + ' santri (' + pl.toFixed(1) + '%)'; $('payBt').textContent = bn + ' santri (' + (by.length ? (100 - pl).toFixed(1) : '0.0') + '%)';
-        $('pgL').style.width = pl + '%'; $('pgB').style.width = (by.length ? 100 - pl : 0) + '%'; $('sBayar').textContent = bn;
-        /* Pengumuman terbaru */
-        $('ann').innerHTML = getPengumuman().slice().sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; }).slice(0, 3).map(function (p) {
-            return '<li><div class="meta"><span>' + tglPanjang(p.tgl) + '</span>' + pgmChip(p.status) + '</div><h4>' + p.judul + '</h4><p>' + (p.isi.length > 70 ? p.isi.slice(0, 70) + '...' : p.isi) + '</p></li>';
-        }).join('') || '<li><p>Belum ada pengumuman</p></li>';
+                /* ---- Data asli dari kehadiran, pembayaran, dan pengumuman ---- */
+                var aktif = SANTRI.filter(function (s) { return s.status === 'Aktif'; }), nA = aktif.length;
+                var isA = function (nis) { return aktif.some(function (s) { return s.nis === nis; }); }, hari = todayIso(), bln = bulanIni();
+                var kh = getKehadiran().filter(function (r) { return r.tgl === hari && isA(r.nis); }), c = { Hadir: 0, Izin: 0, Sakit: 0, Alfa: 0 };
+                kh.forEach(function (r) { c[r.status]++; });
+                var tot = kh.length, pc = function (n) { return tot ? (n * 100 / tot).toFixed(1) + '%' : '0%'; }, col = { Hadir: '#176B51', Izin: '#6B6014', Sakit: '#154668', Alfa: '#6B1418' };
+                $('sTot').textContent = nA; $('sHadir').textContent = c.Hadir; $('sHadirEm').textContent = 'Hadir dari ' + tot + ' catatan sesi hari ini';
+                $('sPemb').textContent = getPembelajaran().filter(function (r) { return r.tgl.slice(0, 7) === bln; }).length;
+                $('cH').textContent = c.Hadir; $('cI').textContent = c.Izin; $('cS').textContent = c.Sakit; $('cA').textContent = c.Alfa;
+                $('pH').textContent = pc(c.Hadir); $('pI').textContent = pc(c.Izin); $('pS').textContent = pc(c.Sakit); $('pA').textContent = pc(c.Alfa);
+                $('bar').innerHTML = STATUS_KH.map(function (s) { return '<i style="width:' + (tot ? c[s] * 100 / tot : 0) + '%;background:' + col[s] + '"></i>'; }).join('');
+                $('lg').innerHTML = STATUS_KH.map(function (s) { return '<span><i class="dot" style="background:' + col[s] + '"></i>' + s + ' (' + c[s] + ')</span>'; }).join('');
+                $('lt').textContent = 'Total ' + tot + ' catatan sesi';
+                /* Halaqah hari ini */
+                $('hqDate').textContent = tglPanjang(hari) + ' \u2022 ' + nA + ' santri aktif';
+                $('hq').innerHTML = KEGIATAN.map(function (k) {
+                    var rs = kh.filter(function (r) { return r.keg === k.id; }), n = rs.length, hd = rs.filter(function (r) { return r.status === 'Hadir'; }).length;
+                    var mulai = new Date().getHours() >= SESI_MULAI[k.id], chip = n === 0 ? (mulai ? '<span class="chip st wait">Belum dicatat</span>' : '<span class="chip wk">Belum berlangsung</span>') : n < nA ? '<span class="chip st wait">Sebagian</span>' : '<span class="chip st">Lengkap</span>';
+                    return '<a class="hq-tile ' + k.id + '" href="kehadiran-input.html"><div class="top"><span class="ic">' + icon({ pagi: 'sunrise', siang: 'sun', malam: 'moon' }[k.id]) + '</span>' + chip + '</div><b>' + k.nama + '</b><small>' + n + ' / ' + nA + ' santri tercatat</small><div class="mini"><i style="width:' + (nA ? n * 100 / nA : 0) + '%"></i></div><small>Hadir ' + hd + ' \u2022 Tidak hadir ' + (n - hd) + '</small></a>';
+                }).join('');
+                /* Pembayaran bulan berjalan */
+                var by = getPembayaran().filter(function (r) { return r.bulan === bln && isA(r.nis); }), ln = by.filter(function (r) { return r.status === 'Lunas'; }).length, bn = by.length - ln, pl = by.length ? ln * 100 / by.length : 0;
+                $('payPer').textContent = 'Periode: ' + bulanLabel(bln); $('payL').textContent = ln; $('payT').textContent = '/ ' + by.length + ' Santri'; $('ring').textContent = Math.round(pl) + '%';
+                $('payLt').textContent = ln + ' santri (' + pl.toFixed(1) + '%)'; $('payBt').textContent = bn + ' santri (' + (by.length ? (100 - pl).toFixed(1) : '0.0') + '%)';
+                $('pgL').style.width = pl + '%'; $('pgB').style.width = (by.length ? 100 - pl : 0) + '%'; $('sBayar').textContent = bn;
+                /* Pengumuman terbaru */
+                $('ann').innerHTML = getPengumuman().slice().sort(function (a, b) { return a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : b.id - a.id; }).slice(0, 3).map(function (p) {
+                    return '<li><div class="meta"><span>' + tglPanjang(p.tgl) + '</span>' + pgmChip(p.status) + '</div><h4>' + esc(p.judul) + '</h4><p>' + esc(p.isi.length > 70 ? p.isi.slice(0, 70) + '...' : p.isi) + '</p></li>';
+                }).join('') || '<li><p>Belum ada pengumuman</p></li>';
+            }).catch(Bayar.galat);
+        });
     </script>
 </body>
 
