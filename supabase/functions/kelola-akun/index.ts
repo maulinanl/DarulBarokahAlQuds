@@ -20,6 +20,7 @@ Deno.serve(async (req: Request) => {
   try {
     const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
     // deno-lint-ignore no-explicit-any
+    const cekEmail = (e: string) => { if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) throw new Error("Format email tidak valid."); return e; };
     const q = async (p: any) => { const r = await p; if (r.error) throw new Error(r.error.code === "23505" ? "Data sudah terdaftar (NIY, email, atau santri sudah punya akun)." : r.error.message); return r.data; };
 
     // 1. Pemanggil harus admin aktif
@@ -43,7 +44,7 @@ Deno.serve(async (req: Request) => {
 
     if (b.aksi === "ubah_email") { // email login asatidz
       const a = await q(db.from("asatidz").select("akun_id").eq("id", b.asatidz_id).single());
-      const email = String(b.email).trim().toLowerCase();
+      const email = cekEmail(String(b.email).trim().toLowerCase());
       await q(db.auth.admin.updateUserById(a.akun_id, { email, email_confirm: true }));
       await q(db.from("asatidz").update({ email }).eq("id", b.asatidz_id));
       return jawab({ ok: true });
@@ -56,7 +57,7 @@ Deno.serve(async (req: Request) => {
     if (wali) {
       const s = await q(db.from("santri").select("nis").eq("id", b.santri_id).single());
       email = `${s.nis}@wali.darulbarokah.id`; // email internal; wali login memakai NIS
-    } else email = String(b.email).trim().toLowerCase();
+    } else email = cekEmail(String(b.email).trim().toLowerCase());
 
     // 2. Buat akun login, lalu data profilnya. Bila gagal di tengah, akun login dihapus lagi.
     const sandi = sandiAcak();
