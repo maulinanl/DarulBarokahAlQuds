@@ -37,7 +37,7 @@
             </div>
             <div class="stat wide">
                 <div><small>SANTRI TIDAK AKTIF</small>
-                    <div class="num"><strong id="dsN">0</strong><em>Tidak aktif / mutasi</em></div>
+                    <div class="num"><strong id="dsN">0</strong><em>Mutasi / lulus / nonaktif</em></div>
                 </div>
                 <div class="ico" data-i="userx"></div>
             </div>
@@ -49,6 +49,7 @@
                     <p>Informasi santri yang tercatat dalam sistem monitoring pondok.</p>
                 </div>
                 <div class="head-actions">
+                    <button class="btn sm2" type="button" id="lulus">Luluskan</button>
                     <button class="btn sm2" onclick="window.print()"><span data-i="print"></span> Cetak</button>
                     <a class="btn sm2" href="data-santri-tambah.html"><span data-i="plus"></span> Tambah Santri</a>
                 </div>
@@ -61,6 +62,7 @@
                         <option>Aktif</option>
                         <option>Tidak Aktif</option>
                         <option>Mutasi</option>
+                        <option>Lulus</option>
                     </select></label>
                 <button class="pill" id="reset" type="button"><span data-i="reset"></span>Reset Filter</button>
                 <span class="pill" id="count"></span>
@@ -83,6 +85,9 @@
             <div class="tfoot"><span id="info"></span>
                 <div class="pages" id="pages"></div>
             </div>
+        </div>
+        <div class="modal" id="mdl" role="dialog" aria-modal="true">
+            <div class="dlg" id="dlg"></div>
         </div>
     </main>
     <script src="dashboard.js"></script>
@@ -122,9 +127,54 @@
             document.getElementById('q').oninput = function () { page = 1; draw(); };
             document.getElementById('st').onchange = function () { page = 1; draw(); };
             document.getElementById('reset').onclick = function () { document.getElementById('q').value = ''; document.getElementById('st').value = ''; page = 1; draw(); };
+            /* Luluskan beberapa santri sekaligus. Akun wali dan kamar diurus otomatis oleh database. */
+            var $ = function (i) { return document.getElementById(i); };
+            function muat() { return DB.q(sb.from('santri').select(SD.PILIH).order('nis')).then(function (d) { LIST = d; ringkasan(); draw(); }); }
+            function tutup() { $('mdl').classList.remove('open'); }
+            async function luluskanDlg() {
+                try {
+                    var tg = await DB.q(sb.from('tagihan').select('santri_id').is('tanggal_bayar', null)), utang = {};
+                    tg.forEach(function (t) { utang[t.santri_id] = 1; });
+                    var aktif = LIST.filter(function (x) { return x.ref_status_santri.kode === 'aktif'; });
+                    var kelas = aktif.map(function (x) { return x.ref_kelas.kode; }).filter(function (k, i, a) { return a.indexOf(k) === i; }).sort(function (a, b) { return a - b; });
+                    $('dlg').innerHTML = '<h3>Luluskan Santri</h3><p class="sub">Santri yang dipilih berstatus Lulus, kamarnya dikosongkan, dan akun walinya dinonaktifkan.</p>' +
+                        '<label class="label" for="lk">Kelas</label><select id="lk" class="input plain">' + kelas.map(function (k) { return '<option value="' + k + '">Kelas ' + k + '</option>'; }).join('') + '</select>' +
+                        '<label style="display:flex;gap:8px;margin:12px 0 6px;font-weight:700"><input type="checkbox" id="lsemua"> Pilih semua</label>' +
+                        '<div id="ldaftar" style="max-height:260px;overflow:auto;text-align:left"></div><div id="lerr"></div>' +
+                        '<div class="form-actions"><button class="btn outline" type="button" id="lbatal">Batal</button><button class="btn" type="button" id="lok">Luluskan</button></div>';
+                    if (kelas.length) $('lk').value = kelas[kelas.length - 1];
+                    var pilih = function () { return [].slice.call($('ldaftar').querySelectorAll('input:checked')).map(function (c) { return c.value; }); };
+                    var isi = function () {
+                        $('lsemua').checked = false; $('lerr').innerHTML = '';
+                        $('ldaftar').innerHTML = aktif.filter(function (x) { return x.ref_kelas.kode === $('lk').value; }).map(function (x) {
+                            return '<label style="display:flex;gap:8px;padding:6px 0"><input type="checkbox" value="' + x.id + '"><span>' + esc(x.nama) + ' <small>' + x.nis + (utang[x.id] ? ' • <b>belum lunas</b>' : '') + '</small></span></label>';
+                        }).join('') || '<p class="sub">Tidak ada santri aktif.</p>';
+                    };
+                    isi(); $('lk').onchange = isi; $('lbatal').onclick = tutup;
+                    $('lsemua').onchange = function () { var c = this.checked;[].forEach.call($('ldaftar').querySelectorAll('input'), function (i) { i.checked = c; }); };
+                    $('lok').onclick = async function () {
+                        var ids = pilih(), btn = this;
+                        if (!ids.length) { $('lerr').innerHTML = '<p class="err">Pilih minimal satu santri.</p>'; return; }
+                        if (!confirm('Luluskan ' + ids.length + ' santri?')) return;
+                        btn.disabled = true;
+                        try {
+                            var st = await DB.q(sb.from('ref_status_santri').select('id').eq('kode', 'lulus').single());
+                            await DB.q(sb.from('santri').update({ status_santri_id: st.id }).in('id', ids));
+                            var nunggak = aktif.filter(function (x) { return ids.indexOf(String(x.id)) > -1 && utang[x.id]; });
+                            await muat(); toast(ids.length + ' santri diluluskan');
+                            if (!nunggak.length) return tutup();
+                            $('dlg').innerHTML = '<h3>Masih Ada Tagihan</h3><p class="sub">Cetak tagihan berikut lalu kirim ke walinya.</p><div style="max-height:260px;overflow:auto;text-align:left">' +
+                                nunggak.map(function (x) { return '<p><a class="btn sm2 outline" target="_blank" rel="noopener" href="pembayaran-cetak.html?jenis=tagihan&nis=' + x.nis + '">Cetak</a> ' + esc(x.nama) + '</p>'; }).join('') +
+                                '</div><div class="form-actions"><button class="btn" type="button" id="lbatal">Tutup</button></div>';
+                            $('lbatal').onclick = tutup;
+                        } catch (er) { btn.disabled = false; $('lerr').innerHTML = '<p class="err">' + esc(er.message) + '</p>'; }
+                    };
+                    $('mdl').classList.add('open');
+                } catch (er) { SD.galat('Gagal memuat data: ' + er.message); }
+            }
+            $('lulus').onclick = luluskanDlg;
             fillIcons();
-            DB.siap().then(function () { return DB.q(sb.from('santri').select(SD.PILIH).order('nis')); })
-                .then(function (d) { LIST = d; ringkasan(); draw(); })
+            DB.siap().then(muat)
                 .catch(function (er) { SD.galat('Gagal memuat data: ' + er.message); });
         })();
     </script>

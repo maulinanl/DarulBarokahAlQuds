@@ -36,7 +36,7 @@
         var JK = {}, STS = {}, KAMARS = d[4], HQ = d[5], SEMUA = d[6];
         d[0].forEach(function (r) { JK[r.kode] = r.id; }); d[1].forEach(function (r) { STS[r.kode] = r.id; });
         if (edit) s = await SD.ambil();
-        $('status').innerHTML = '<option value="aktif">Aktif (Terdaftar &amp; Mengikuti Kegiatan Pondok)</option><option value="tidak_aktif">Tidak Aktif</option><option value="mutasi">Mutasi</option>';
+        $('status').innerHTML = '<option value="aktif">Aktif</option><option value="tidak_aktif">Tidak Aktif</option><option value="mutasi">Mutasi</option><option value="lulus">Lulus</option>';
         $('kelas').innerHTML = '<option value="">Pilih kelas</option>' + d[2].map(function (r) { return '<option value="' + r.id + '">Kelas ' + r.kode + '</option>'; }).join('');
         $('hub').innerHTML = '<option value="">Pilih hubungan</option>' + d[3].map(function (r) { return '<option value="' + r.id + '">' + DB.esc(r.nama) + '</option>'; }).join('');
         function aktif(r) { return r.ref_status_santri.kode === 'aktif' && (!s || r.id !== s.id); }
@@ -62,6 +62,7 @@
             $('upd').textContent = 'Terakhir diperbarui: ' + DB.tgl(s.diubah_pada);
             $('halaqah').addEventListener('change', function () { $('alasanBox').style.display = this.value && +this.value !== s.halaqah_id ? '' : 'none'; });
         } else isiKamar();
+        $('lahir').max = new Date().toLocaleDateString('en-CA');
         tombol.disabled = false;
 
         function val() {
@@ -70,6 +71,7 @@
             function bad(id, m) { var el = $(id); el.classList.add('bad'); var p = document.createElement('p'); p.className = 'err'; p.textContent = m; (el.closest('.field') || el).after(p); ok = false; }
             if (!/^\d{7}$/.test($('nis').value.trim())) bad('nis', 'NIS harus 7 digit: tahun (4 digit) + nomor urut (3 digit).');
             [['nama', 'Nama lengkap wajib diisi.'], ['jk', 'Pilih jenis kelamin.'], ['tempat', 'Tempat lahir wajib diisi.'], ['lahir', 'Tanggal lahir wajib diisi.'], ['alamat', 'Alamat domisili wajib diisi.'], ['kelas', 'Pilih kelas.'], ['halaqah', 'Pilih halaqah.'], ['wali', 'Nama orang tua / wali wajib diisi.'], ['hub', 'Pilih hubungan keluarga.']].forEach(function (x) { if (!$(x[0]).value.trim()) bad(x[0], x[1]); });
+            if ($('lahir').value && $('lahir').value >= $('lahir').max) bad('lahir', 'Tanggal lahir harus sebelum hari ini.');
             if ($('status').value === 'aktif' && !$('kamar').value) bad('kamar', 'Pilih kamar.');
             if (!/^08[\d-]{8,13}$/.test($('wa').value.trim())) bad('wa', 'Nomor WhatsApp wajib diisi (awali dengan 08).');
             return ok;

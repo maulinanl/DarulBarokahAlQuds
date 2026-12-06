@@ -1700,7 +1700,7 @@ button.pill:hover {
 }
 
 .grid.detail {
-    grid-template-columns: 1.75fr 1fr;
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
     align-items: start;
     margin-top: 16px;
 }
@@ -4305,5 +4305,91 @@ button.edit-btn {
     from {
         opacity: 0;
         transform: translateY(10px) scale(.98);
+    }
+}
+
+/* Teks panjang tanpa spasi (mis. email) tidak boleh melebarkan halaman di HP */
+.card,
+.stat,
+.stats>*,
+.stats3>*,
+ul.ann>li,
+.ann li>*,
+.profile .who,
+.profile .who>*,
+.page-head>*,
+.rs-nm,
+.dd-note>span,
+.callout,
+.banner,
+.welcome,
+.hero {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.card table,
+.tbl {
+    overflow-wrap: normal;
+}
+
+.toolbar2 .pill {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.toolbar2 .pill select {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.page-head>.btn {
+    white-space: normal;
+}
+
+.grid.detail>* {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.card.profile {
+    flex-wrap: wrap;
+}
+
+.profile .who {
+    flex-basis: 160px;
+}
+
+@media (max-width: 1200px) {
+    .grid.detail {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.card.profile .who {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.card.profile .who * {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+    .card-head {
+        flex-wrap: wrap;
+        row-gap: 12px;
+    }
+
+    .card-head>div:first-child {
+        flex: 1 1 220px;
+        min-width: 0;
+    }
+
+    .card-head .head-actions {
+        flex-wrap: wrap;
     }
 }

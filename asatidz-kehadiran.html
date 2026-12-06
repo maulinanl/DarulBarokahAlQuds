@@ -84,8 +84,8 @@
                 var t = $('tgl').value, ex = {}; bad = {};
                 getKehadiran().forEach(function (r) { if (r.tgl === t) ex[r.nis + '|' + r.keg] = r; });
                 st = {}; SA.forEach(function (s) {
-                    var o = { ses: {}, has: {}, ket: '' };
-                    SESI.forEach(function (k) { var r = ex[s.nis + '|' + k]; o.has[k] = !!r; o.ses[k] = r ? r.status : (started(k) ? 'Hadir' : ''); if (r && r.status !== 'Hadir' && r.ket && !o.ket) o.ket = r.ket; });
+                    var o = { ses: {}, has: {}, lock: {}, ket: '' };
+                    SESI.forEach(function (k) { var r = ex[s.nis + '|' + k]; o.has[k] = !!r; o.lock[k] = !!r && r.niy !== ME.niy; /* dicatat asatidz lain: hanya dibaca */ o.ses[k] = r ? r.status : (started(k) ? 'Hadir' : ''); if (r && r.status !== 'Hadir' && r.ket && !o.ket) o.ket = r.ket; });
                     st[s.nis] = o;
                 });
                 render();
@@ -95,13 +95,14 @@
                 $('live').innerHTML = STATUS_KH.map(function (s) { return khChip(s).replace('</span>', ' ' + c[s] + '</span>'); }).join(' ');
                 $('info').innerHTML = SA.length + ' santri \u00d7 3 sesi';
             }
-            function needKet(v) { return SESI.some(function (k) { return v.ses[k] && v.ses[k] !== 'Hadir'; }); }
+            function needKet(v) { return SESI.some(function (k) { return !v.lock[k] && v.ses[k] && v.ses[k] !== 'Hadir'; }); }
+            function perluKet(v) { return SESI.some(function (k) { return !v.lock[k] && (v.ses[k] === 'Izin' || v.ses[k] === 'Sakit'); }); }
             function render() {
                 var q = $('q').value.toLowerCase(), h = '';
                 SA.filter(function (s) { return !q || (s.nama + ' ' + s.nis).toLowerCase().indexOf(q) > -1; }).forEach(function (s) {
-                    var v = st[s.nis], nk = needKet(v), req = SESI.some(function (k) { return v.ses[k] === 'Izin' || v.ses[k] === 'Sakit'; });
+                    var v = st[s.nis], nk = needKet(v), req = perluKet(v);
                     h += '<tr data-nis="' + s.nis + '"><td class="name l">' + esc(s.nama) + '<small>' + s.nis + ' \u2022 ' + esc(s.kamar) + '</small></td>';
-                    SESI.forEach(function (k) { var m = khBox(v.ses[k]), lbl = (v.ses[k] || 'Belum dicatat') + ', ' + kegNama(k) + ', ' + s.nama; h += '<td><button type="button" class="kh-box ' + m[0] + '" data-k="' + k + '" aria-label="' + esc(lbl) + '" title="' + esc(lbl) + '">' + m[1] + '</button></td>'; });
+                    SESI.forEach(function (k) { var m = khBox(v.ses[k]), lbl = (v.ses[k] || 'Belum dicatat') + ', ' + kegNama(k) + ', ' + s.nama; if (v.lock[k]) lbl += ' (dicatat asatidz lain, terkunci)'; h += '<td><button type="button"' + (v.lock[k] ? ' disabled style="opacity:.45;cursor:not-allowed"' : '') + ' class="kh-box ' + m[0] + '" data-k="' + k + '" aria-label="' + esc(lbl) + '" title="' + esc(lbl) + '">' + m[1] + '</button></td>'; });
                     h += '<td><select class="input small plain kh-all" data-f="all" aria-label="Atur semua sesi ' + esc(s.nama) + '"><option value="">Pilih...</option>' + ORD.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></td>' +
                         '<td><input class="input small plain' + (bad[s.nis] ? ' bad' : '') + '" data-f="ket" value="' + esc(v.ket) + '" placeholder="' + (req ? 'Wajib diisi' : 'Opsional') + '" ' + (nk ? '' : 'disabled') + '></td></tr>';
                 });
@@ -114,20 +115,20 @@
             };
             $('rows').onchange = function (e) {
                 var tr = e.target.closest('tr'), n = tr && tr.dataset.nis; if (!n || e.target.dataset.f !== 'all' || !e.target.value) return;
-                SESI.forEach(function (k) { st[n].ses[k] = e.target.value; }); if (!needKet(st[n])) st[n].ket = ''; delete bad[n]; render();
+                SESI.forEach(function (k) { if (!st[n].lock[k]) st[n].ses[k] = e.target.value; }); if (!needKet(st[n])) st[n].ket = ''; delete bad[n]; render();
             };
             $('rows').oninput = function (e) { var tr = e.target.closest('tr'), n = tr && tr.dataset.nis; if (n && e.target.dataset.f === 'ket') { st[n].ket = e.target.value; if (e.target.value.trim()) { delete bad[n]; e.target.classList.remove('bad'); } } };
-            $('all').onclick = function () { SA.forEach(function (s) { SESI.forEach(function (k) { if (started(k) || st[s.nis].has[k]) st[s.nis].ses[k] = 'Hadir'; }); st[s.nis].ket = ''; }); bad = {}; render(); };
+            $('all').onclick = function () { SA.forEach(function (s) { SESI.forEach(function (k) { if (!st[s.nis].lock[k] && (started(k) || st[s.nis].has[k])) st[s.nis].ses[k] = 'Hadir'; }); st[s.nis].ket = ''; }); bad = {}; render(); };
             $('q').oninput = render; $('tgl').onchange = init;
             function simpan() {
                 $('msg').innerHTML = ''; bad = {};
                 if (!$('tgl').value) { $('msg').innerHTML = '<div class="callout fail">Tanggal wajib diisi.</div>'; return; }
                 if ($('tgl').value > todayIso()) { $('msg').innerHTML = '<div class="callout fail">Tanggal tidak boleh di masa depan.</div>'; return; }
                 if ($('tgl').value < addDays(todayIso(), -BATAS_HARI)) { $('msg').innerHTML = '<div class="callout fail">Kehadiran lebih dari ' + BATAS_HARI + ' hari yang lalu hanya dapat diubah oleh administrator.</div>'; return; }
-                SA.forEach(function (s) { var v = st[s.nis]; if (SESI.some(function (k) { return v.ses[k] === 'Izin' || v.ses[k] === 'Sakit'; }) && !v.ket.trim()) bad[s.nis] = 1; });
+                SA.forEach(function (s) { var v = st[s.nis]; if (perluKet(v) && !v.ket.trim()) bad[s.nis] = 1; });
                 if (Object.keys(bad).length) { $('q').value = ''; render(); $('msg').innerHTML = '<div class="callout fail">Keterangan wajib diisi untuk ' + Object.keys(bad).length + ' santri berstatus izin/sakit.</div>'; return; }
                 var t = $('tgl').value, recs = [];
-                SA.forEach(function (s) { var v = st[s.nis]; SESI.forEach(function (k) { if (v.ses[k]) recs.push({ id: t + '|' + k + '|' + s.nis, tgl: t, keg: k, nis: s.nis, status: v.ses[k], niy: ME.niy, ket: v.ses[k] === 'Hadir' ? '' : v.ket.trim() }); }); });
+                SA.forEach(function (s) { var v = st[s.nis]; SESI.forEach(function (k) { if (v.ses[k] && !v.lock[k]) recs.push({ id: t + '|' + k + '|' + s.nis, tgl: t, keg: k, nis: s.nis, status: v.ses[k], niy: ME.niy, ket: v.ses[k] === 'Hadir' ? '' : v.ket.trim() }); }); });
                 if (!recs.length) { $('msg').innerHTML = '<div class="callout fail">Belum ada status sesi yang diisi.</div>'; return; }
                 upsertKehadiran(recs).then(function () { toast('Kehadiran tersimpan (' + recs.length + ' catatan sesi)'); init(); });
             }
