@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Hari Libur | Darul Barokah Al - Quds</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body data-page="libur" data-crumb="Administrasi / Hari Libur">
+    <main id="app" class="content">
+        <div class="page-head">
+            <div>
+                <h2>Hari Libur</h2>
+                <p>Selama libur, asatidz tidak bisa mencatat kehadiran dan setoran. Wali melihat keterangan libur. SPP
+                    tetap ditagih penuh.</p>
+            </div>
+            <button class="btn" type="button" id="tambah"><span data-i="plus"></span> Tambah Libur</button>
+        </div>
+        <div id="galat"></div>
+        <div class="card flush">
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nama Libur</th>
+                            <th>Mulai</th>
+                            <th>Selesai</th>
+                            <th>Lama</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="modal" id="mdl" role="dialog" aria-modal="true" aria-labelledby="jdl">
+            <div class="dlg" id="dlg"></div>
+        </div>
+    </main>
+    <script src="dashboard.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
+    <script>
+        (function () {
+            var $ = function (i) { return document.getElementById(i); }, esc = DB.esc, LIST = [];
+            var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            function iso0() { var d = new Date(Date.now() + 7 * 3600e3); return d.toISOString().slice(0, 10); }
+            function tgl(i) { return +i.slice(8) + ' ' + BLN[+i.slice(5, 7) - 1] + ' ' + i.slice(0, 4); }
+            function hari(a, b) { return Math.round((new Date(b) - new Date(a)) / 864e5) + 1; }
+            function galat(m) { $('galat').innerHTML = m ? '<div class="callout fail" style="margin-bottom:16px">' + esc(m) + '</div>' : ''; }
+            function tutup() { $('mdl').classList.remove('open'); }
+            function status(h) { var t = iso0(); return h.selesai < t ? '<span class="chip">Selesai</span>' : h.mulai <= t ? '<span class="chip st on">Sedang libur</span>' : '<span class="chip st off">Akan datang</span>'; }
+            function gambar() {
+                $('rows').innerHTML = LIST.map(function (h) {
+                    return '<tr><td class="name">' + esc(h.nama) + '</td><td>' + tgl(h.mulai) + '</td><td>' + tgl(h.selesai) + '</td><td>' + hari(h.mulai, h.selesai) + ' hari</td><td>' + status(h) + '</td>' +
+                        '<td><div class="row-acts"><button class="edit-btn" type="button" data-e="' + h.id + '" aria-label="Ubah ' + esc(h.nama) + '"><span data-i="edit"></span></button> <button class="del-btn" type="button" data-d="' + h.id + '" aria-label="Hapus ' + esc(h.nama) + '"><span data-i="close"></span></button></div></td></tr>';
+                }).join('') || '<tr><td colspan="6" class="empty">Belum ada hari libur. Klik Tambah Libur.</td></tr>';
+                fillIcons();
+            }
+            async function muat() { LIST = await DB.q(sb.from('hari_libur').select('id,nama,mulai,selesai').order('mulai', { ascending: false })); gambar(); }
+            function form(h) {
+                $('dlg').innerHTML = '<h3 id="jdl">' + (h ? 'Ubah Libur' : 'Tambah Libur') + '</h3>' +
+                    '<label class="label" for="fn">Nama libur</label><input class="input" id="fn" maxlength="100" placeholder="Contoh: Libur Semester Ganjil" />' +
+                    '<label class="label" for="fm" style="margin-top:10px">Mulai</label><input class="input" id="fm" type="date" />' +
+                    '<label class="label" for="fs" style="margin-top:10px">Selesai (hari terakhir libur)</label><input class="input" id="fs" type="date" />' +
+                    '<div id="fe"></div><div class="form-actions"><button class="btn outline" type="button" id="fx">Batal</button><button class="btn" type="button" id="fo">Simpan</button></div>';
+                if (h) { $('fn').value = h.nama; $('fm').value = h.mulai; $('fs').value = h.selesai; }
+                $('fx').onclick = tutup;
+                $('fo').onclick = async function () {
+                    var n = $('fn').value.trim(), a = $('fm').value, b = $('fs').value, btn = this, m = '';
+                    if (!n) m = 'Nama libur wajib diisi.'; else if (!a || !b) m = 'Tanggal mulai dan selesai wajib diisi.'; else if (b < a) m = 'Tanggal selesai tidak boleh sebelum tanggal mulai.'; else if (hari(a, b) > 120) m = 'Libur maksimal 120 hari.';
+                    if (m) { $('fe').innerHTML = '<p class="err">' + esc(m) + '</p>'; return; }
+                    btn.disabled = true;
+                    try {
+                        await DB.q(h ? sb.from('hari_libur').update({ nama: n, mulai: a, selesai: b }).eq('id', h.id) : sb.from('hari_libur').insert({ nama: n, mulai: a, selesai: b }));
+                        await muat(); tutup(); toast('Hari libur tersimpan');
+                    } catch (er) { btn.disabled = false; $('fe').innerHTML = '<p class="err">' + esc(er.message) + '</p>'; }
+                };
+                $('mdl').classList.add('open'); $('fn').focus();
+            }
+            $('tambah').onclick = function () { form(null); };
+            $('rows').onclick = async function (e) {
+                var b = e.target.closest('button'); if (!b) return;
+                if (b.dataset.e) form(LIST.filter(function (h) { return String(h.id) === b.dataset.e; })[0]);
+                if (b.dataset.d) {
+                    var h = LIST.filter(function (x) { return String(x.id) === b.dataset.d; })[0];
+                    if (!confirm('Hapus libur "' + h.nama + '"? Pencatatan pada tanggal itu akan dibuka kembali untuk asatidz.')) return;
+                    try { await DB.q(sb.from('hari_libur').delete().eq('id', h.id)); await muat(); toast('Hari libur dihapus'); } catch (er) { galat(er.message); }
+                }
+            };
+            fillIcons();
+            DB.siap().then(muat).catch(function (er) { galat('Gagal memuat hari libur: ' + er.message); });
+        })();
+    </script>
+</body>
+
+</html>

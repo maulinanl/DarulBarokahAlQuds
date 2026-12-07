@@ -50,6 +50,7 @@
                     <p>Informasi santri yang tercatat dalam sistem monitoring pondok.</p>
                 </div>
                 <div class="head-actions">
+                    <button class="btn sm2" type="button" id="naik">Naik Kelas</button>
                     <button class="btn sm2" type="button" id="lulus">Luluskan</button>
                     <button class="btn sm2" onclick="window.print()"><span data-i="print"></span> Cetak</button>
                     <a class="btn sm2" href="data-santri-tambah.html"><span data-i="plus"></span> Tambah Santri</a>
@@ -174,6 +175,37 @@
                 } catch (er) { SD.galat('Gagal memuat data: ' + er.message); }
             }
             $('lulus').onclick = luluskanDlg;
+            /* Naik kelas massal: kelas 7-11 naik satu tingkat. Kelas 12 memakai tombol Luluskan. */
+            async function naikDlg() {
+                var aktif = LIST.filter(function (x) { return x.ref_status_santri.kode === 'aktif' && +x.ref_kelas.kode < 12; });
+                var kelas = aktif.map(function (x) { return x.ref_kelas.kode; }).filter(function (k, i, a) { return a.indexOf(k) === i; }).sort(function (a, b) { return a - b; });
+                if (!kelas.length) { toast('Tidak ada santri aktif kelas 7-11.'); return; }
+                $('dlg').innerHTML = '<h3>Naik Kelas</h3><p class="sub">Pilih kelas asal, centang santri yang naik. Yang tidak naik cukup tidak dicentang.</p>' +
+                    '<label class="label" for="nk">Kelas asal</label><select id="nk" class="input plain">' + kelas.map(function (k) { return '<option value="' + k + '">Kelas ' + k + '</option>'; }).join('') + '</select>' +
+                    '<label style="display:flex;gap:8px;margin:12px 0 6px;font-weight:700"><input type="checkbox" id="nsemua"> Pilih semua</label>' +
+                    '<div id="ndaftar" style="max-height:260px;overflow:auto;text-align:left"></div><div id="nerr"></div>' +
+                    '<div class="form-actions"><button class="btn outline" type="button" id="nbatal">Batal</button><button class="btn" type="button" id="nok">Naikkan</button></div>';
+                var pilih = function () { return [].slice.call($('ndaftar').querySelectorAll('input:checked')).map(function (c) { return c.value; }); };
+                var isi = function () {
+                    $('nsemua').checked = false; $('nerr').innerHTML = '';
+                    $('ndaftar').innerHTML = aktif.filter(function (x) { return x.ref_kelas.kode === $('nk').value; }).map(function (x) {
+                        return '<label style="display:flex;gap:8px;padding:6px 0"><input type="checkbox" value="' + x.id + '"><span>' + esc(x.nama) + ' <small>' + x.nis + '</small></span></label>';
+                    }).join('');
+                    $('nok').textContent = 'Naikkan ke Kelas ' + (+$('nk').value + 1);
+                };
+                isi(); $('nk').onchange = isi; $('nbatal').onclick = tutup;
+                $('nsemua').onchange = function () { var c = this.checked;[].forEach.call($('ndaftar').querySelectorAll('input'), function (i) { i.checked = c; }); };
+                $('nok').onclick = async function () {
+                    var ids = pilih(), btn = this;
+                    if (!ids.length) { $('nerr').innerHTML = '<p class="err">Pilih minimal satu santri.</p>'; return; }
+                    if (!confirm('Naikkan ' + ids.length + ' santri ke kelas ' + (+$('nk').value + 1) + '?')) return;
+                    btn.disabled = true;
+                    try { await DB.q(sb.rpc('naikkan_kelas', { p_ids: ids })); await muat(); toast(ids.length + ' santri naik kelas'); tutup(); }
+                    catch (er) { btn.disabled = false; $('nerr').innerHTML = '<p class="err">' + esc(er.message) + '</p>'; }
+                };
+                $('mdl').classList.add('open');
+            }
+            $('naik').onclick = naikDlg;
             fillIcons();
             DB.siap().then(muat)
                 .catch(function (er) { SD.galat('Gagal memuat data: ' + er.message); });

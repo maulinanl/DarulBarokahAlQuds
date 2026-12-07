@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Panduan Wali | Darul Barokah Al - Quds</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body data-portal="wali" data-page="panduan" data-crumb="Bantuan / Panduan">
+    <main id="app" class="content">
+        <div class="page-head">
+            <div>
+                <h2>Panduan</h2>
+                <p>Langkah singkat memakai portal wali santri.</p>
+            </div>
+        </div>
+        <details class="card" style="margin-bottom:12px">
+            <summary style="cursor:pointer;font-weight:700;font-size:16px">Masuk pertama kali</summary>
+            <div style="margin-top:10px;line-height:1.7">
+                <ol style="padding-left:20px">
+                    <li>Masuk memakai NIS santri sebagai nama pengguna dan sandi awal yang dikirim pondok lewat
+                        WhatsApp.</li>
+                    <li>Ganti sandi saat diminta, lalu setujui kebijakan privasi.</li>
+                </ol>
+            </div>
+        </details>
+        <details class="card" style="margin-bottom:12px">
+            <summary style="cursor:pointer;font-weight:700;font-size:16px">Melihat kehadiran dan hafalan</summary>
+            <div style="margin-top:10px;line-height:1.7">
+                <ol style="padding-left:20px">
+                    <li><b>Kehadiran</b> menampilkan rekap hadir, izin, sakit, dan alfa.</li>
+                    <li><b>Hafalan Al-Qur'an</b> menampilkan setoran terbaru dan perkembangannya.</li>
+                </ol>
+            </div>
+        </details>
+        <details class="card" style="margin-bottom:12px">
+            <summary style="cursor:pointer;font-weight:700;font-size:16px">Membayar SPP</summary>
+            <div style="margin-top:10px;line-height:1.7">
+                <ol style="padding-left:20px">
+                    <li>Buka <b>Pembayaran SPP</b> untuk melihat tagihan dan riwayat.</li>
+                    <li>Transfer ke rekening pondok yang tertera di halaman itu, lalu konfirmasi ke admin.</li>
+                    <li>Status menjadi lunas setelah admin mencatat pembayaran. Bukti bayar bisa dicetak.</li>
+                </ol>
+            </div>
+        </details>
+        <details class="card" style="margin-bottom:12px">
+            <summary style="cursor:pointer;font-weight:700;font-size:16px">Mengubah nomor WhatsApp</summary>
+            <div style="margin-top:10px;line-height:1.7">
+                <ol style="padding-left:20px">
+                    <li>Buka <b>Profil Saya</b>, ubah nomor WhatsApp lalu simpan.</li>
+                    <li>Pastikan nomor aktif karena pondok mengirim informasi ke nomor ini.</li>
+                </ol>
+            </div>
+        </details>
+        <details class="card" style="margin-bottom:12px">
+            <summary style="cursor:pointer;font-weight:700;font-size:16px">Akun tidak bisa masuk</summary>
+            <div style="margin-top:10px;line-height:1.7">
+                <ol style="padding-left:20px">
+                    <li>Akun wali dinonaktifkan otomatis jika santri lulus, pindah, atau tidak aktif.</li>
+                    <li>Jika santri masih aktif tetapi akun tidak bisa masuk, hubungi admin pondok.</li>
+                </ol>
+            </div>
+        </details>
+        <p class="sub" style="margin-top:16px">Kebijakan data ada di <a href="kebijakan-privasi.html" target="_blank"
+                rel="noopener">halaman Kebijakan Privasi</a>.</p>
+    </main>
+    <script src="wali-portal.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
+    <script src="auth.js"></script>
+    <script src="portal-supabase.js"></script>
+    <script>
+        fillIcons();
+        Portal.mulai().catch(function (e) { Portal.galat(e); });
+    </script>
+</body>
+
+</html>

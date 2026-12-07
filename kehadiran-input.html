@@ -109,7 +109,7 @@
                     st[s.nis] = o;
                 });
                 var c = SA.filter(function (s) { return n[s.nis]; }).length;
-                $('dup').innerHTML = c ? '<div class="callout warn">Kehadiran pada ' + tglPanjang(t) + ' sudah tercatat untuk ' + c + ' santri. Menyimpan akan memperbarui catatan tersebut.</div>' : '';
+                var lb = liburPada(t); $('dup').innerHTML = (lb ? '<div class="callout warn">Tanggal ini hari libur: ' + esc(lb.nama) + '. Sebagai admin Anda tetap bisa mencatat, misalnya untuk koreksi.</div>' : '') + (c ? '<div class="callout warn">Kehadiran pada ' + tglPanjang(t) + ' sudah tercatat untuk ' + c + ' santri. Menyimpan akan memperbarui catatan tersebut.</div>' : '');
                 render();
             }
             function counters() {

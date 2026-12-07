@@ -83,6 +83,7 @@
             function init() {
                 var t = $('tgl').value, ex = {}; bad = {};
                 getKehadiran().forEach(function (r) { if (r.tgl === t) ex[r.nis + '|' + r.keg] = r; });
+                var lb = liburPada(t); $('msg').innerHTML = lb ? '<div class="callout warn">Tanggal ini hari libur: ' + esc(lb.nama) + '. Pencatatan ditutup.</div>' : '';
                 st = {}; SA.forEach(function (s) {
                     var o = { ses: {}, has: {}, lock: {}, ket: '' };
                     SESI.forEach(function (k) { var r = ex[s.nis + '|' + k]; o.has[k] = !!r; o.lock[k] = !!r && r.niy !== ME.niy; /* dicatat asatidz lain: hanya dibaca */ o.ses[k] = r ? r.status : (started(k) ? 'Hadir' : ''); if (r && r.status !== 'Hadir' && r.ket && !o.ket) o.ket = r.ket; });
@@ -125,6 +126,7 @@
                 if (!$('tgl').value) { $('msg').innerHTML = '<div class="callout fail">Tanggal wajib diisi.</div>'; return; }
                 if ($('tgl').value > todayIso()) { $('msg').innerHTML = '<div class="callout fail">Tanggal tidak boleh di masa depan.</div>'; return; }
                 if ($('tgl').value < addDays(todayIso(), -BATAS_HARI)) { $('msg').innerHTML = '<div class="callout fail">Kehadiran lebih dari ' + BATAS_HARI + ' hari yang lalu hanya dapat diubah oleh administrator.</div>'; return; }
+                var lb = liburPada($('tgl').value); if (lb) { $('msg').innerHTML = '<div class="callout fail">Tanggal ini hari libur: ' + esc(lb.nama) + '. Pencatatan ditutup.</div>'; return; }
                 SA.forEach(function (s) { var v = st[s.nis]; if (perluKet(v) && !v.ket.trim()) bad[s.nis] = 1; });
                 if (Object.keys(bad).length) { $('q').value = ''; render(); $('msg').innerHTML = '<div class="callout fail">Keterangan wajib diisi untuk ' + Object.keys(bad).length + ' santri berstatus izin/sakit.</div>'; return; }
                 var t = $('tgl').value, recs = [];

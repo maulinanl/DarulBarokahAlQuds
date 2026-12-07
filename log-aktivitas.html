@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Log Aktivitas | Darul Barokah Al - Quds</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body data-page="log" data-crumb="Laporan / Log Aktivitas">
+    <main id="app" class="content">
+        <div class="page-head">
+            <div>
+                <h2>Log Aktivitas</h2>
+                <p>Catatan siapa mengubah apa dan kapan. Log tidak bisa diubah atau dihapus dari web.</p>
+            </div>
+        </div>
+        <div class="card flush">
+            <div class="toolbar2">
+                <input class="input" type="search" id="q" placeholder="Cari NIS, nama, atau judul"
+                    aria-label="Cari log" />
+                <select class="input plain" id="tb" aria-label="Filter data">
+                    <option value="">Semua data</option>
+                </select>
+                <select class="input plain" id="ak" aria-label="Filter aksi">
+                    <option value="">Semua aksi</option>
+                    <option value="tambah">Tambah</option>
+                    <option value="ubah">Ubah</option>
+                    <option value="hapus">Hapus</option>
+                    <option value="massal">Massal</option>
+                </select>
+                <input class="input" type="date" id="d1" aria-label="Dari tanggal" />
+                <input class="input" type="date" id="d2" aria-label="Sampai tanggal" />
+                <button class="btn sm2 outline" type="button" id="reset">Reset</button>
+            </div>
+            <div id="galat"></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Waktu</th>
+                            <th>Pelaku</th>
+                            <th>Data</th>
+                            <th>Aksi</th>
+                            <th>Rincian</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rows"></tbody>
+                </table>
+            </div>
+            <div class="tfoot"><span id="info"></span>
+                <div class="pages" id="pages"></div>
+            </div>
+        </div>
+    </main>
+    <script src="dashboard.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
+    <script>
+        (function () {
+            var $ = function (i) { return document.getElementById(i); }, esc = DB.esc, P = 30, page = 1;
+            var TB = { santri: 'Santri', tagihan: 'Tagihan SPP', setoran: 'Setoran', kehadiran: 'Kehadiran', kamar: 'Kamar', halaqah: 'Halaqah', asatidz: 'Asatidz', admin: 'Admin', wali: 'Wali', akun: 'Akun', pengumuman: 'Pengumuman', pengaturan: 'Pengaturan', persetujuan: 'Persetujuan', hari_libur: 'Hari Libur' };
+            var KOL = { nama: 'Nama', alamat: 'Alamat', kelas_id: 'Kelas', kamar_id: 'Kamar', halaqah_id: 'Halaqah', status_santri_id: 'Status', status_akun_id: 'Status akun', wali_nama: 'Nama wali', wali_no_wa: 'WhatsApp wali', wali_hubungan_id: 'Hubungan', tanggal_bayar: 'Tanggal bayar', metode_bayar_id: 'Metode', nominal: 'Nominal', nominal_spp: 'Nominal SPP', mulai: 'Mulai', selesai: 'Selesai', catatan: 'Catatan', no_wa: 'WhatsApp', judul: 'Judul', isi: 'Isi', status: 'Status', status_setoran_id: 'Status setoran', status_kehadiran_id: 'Status kehadiran', keterangan: 'Keterangan', wajib_ganti_sandi: 'Wajib ganti sandi', tanggal_lahir: 'Tanggal lahir', tempat_lahir: 'Tempat lahir', jenis_kelamin_id: 'Jenis kelamin' };
+            var AK = { tambah: 'Tambah', ubah: 'Ubah', hapus: 'Hapus', massal: 'Massal' };
+            Object.keys(TB).forEach(function (k) { $('tb').insertAdjacentHTML('beforeend', '<option value="' + k + '">' + TB[k] + '</option>'); });
+            function galat(m) { $('galat').innerHTML = m ? '<div class="callout fail" style="margin:12px">' + esc(m) + '</div>' : ''; }
+            function wkt(t) { return new Date(t).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+            function rinci(r) {
+                if (r.aksi === 'ubah' && r.perubahan) return Object.keys(r.perubahan).map(function (k) { var v = r.perubahan[k]; return '<div><b>' + esc(KOL[k] || k.replace(/_/g, ' ')) + '</b>: ' + esc(v[0]) + ' → ' + esc(v[1]) + '</div>'; }).join('');
+                return esc(r.ringkas);
+            }
+            async function muat() {
+                galat('');
+                var q = sb.from('log_aktivitas').select('*', { count: 'exact' }).order('waktu', { ascending: false }).order('id', { ascending: false });
+                if ($('tb').value) q = q.eq('tabel', $('tb').value);
+                if ($('ak').value) q = q.eq('aksi', $('ak').value);
+                if ($('d1').value) q = q.gte('waktu', $('d1').value + 'T00:00:00+07:00');
+                if ($('d2').value) q = q.lte('waktu', $('d2').value + 'T23:59:59+07:00');
+                var kata = $('q').value.trim().replace(/[%,()*\\_]/g, ' ').slice(0, 60);
+                if (kata) q = q.or('label.ilike.%' + kata + '%,ringkas.ilike.%' + kata + '%,pelaku.ilike.%' + kata + '%');
+                var from = (page - 1) * P, r = await q.range(from, from + P - 1);
+                if (r.error) throw new Error(r.error.message);
+                var total = r.count || 0, pages = Math.max(1, Math.ceil(total / P));
+                if (page > pages) { page = pages; return muat(); }
+                $('rows').innerHTML = r.data.map(function (x) {
+                    return '<tr><td>' + wkt(x.waktu) + '</td><td class="name">' + esc(x.pelaku) + '<small>' + esc(x.peran) + '</small></td><td class="name">' + esc(TB[x.tabel] || x.tabel) + '<small>' + esc(x.label || '') + '</small></td><td>' + esc(AK[x.aksi] || x.aksi) + '</td><td>' + rinci(x) + '</td></tr>';
+                }).join('') || '<tr><td colspan="5" class="empty">Belum ada catatan untuk filter ini.</td></tr>';
+                $('info').innerHTML = total ? 'Menampilkan <b>' + (from + 1) + '–' + (from + r.data.length) + '</b> dari <b>' + total + '</b> catatan' : 'Tidak ada data';
+                var b = '<button ' + (page === 1 ? 'disabled' : '') + ' data-p="' + (page - 1) + '">&lsaquo; Sebelumnya</button><button class="on" disabled>' + page + ' / ' + pages + '</button><button ' + (page === pages ? 'disabled' : '') + ' data-p="' + (page + 1) + '">Selanjutnya &rsaquo;</button>';
+                $('pages').innerHTML = b;
+            }
+            function ulang() { page = 1; muat().catch(function (e) { galat('Gagal memuat log: ' + e.message); }); }
+            var tmr; $('q').oninput = function () { clearTimeout(tmr); tmr = setTimeout(ulang, 350); };
+            ['tb', 'ak', 'd1', 'd2'].forEach(function (i) { $(i).onchange = ulang; });
+            $('reset').onclick = function () { ['q', 'tb', 'ak', 'd1', 'd2'].forEach(function (i) { $(i).value = ''; }); ulang(); };
+            $('pages').onclick = function (e) { var b = e.target.closest('button'); if (b && !b.disabled && b.dataset.p) { page = +b.dataset.p; muat().catch(function (er) { galat(er.message); }); } };
+            DB.siap().then(muat).catch(function (e) { galat('Gagal memuat log: ' + e.message); });
+        })();
+    </script>
+</body>
+
+</html>

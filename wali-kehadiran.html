@@ -84,6 +84,8 @@
         M.mulai('wali', function () {
             var P = 10, page = 1, all = myKh(), SESI = KEGIATAN.map(function (k) { return k.id; });
             $('sub').textContent = 'Riwayat kehadiran ' + S.nama + ' pada halaqah Pagi, Siang, dan Malam.';
+            var lbs = LIBUR.filter(function (h) { return h.selesai >= todayIso() || h.mulai.slice(0, 7) === todayIso().slice(0, 7); }).slice(0, 3);
+            if (lbs.length) document.querySelector('.page-head').insertAdjacentHTML('afterend', '<div class="callout warn" style="margin-bottom:16px">' + lbs.map(function (h) { return '<b>Libur:</b> ' + esc(h.nama) + ', ' + tglPendek(h.mulai) + (h.selesai !== h.mulai ? ' \u2013 ' + tglPendek(h.selesai) : ''); }).join('<br>') + '. Tidak ada kegiatan halaqah dan kehadiran tidak dicatat pada tanggal tersebut.</div>');
             var months = []; all.forEach(function (r) { var m = r.tgl.slice(0, 7); if (months.indexOf(m) < 0) months.push(m); }); months.sort().reverse();
             if (months.indexOf(todayIso().slice(0, 7)) < 0) months.unshift(todayIso().slice(0, 7));
             $('bln').innerHTML = months.map(function (m) { return '<option value="' + m + '">' + bulanLabel(m) + '</option>'; }).join('') + '<option value="">Semua bulan</option>';

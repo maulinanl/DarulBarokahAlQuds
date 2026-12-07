@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Laporan &amp; Ekspor | Darul Barokah Al - Quds</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="dashboard.css" />
+</head>
+
+<body data-page="laporan" data-crumb="Laporan / Laporan &amp; Ekspor">
+    <main id="app" class="content">
+        <div class="page-head">
+            <div>
+                <h2>Laporan &amp; Ekspor</h2>
+                <p>Unduh data pondok sebagai file Excel untuk arsip, rapat, atau laporan ke yayasan.</p>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-head">
+                <div>
+                    <h3>Pilih Bulan</h3>
+                    <p>Laporan kehadiran dan setoran mengikuti bulan ini. Laporan SPP mengikuti tahun dari bulan ini.
+                    </p>
+                </div>
+            </div>
+            <label class="label" for="bln">Bulan</label>
+            <input class="input" type="month" id="bln" />
+            <div id="galat"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:16px">
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+                <div>
+                    <h3>Kehadiran</h3>
+                    <p class="sub">Rekap per santri: hadir, izin, sakit, alfa, plus rincian harian.</p>
+                </div>
+                <div><button class="btn sm2" type="button" id="bKh">Unduh Excel</button></div>
+            </div>
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+                <div>
+                    <h3>Setoran Hafalan</h3>
+                    <p class="sub">Daftar setoran: santri, surah, ayat, juz, jenis, dan status.</p>
+                </div>
+                <div><button class="btn sm2" type="button" id="bSt">Unduh Excel</button></div>
+            </div>
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+                <div>
+                    <h3>Pembayaran SPP</h3>
+                    <p class="sub">Status lunas atau belum tiap santri, Januari sampai Desember.</p>
+                </div>
+                <div><button class="btn sm2" type="button" id="bSp">Unduh Excel</button></div>
+            </div>
+            <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px">
+                <div>
+                    <h3>Data Santri</h3>
+                    <p class="sub">Seluruh data santri: kamar, halaqah, kelas, wali, dan status.</p>
+                </div>
+                <div><button class="btn sm2" type="button" id="bSn">Unduh Excel</button></div>
+            </div>
+        </div>
+    </main>
+    <script src="dashboard.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="db.js"></script>
+    <script src="xlsx-mini.js"></script>
+    <script>
+        (function () {
+            var $ = function (i) { return document.getElementById(i); };
+            var BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            var d0 = new Date(); $('bln').value = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0');
+            function galat(m) { $('galat').innerHTML = m ? '<div class="callout fail" style="margin-top:12px">' + DB.esc(m) + '</div>' : ''; }
+            async function semua(buat) { // Supabase membatasi 1000 baris per permintaan
+                var out = [], dari = 0;
+                for (; ;) { var d = await DB.q(buat().range(dari, dari + 999)); out = out.concat(d); if (d.length < 1000) return out; dari += 1000; }
+            }
+            function rentang() {
+                var v = $('bln').value; if (!/^\d{4}-\d{2}$/.test(v)) throw new Error('Pilih bulan terlebih dahulu.');
+                var y = +v.slice(0, 4), m = +v.slice(5), n = new Date(y, m, 0).getDate();
+                return { y: y, m: m, dari: v + '-01', sampai: v + '-' + String(n).padStart(2, '0'), n: n, label: BLN[m - 1] + ' ' + y, kode: v };
+            }
+            async function jalan(btn, fn) {
+                galat(''); var t = btn.textContent; btn.disabled = true; btn.textContent = 'Menyiapkan…';
+                try { await fn(); } catch (e) { galat('Gagal membuat laporan: ' + e.message); }
+                btn.disabled = false; btn.textContent = t;
+            }
+            async function santri() { return semua(function () { return sb.from('santri').select('id,nis,nama,kelas:ref_kelas(kode),kamar(nama),halaqah(nama),status:ref_status_santri(nama)').order('nis'); }); }
+
+            $('bKh').onclick = function () {
+                jalan(this, async function () {
+                    var r = rentang();
+                    var a = await Promise.all([santri(), DB.q(sb.from('ref_status_kehadiran').select('id,nama')), DB.q(sb.from('ref_sesi').select('id,kode')),
+                    semua(function () { return sb.from('kehadiran').select('santri_id,tanggal,sesi_id,status_kehadiran_id,keterangan').gte('tanggal', r.dari).lte('tanggal', r.sampai).order('id'); })]);
+                    var st = {}, ss = {}, pers = {}; a[1].forEach(function (x) { st[x.id] = x.nama; }); a[2].forEach(function (x) { ss[x.id] = x.kode; });
+                    var nm = {}; a[0].forEach(function (s) { nm[s.id] = s; pers[s.id] = { Hadir: 0, Izin: 0, Sakit: 0, Alfa: 0 }; });
+                    var rinci = [['NIS', 'Nama', 'Tanggal', 'Sesi', 'Status', 'Keterangan']];
+                    a[3].forEach(function (k) { var s = nm[k.santri_id]; if (!s) return; var n = st[k.status_kehadiran_id]; if (pers[s.id][n] !== undefined) pers[s.id][n]++; rinci.push([s.nis, s.nama, k.tanggal, ss[k.sesi_id] || '', n, k.keterangan || '']); });
+                    var rekap = [['NIS', 'Nama', 'Kelas', 'Halaqah', 'Status Santri', 'Hadir', 'Izin', 'Sakit', 'Alfa', 'Total Tercatat']];
+                    a[0].forEach(function (s) { var p = pers[s.id]; rekap.push([s.nis, s.nama, s.kelas ? +s.kelas.kode : '', s.halaqah ? s.halaqah.nama : '', s.status ? s.status.nama : '', p.Hadir, p.Izin, p.Sakit, p.Alfa, p.Hadir + p.Izin + p.Sakit + p.Alfa]); });
+                    XLSX.simpan('Kehadiran ' + r.kode + '.xlsx', [{ nama: 'Rekap ' + r.label, baris: rekap }, { nama: 'Rincian Harian', baris: rinci }]);
+                });
+            };
+
+            $('bSt').onclick = function () {
+                jalan(this, async function () {
+                    var r = rentang();
+                    var a = await Promise.all([santri(), DB.q(sb.from('ref_surah').select('id,nama')), DB.q(sb.from('ref_jenis_setoran').select('id,nama')), DB.q(sb.from('ref_status_setoran').select('id,nama')), DB.q(sb.from('asatidz').select('id,nama')),
+                    semua(function () { return sb.from('setoran').select('santri_id,asatidz_id,tanggal,jenis_setoran_id,surah_id,ayat_awal,ayat_akhir,juz,status_setoran_id,catatan').gte('tanggal', r.dari).lte('tanggal', r.sampai).order('tanggal').order('id'); })]);
+                    var m = function (l) { var o = {}; l.forEach(function (x) { o[x.id] = x.nama; }); return o; }, sn = {}; a[0].forEach(function (s) { sn[s.id] = s; });
+                    var su = m(a[1]), je = m(a[2]), sa = m(a[3]), as = m(a[4]);
+                    var b = [['Tanggal', 'NIS', 'Nama', 'Surah', 'Ayat Awal', 'Ayat Akhir', 'Juz', 'Jenis', 'Status', 'Asatidz', 'Catatan']];
+                    a[5].forEach(function (x) { var s = sn[x.santri_id] || {}; b.push([x.tanggal, s.nis || '', s.nama || '', su[x.surah_id] || x.surah_id, x.ayat_awal, x.ayat_akhir, x.juz, je[x.jenis_setoran_id] || '', sa[x.status_setoran_id] || '', as[x.asatidz_id] || '', x.catatan || '']); });
+                    XLSX.simpan('Setoran ' + r.kode + '.xlsx', [{ nama: 'Setoran ' + r.label, baris: b }]);
+                });
+            };
+
+            $('bSp').onclick = function () {
+                jalan(this, async function () {
+                    var r = rentang();
+                    var a = await Promise.all([santri(), semua(function () { return sb.from('tagihan').select('santri_id,periode,nominal,tanggal_bayar,catatan').gte('periode', r.y + '-01-01').lte('periode', r.y + '-12-31').order('id'); })]);
+                    var tg = {}; a[1].forEach(function (t) { tg[t.santri_id + '|' + +t.periode.slice(5, 7)] = t; });
+                    var h = ['NIS', 'Nama', 'Kelas', 'Status Santri']; BLN.forEach(function (n) { h.push(n.slice(0, 3)); }); h.push('Bulan Belum Lunas', 'Total Belum Dibayar (Rp)');
+                    var b = [h];
+                    a[0].forEach(function (s) {
+                        var row = [s.nis, s.nama, s.kelas ? +s.kelas.kode : '', s.status ? s.status.nama : ''], blm = 0, rp = 0;
+                        for (var i = 1; i <= 12; i++) { var t = tg[s.id + '|' + i]; if (!t) row.push('-'); else if (t.tanggal_bayar) row.push('Lunas'); else { row.push('Belum'); blm++; rp += t.nominal; } }
+                        row.push(blm, rp); b.push(row);
+                    });
+                    XLSX.simpan('SPP ' + r.y + '.xlsx', [{ nama: 'SPP ' + r.y, baris: b }]);
+                });
+            };
+
+            $('bSn').onclick = function () {
+                jalan(this, async function () {
+                    var d = await semua(function () { return sb.from('santri').select('nis,nama,tempat_lahir,tanggal_lahir,alamat,wali_nama,wali_no_wa,tanggal_daftar,jk:ref_jenis_kelamin(nama),kelas:ref_kelas(kode),kamar(nama),halaqah(nama),status:ref_status_santri(nama),hub:ref_hubungan_wali(nama)').order('nis'); });
+                    var b = [['NIS', 'Nama', 'Jenis Kelamin', 'Tempat Lahir', 'Tanggal Lahir', 'Kelas', 'Kamar', 'Halaqah', 'Status', 'Nama Wali', 'Hubungan', 'No. WhatsApp Wali', 'Alamat', 'Tanggal Daftar']];
+                    d.forEach(function (s) { b.push([s.nis, s.nama, s.jk ? s.jk.nama : '', s.tempat_lahir, s.tanggal_lahir, s.kelas ? +s.kelas.kode : '', s.kamar ? s.kamar.nama : '', s.halaqah ? s.halaqah.nama : '', s.status ? s.status.nama : '', s.wali_nama, s.hub ? s.hub.nama : '', s.wali_no_wa, s.alamat, s.tanggal_daftar]); });
+                    var t = new Date().toISOString().slice(0, 10);
+                    XLSX.simpan('Data Santri ' + t + '.xlsx', [{ nama: 'Data Santri', baris: b }]);
+                });
+            };
+
+            fillIcons();
+            DB.siap().catch(function (er) { galat(er.message); });
+        })();
+    </script>
+</body>
+
+</html>

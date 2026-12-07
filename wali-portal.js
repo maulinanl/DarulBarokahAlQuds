@@ -8,6 +8,6 @@ window.PORTAL = {
         ['MENU UTAMA', [['dashboard', 'Dashboard', 'wali-dashboard.html', 'dashboard']]],
         ['PERKEMBANGAN SANTRI', [['kehadiran', 'Kehadiran', 'wali-kehadiran.html', 'hadir'], ['hafalan', 'Hafalan Al-Qur\'an', 'wali-hafalan.html', 'quran']]],
         ['ADMINISTRASI', [['pembayaran', 'Pembayaran SPP', 'wali-pembayaran.html', 'bayar']]],
-        ['INFORMASI', [['pengumuman', 'Pengumuman', 'wali-pengumuman.html', 'umum'], ['profil', 'Profil Saya', 'wali-profil.html', 'setting']]]
+        ['INFORMASI', [['pengumuman', 'Pengumuman', 'wali-pengumuman.html', 'umum'], ['panduan', 'Panduan', 'wali-panduan.html', 'info'], ['profil', 'Profil Saya', 'wali-profil.html', 'setting']]]
     ]
 };

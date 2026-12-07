@@ -25,6 +25,11 @@
             semua(function () { return sb.from('kehadiran').select('*'); }),
             semua(function () { return sb.from('setoran').select('*'); })
         ]);
+        /* Hari libur. Bila tabel belum dibuat (SQL 16), halaman tetap jalan tanpa libur. */
+        window.LIBUR = [];
+        try { window.LIBUR = (await DB.q(sb.from('hari_libur').select('id,nama,mulai,selesai').order('mulai'))).map(function (h) { return { id: h.id, nama: bersih(h.nama), mulai: h.mulai, selesai: h.selesai }; }); }
+        catch (er) { console.warn('Hari libur tidak dimuat:', er.message); }
+        window.liburPada = function (iso) { return window.LIBUR.filter(function (h) { return iso >= h.mulai && iso <= h.selesai; })[0] || null; };
         /* Bila tabel hafalan_awal belum dibuat, halaman tetap jalan tanpa hafalan awal. */
         var awal = [];
         try {

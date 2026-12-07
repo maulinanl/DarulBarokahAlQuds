@@ -57,6 +57,7 @@
         userx: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0114 0M17 8l5 5M22 8l-5 5"/>',
         users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 21a7 7 0 0114 0"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14a5 5 0 015 5v2"/>',
         money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+        info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
         shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
         hourglass: '<path d="M6 2h12M6 22h12"/><path d="M8 2v4.5a4 4 0 001.6 3.2L12 12l-2.4 2.3A4 4 0 008 17.5V22M16 2v4.5a4 4 0 01-1.6 3.2L12 12l2.4 2.3a4 4 0 011.6 3.2V22"/>',
         folder: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><circle cx="12" cy="13" r="2"/>',
@@ -76,7 +77,9 @@
     var nav = P0 ? P0.nav : [
         ['MENU UTAMA', [['dashboard', 'Dashboard', 'dashboard.html', 'dashboard'], ['santri', 'Data Santri', 'data-santri.html', 'santri'], ['akun', 'Pengelolaan Akun', 'pengelolaan-akun.html', 'akun'], ['kamar', 'Kelola Kamar', 'kamar.html', 'room'], ['halaqah', 'Kelola Halaqah', 'halaqah.html', 'users']]],
         ['MONITORING SANTRI', [['kehadiran', 'Kehadiran', 'kehadiran.html', 'hadir'], ['pembelajaran', 'Pembelajaran Al-Qur\'an', 'pembelajaran.html', 'quran']]],
-        ['ADMINISTRASI', [['pembayaran', 'Pembayaran', 'pembayaran.html', 'bayar'], ['pengumuman', 'Pengumuman', 'pengumuman.html', 'umum']]]
+        ['ADMINISTRASI', [['pembayaran', 'Pembayaran', 'pembayaran.html', 'bayar'], ['pengumuman', 'Pengumuman', 'pengumuman.html', 'umum'], ['libur', 'Hari Libur', 'hari-libur.html', 'cal']]],
+        ['LAPORAN', [['laporan', 'Laporan & Ekspor', 'laporan.html', 'folder'], ['log', 'Log Aktivitas', 'log-aktivitas.html', 'shield']]],
+        ['BANTUAN', [['panduan', 'Panduan Pengguna', 'panduan.html', 'info']]]
     ];
 
     var b = document.body, page = b.dataset.page || '';

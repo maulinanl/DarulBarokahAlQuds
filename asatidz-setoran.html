@@ -147,6 +147,7 @@
                 if (!n || MYNIS.indexOf(n) < 0) m = 'Pilih santri binaan Anda.';
                 else if (!t) m = 'Tanggal wajib diisi.'; else if (t > todayIso()) m = 'Tanggal tidak boleh di masa depan.';
                 else if (t < batasTgl()) m = 'Setoran lebih dari 7 hari yang lalu hanya dapat dicatat oleh administrator.';
+                else if (liburPada(t)) m = 'Tanggal ini hari libur: ' + liburPada(t).nama + '. Pencatatan ditutup.';
                 else if (!k) m = 'Pilih jenis kegiatan.'; else if (!s) m = 'Pilih surah.';
                 else if (!(a1 >= 1) || !(a2 >= 1)) m = 'Ayat awal dan akhir wajib diisi.';
                 else if (a2 < a1) m = 'Ayat akhir tidak boleh lebih kecil dari ayat awal.';
